@@ -39,7 +39,10 @@ class SettingsScreen extends ConsumerWidget {
             title: Text(l.autoLock),
             subtitle: Text(l.autoLockSubtitle),
             trailing: DropdownButton<int>(
-              value: 300,
+              value: switch (vault.autoLockSeconds) {
+                60 || 300 || 900 || 0 => vault.autoLockSeconds,
+                _ => 300,
+              },
               items: [
                 DropdownMenuItem(value: 60, child: Text(l.oneMin)),
                 DropdownMenuItem(value: 300, child: Text(l.fiveMin)),

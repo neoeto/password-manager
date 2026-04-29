@@ -17,6 +17,7 @@ class VaultController extends ChangeNotifier {
   bool hasVault = false;
   bool unlocked = false;
   bool biometricsEnabled = false;
+  int autoLockSeconds = 300;
   bool loading = false;
   String? error;
   String searchQuery = '';
@@ -32,6 +33,7 @@ class VaultController extends ChangeNotifier {
     hasVault = await _repository.hasVault();
     biometricsEnabled =
         hasVault && await _repository.setting('biometric_enabled') == 'true';
+    autoLockSeconds = hasVault ? await _readAutoLockSeconds() : 300;
     initialized = true;
     loading = false;
     notifyListeners();
@@ -44,6 +46,7 @@ class VaultController extends ChangeNotifier {
       unlocked = true;
       biometricsEnabled =
           await _repository.setting('biometric_enabled') == 'true';
+      autoLockSeconds = await _readAutoLockSeconds();
       await refreshEntries();
       await _scheduleAutoLock();
     });
@@ -55,6 +58,7 @@ class VaultController extends ChangeNotifier {
       unlocked = true;
       biometricsEnabled =
           await _repository.setting('biometric_enabled') == 'true';
+      autoLockSeconds = await _readAutoLockSeconds();
       await refreshEntries();
       await _scheduleAutoLock();
     });
@@ -71,6 +75,7 @@ class VaultController extends ChangeNotifier {
       _dek = dek;
       unlocked = true;
       biometricsEnabled = true;
+      autoLockSeconds = await _readAutoLockSeconds();
       await refreshEntries();
       await _scheduleAutoLock();
     });
@@ -179,6 +184,7 @@ class VaultController extends ChangeNotifier {
   Future<void> setAutoLockSeconds(int seconds) async {
     await _repository.setSetting('auto_lock_seconds', seconds.toString());
     await _scheduleAutoLock();
+    notifyListeners();
   }
 
   Future<void> changeMasterPassword(String current, String next) async {
@@ -198,6 +204,7 @@ class VaultController extends ChangeNotifier {
       hasVault = true;
       biometricsEnabled =
           await _repository.setting('biometric_enabled') == 'true';
+      autoLockSeconds = await _readAutoLockSeconds();
       lock();
     });
   }
@@ -209,16 +216,22 @@ class VaultController extends ChangeNotifier {
       );
       hasVault = false;
       biometricsEnabled = false;
+      autoLockSeconds = 300;
       lock();
     });
   }
 
   Future<void> _scheduleAutoLock() async {
     _autoLockTimer?.cancel();
-    final value = await _repository.setting('auto_lock_seconds');
-    final seconds = int.tryParse(value ?? '') ?? 300;
+    final seconds = await _readAutoLockSeconds();
+    autoLockSeconds = seconds;
     if (seconds <= 0) return;
     _autoLockTimer = Timer(Duration(seconds: seconds), lock);
+  }
+
+  Future<int> _readAutoLockSeconds() async {
+    final value = await _repository.setting('auto_lock_seconds');
+    return int.tryParse(value ?? '') ?? 300;
   }
 
   Uint8List _requireDek() {
