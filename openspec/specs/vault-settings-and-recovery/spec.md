@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
-### Requirement: User can manage biometric unlock and auto-lock preferences
-The system MUST provide settings that allow the user to enable or disable biometric unlock and configure auto-lock behavior for the local vault session.
+### Requirement: User can manage biometric unlock, auto-lock, and language preferences
+The system MUST provide settings that allow the user to enable or disable biometric unlock, configure auto-lock behavior, and select a display language for the local vault session.
 
 #### Scenario: User enables biometric unlock
 - **WHEN** the user enables biometric unlock from settings on a supported device
@@ -12,6 +12,11 @@ The system MUST provide settings that allow the user to enable or disable biomet
 - **WHEN** the configured auto-lock threshold is reached during an inactive unlocked session
 - **THEN** the system returns the app to the locked state
 - **THEN** the user must unlock the vault again before viewing protected content
+
+#### Scenario: User changes the display language
+- **WHEN** the user selects a language option (Follow System, 中文, or English) from Settings
+- **THEN** the app immediately re-renders all UI text in the selected language
+- **THEN** the preference is persisted for future app launches
 
 ### Requirement: User can change the master password without re-encrypting all entries
 The system MUST allow the user to change the master password by verifying the current master password and rewrapping the stored vault data encryption key with credentials derived from the new master password. The system MUST NOT require full re-encryption of all vault entries for a master-password change.
