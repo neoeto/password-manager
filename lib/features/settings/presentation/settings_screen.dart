@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../core/i18n/locale_provider.dart';
+import '../../../core/i18n/localize_helpers.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../main.dart';
 
@@ -107,7 +108,7 @@ class SettingsScreen extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.all(16),
               child: Text(
-                vault.error!,
+                localizeVaultError(l, vault.error!),
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
             ),
@@ -124,7 +125,7 @@ class SettingsScreen extends ConsumerWidget {
     await SharePlus.instance.share(
       ShareParams(
         files: [XFile(file.path)],
-        text: 'Secure Vault encrypted backup',
+        text: AppLocalizations.of(context)!.exportShareText,
       ),
     );
   }

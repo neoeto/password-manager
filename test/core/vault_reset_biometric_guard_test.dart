@@ -1,3 +1,4 @@
+import 'package:password_manager/core/security/vault_error_code.dart';
 import 'package:password_manager/core/security/vault_reset_biometric_guard.dart';
 import 'package:test/test.dart';
 
@@ -32,9 +33,9 @@ void main() {
         ).verifyResetAuthorization(localizedReason: 'Reset vault'),
         throwsA(
           isA<VaultResetBiometricException>().having(
-            (error) => error.message,
-            'message',
-            'Biometric authentication is not available to reset the vault.',
+            (error) => error.code,
+            'code',
+            VaultErrorCode.biometricNotAvailable,
           ),
         ),
       );
@@ -57,9 +58,9 @@ void main() {
         ).verifyResetAuthorization(localizedReason: 'Reset vault'),
         throwsA(
           isA<VaultResetBiometricException>().having(
-            (error) => error.message,
-            'message',
-            'Biometric authentication is required to reset the vault.',
+            (error) => error.code,
+            'code',
+            VaultErrorCode.biometricRequired,
           ),
         ),
       );

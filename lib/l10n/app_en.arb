@@ -239,5 +239,68 @@
   "@copyPassword": { "description": "Copy password button label" },
 
   "add": "Add",
-  "@add": { "description": "FAB add button label" }
+  "@add": { "description": "FAB add button label" },
+
+  "errorVaultNotFound": "Vault not found. Please create a new vault.",
+  "@errorVaultNotFound": { "description": "Error when vault data is missing" },
+
+  "errorIncorrectPassword": "Incorrect master password.",
+  "@errorIncorrectPassword": { "description": "Error when master password is wrong" },
+
+  "errorBiometricUnavailable": "Biometric authentication is unavailable.",
+  "@errorBiometricUnavailable": { "description": "Generic biometric unavailable error" },
+
+  "errorBiometricCanceled": "Biometric authentication was cancelled.",
+  "@errorBiometricCanceled": { "description": "Generic biometric canceled error" },
+
+  "errorBiometricFailed": "Biometric authentication failed.",
+  "@errorBiometricFailed": { "description": "Generic biometric failure error" },
+
+  "errorBiometricSetupIncomplete": "Biometric setup was not completed.",
+  "@errorBiometricSetupIncomplete": { "description": "Error when biometric enrollment is incomplete" },
+
+  "errorBiometricRequired": "Biometric authentication is required to complete this action.",
+  "@errorBiometricRequired": { "description": "Error when biometric verification is required but not provided" },
+
+  "errorBiometricNotAvailable": "Biometric authentication is not available on this device.",
+  "@errorBiometricNotAvailable": { "description": "Error when device has no biometric hardware" },
+
+  "errorVaultLocked": "Vault is locked. Please unlock first.",
+  "@errorVaultLocked": { "description": "Error when trying to access locked vault" },
+
+  "errorUnsupportedBackupFormat": "Unsupported vault backup format.",
+  "@errorUnsupportedBackupFormat": { "description": "Error when import data format is invalid" },
+
+  "errorPasswordTooWeak": "Password is too weak. Please choose a stronger password.",
+  "@errorPasswordTooWeak": { "description": "Error when password does not meet strength requirements" },
+
+  "errorUnexpected": "Something went wrong. Please try again.",
+  "@errorUnexpected": { "description": "Generic error for unexpected failures" },
+
+  "errorBiometricUnavailableUnlock": "Biometric unlock is unavailable. Use your master password to continue.",
+  "@errorBiometricUnavailableUnlock": { "description": "Biometric unavailable during unlock" },
+
+  "errorBiometricCanceledUnlock": "Biometric unlock was cancelled. Use your master password or try again.",
+  "@errorBiometricCanceledUnlock": { "description": "Biometric canceled during unlock" },
+
+  "errorBiometricFailedUnlock": "Biometric unlock could not be completed. Use your master password or try again.",
+  "@errorBiometricFailedUnlock": { "description": "Biometric failed during unlock" },
+
+  "errorBiometricUnavailableReset": "Biometric authentication is unavailable. Reset the vault on a device with enrolled biometrics.",
+  "@errorBiometricUnavailableReset": { "description": "Biometric unavailable during vault reset" },
+
+  "errorBiometricCanceledReset": "Vault reset was cancelled because biometric verification did not complete.",
+  "@errorBiometricCanceledReset": { "description": "Biometric canceled during vault reset" },
+
+  "errorBiometricFailedReset": "Biometric verification could not be completed. Try again to reset the vault.",
+  "@errorBiometricFailedReset": { "description": "Biometric failed during vault reset" },
+
+  "hintMinLength": "Use at least 12 characters.",
+  "@hintMinLength": { "description": "Password strength hint for minimum length" },
+
+  "hintCharacterVariety": "Use uppercase, lowercase, numbers, and symbols.",
+  "@hintCharacterVariety": { "description": "Password strength hint for character variety" },
+
+  "exportShareText": "Secure Vault encrypted backup",
+  "@exportShareText": { "description": "Share text for vault backup export" }
 }

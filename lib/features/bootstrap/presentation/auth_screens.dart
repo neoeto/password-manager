@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/i18n/localize_helpers.dart';
 import '../../../core/security/password_tools.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../main.dart';
@@ -52,7 +53,7 @@ class _SetMasterPasswordScreenState
         const SizedBox(height: 12),
         StrengthBar(strength: strength),
         if (!matches && _confirm.text.isNotEmpty) Text(l.passwordsDoNotMatch),
-        if (vault.error != null) ErrorText(vault.error!),
+        if (vault.error != null) ErrorText(localizeVaultError(l, vault.error!)),
         const SizedBox(height: 20),
         FilledButton(
           onPressed: vault.loading || !strength.isAcceptable || !matches
@@ -119,7 +120,7 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
             ),
           ),
         ),
-        if (vault.error != null) ErrorText(vault.error!),
+        if (vault.error != null) ErrorText(localizeVaultError(l, vault.error!)),
         const SizedBox(height: 20),
         FilledButton(
           onPressed: vault.loading
@@ -239,7 +240,11 @@ class StrengthBar extends StatelessWidget {
         LinearProgressIndicator(value: strength.score / 5),
         const SizedBox(height: 6),
         Text(l.strengthLabel(localizedLabel)),
-        for (final issue in strength.issues) Text(issue),
+        if (strength.score < 5 && strength.issues.any((i) => i.contains('12')))
+          Text(l.hintMinLength),
+        if (strength.score < 5 &&
+            strength.issues.any((i) => i.contains('uppercase')))
+          Text(l.hintCharacterVariety),
       ],
     );
   }

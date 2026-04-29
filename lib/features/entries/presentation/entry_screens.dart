@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../../core/i18n/localize_helpers.dart';
 import '../../../core/security/password_tools.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../main.dart';
@@ -132,7 +133,10 @@ class EntryDetailScreen extends ConsumerWidget {
                     ),
                     ListTile(
                       title: Text(l.strength),
-                      subtitle: Text(evaluatePassword(entry.password).label),
+                      subtitle: Text(localizeStrengthLabel(
+                        l,
+                        evaluatePassword(entry.password).score,
+                      )),
                     ),
                     const SizedBox(height: 24),
                     FilledButton.tonalIcon(
@@ -243,7 +247,7 @@ class _EntryFormScreenState extends ConsumerState<EntryFormScreen> {
           ),
           const SizedBox(height: 8),
           LinearProgressIndicator(value: strength.score / 5),
-          Text(l.strengthLabel(strength.label)),
+          Text(l.strengthLabel(localizeStrengthLabel(l, strength.score))),
           const SizedBox(height: 12),
           TextField(
             controller: _website,

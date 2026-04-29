@@ -256,4 +256,81 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get add => 'Add';
+
+  @override
+  String get errorVaultNotFound =>
+      'Vault not found. Please create a new vault.';
+
+  @override
+  String get errorIncorrectPassword => 'Incorrect master password.';
+
+  @override
+  String get errorBiometricUnavailable =>
+      'Biometric authentication is unavailable.';
+
+  @override
+  String get errorBiometricCanceled =>
+      'Biometric authentication was cancelled.';
+
+  @override
+  String get errorBiometricFailed => 'Biometric authentication failed.';
+
+  @override
+  String get errorBiometricSetupIncomplete =>
+      'Biometric setup was not completed.';
+
+  @override
+  String get errorBiometricRequired =>
+      'Biometric authentication is required to complete this action.';
+
+  @override
+  String get errorBiometricNotAvailable =>
+      'Biometric authentication is not available on this device.';
+
+  @override
+  String get errorVaultLocked => 'Vault is locked. Please unlock first.';
+
+  @override
+  String get errorUnsupportedBackupFormat => 'Unsupported vault backup format.';
+
+  @override
+  String get errorPasswordTooWeak =>
+      'Password is too weak. Please choose a stronger password.';
+
+  @override
+  String get errorUnexpected => 'Something went wrong. Please try again.';
+
+  @override
+  String get errorBiometricUnavailableUnlock =>
+      'Biometric unlock is unavailable. Use your master password to continue.';
+
+  @override
+  String get errorBiometricCanceledUnlock =>
+      'Biometric unlock was cancelled. Use your master password or try again.';
+
+  @override
+  String get errorBiometricFailedUnlock =>
+      'Biometric unlock could not be completed. Use your master password or try again.';
+
+  @override
+  String get errorBiometricUnavailableReset =>
+      'Biometric authentication is unavailable. Reset the vault on a device with enrolled biometrics.';
+
+  @override
+  String get errorBiometricCanceledReset =>
+      'Vault reset was cancelled because biometric verification did not complete.';
+
+  @override
+  String get errorBiometricFailedReset =>
+      'Biometric verification could not be completed. Try again to reset the vault.';
+
+  @override
+  String get hintMinLength => 'Use at least 12 characters.';
+
+  @override
+  String get hintCharacterVariety =>
+      'Use uppercase, lowercase, numbers, and symbols.';
+
+  @override
+  String get exportShareText => 'Secure Vault encrypted backup';
 }

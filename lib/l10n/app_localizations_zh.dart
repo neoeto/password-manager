@@ -249,4 +249,67 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get add => '添加';
+
+  @override
+  String get errorVaultNotFound => '未找到密码库，请创建新的密码库。';
+
+  @override
+  String get errorIncorrectPassword => '主密码不正确。';
+
+  @override
+  String get errorBiometricUnavailable => '生物识别认证不可用。';
+
+  @override
+  String get errorBiometricCanceled => '生物识别认证已取消。';
+
+  @override
+  String get errorBiometricFailed => '生物识别认证失败。';
+
+  @override
+  String get errorBiometricSetupIncomplete => '生物识别设置未完成。';
+
+  @override
+  String get errorBiometricRequired => '需要生物识别认证才能完成此操作。';
+
+  @override
+  String get errorBiometricNotAvailable => '此设备不支持生物识别认证。';
+
+  @override
+  String get errorVaultLocked => '密码库已锁定，请先解锁。';
+
+  @override
+  String get errorUnsupportedBackupFormat => '不支持的备份格式。';
+
+  @override
+  String get errorPasswordTooWeak => '密码强度不足，请选择更强的密码。';
+
+  @override
+  String get errorUnexpected => '出了点问题，请重试。';
+
+  @override
+  String get errorBiometricUnavailableUnlock => '生物识别解锁不可用，请使用主密码继续。';
+
+  @override
+  String get errorBiometricCanceledUnlock => '生物识别解锁已取消，请使用主密码或重试。';
+
+  @override
+  String get errorBiometricFailedUnlock => '生物识别解锁未能完成，请使用主密码或重试。';
+
+  @override
+  String get errorBiometricUnavailableReset => '生物识别认证不可用，请在已注册生物识别的设备上重置密码库。';
+
+  @override
+  String get errorBiometricCanceledReset => '由于生物识别验证未完成，密码库重置已取消。';
+
+  @override
+  String get errorBiometricFailedReset => '生物识别验证未能完成，请重试以重置密码库。';
+
+  @override
+  String get hintMinLength => '请至少使用 12 个字符。';
+
+  @override
+  String get hintCharacterVariety => '请使用大写字母、小写字母、数字和符号。';
+
+  @override
+  String get exportShareText => '安全密码库加密备份';
 }

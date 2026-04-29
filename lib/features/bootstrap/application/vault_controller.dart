@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../../core/security/password_tools.dart';
+import '../../../core/security/vault_error_code.dart';
 import '../../entries/data/vault_repository.dart';
 import '../../entries/domain/vault_entry.dart';
 
@@ -19,7 +20,7 @@ class VaultController extends ChangeNotifier {
   bool biometricsEnabled = false;
   int autoLockSeconds = 300;
   bool loading = false;
-  String? error;
+  VaultErrorCode? error;
   String searchQuery = '';
   List<VaultEntry> entries = const [];
   PasswordGeneratorOptions generatorOptions = const PasswordGeneratorOptions();
@@ -70,7 +71,7 @@ class VaultController extends ChangeNotifier {
         localizedReason: localizedReason,
       );
       if (dek == null) {
-        throw const VaultAuthException('Biometric unlock failed.');
+        throw const VaultAuthException(VaultErrorCode.biometricFailed);
       }
       _dek = dek;
       unlocked = true;
@@ -168,7 +169,7 @@ class VaultController extends ChangeNotifier {
         localizedReason: localizedReason,
       );
       if (!ok) {
-        throw const VaultAuthException('Biometric setup was not completed.');
+        throw const VaultAuthException(VaultErrorCode.biometricSetupIncomplete);
       }
       biometricsEnabled = true;
     });
@@ -236,7 +237,7 @@ class VaultController extends ChangeNotifier {
 
   Uint8List _requireDek() {
     final dek = _dek;
-    if (dek == null) throw const VaultAuthException('Vault is locked.');
+    if (dek == null) throw const VaultAuthException(VaultErrorCode.vaultLocked);
     return dek;
   }
 
@@ -246,8 +247,11 @@ class VaultController extends ChangeNotifier {
     notifyListeners();
     try {
       await action();
-    } on Object catch (err) {
-      error = err.toString();
+    } on VaultAuthException catch (e) {
+      error = e.code;
+    } on Object catch (e) {
+      debugPrint('Unexpected error: $e');
+      error = VaultErrorCode.unexpected;
     } finally {
       loading = false;
       notifyListeners();

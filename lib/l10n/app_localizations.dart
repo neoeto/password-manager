@@ -571,6 +571,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add'**
   String get add;
+
+  /// Error when vault data is missing
+  ///
+  /// In en, this message translates to:
+  /// **'Vault not found. Please create a new vault.'**
+  String get errorVaultNotFound;
+
+  /// Error when master password is wrong
+  ///
+  /// In en, this message translates to:
+  /// **'Incorrect master password.'**
+  String get errorIncorrectPassword;
+
+  /// Generic biometric unavailable error
+  ///
+  /// In en, this message translates to:
+  /// **'Biometric authentication is unavailable.'**
+  String get errorBiometricUnavailable;
+
+  /// Generic biometric canceled error
+  ///
+  /// In en, this message translates to:
+  /// **'Biometric authentication was cancelled.'**
+  String get errorBiometricCanceled;
+
+  /// Generic biometric failure error
+  ///
+  /// In en, this message translates to:
+  /// **'Biometric authentication failed.'**
+  String get errorBiometricFailed;
+
+  /// Error when biometric enrollment is incomplete
+  ///
+  /// In en, this message translates to:
+  /// **'Biometric setup was not completed.'**
+  String get errorBiometricSetupIncomplete;
+
+  /// Error when biometric verification is required but not provided
+  ///
+  /// In en, this message translates to:
+  /// **'Biometric authentication is required to complete this action.'**
+  String get errorBiometricRequired;
+
+  /// Error when device has no biometric hardware
+  ///
+  /// In en, this message translates to:
+  /// **'Biometric authentication is not available on this device.'**
+  String get errorBiometricNotAvailable;
+
+  /// Error when trying to access locked vault
+  ///
+  /// In en, this message translates to:
+  /// **'Vault is locked. Please unlock first.'**
+  String get errorVaultLocked;
+
+  /// Error when import data format is invalid
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported vault backup format.'**
+  String get errorUnsupportedBackupFormat;
+
+  /// Error when password does not meet strength requirements
+  ///
+  /// In en, this message translates to:
+  /// **'Password is too weak. Please choose a stronger password.'**
+  String get errorPasswordTooWeak;
+
+  /// Generic error for unexpected failures
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Please try again.'**
+  String get errorUnexpected;
+
+  /// Biometric unavailable during unlock
+  ///
+  /// In en, this message translates to:
+  /// **'Biometric unlock is unavailable. Use your master password to continue.'**
+  String get errorBiometricUnavailableUnlock;
+
+  /// Biometric canceled during unlock
+  ///
+  /// In en, this message translates to:
+  /// **'Biometric unlock was cancelled. Use your master password or try again.'**
+  String get errorBiometricCanceledUnlock;
+
+  /// Biometric failed during unlock
+  ///
+  /// In en, this message translates to:
+  /// **'Biometric unlock could not be completed. Use your master password or try again.'**
+  String get errorBiometricFailedUnlock;
+
+  /// Biometric unavailable during vault reset
+  ///
+  /// In en, this message translates to:
+  /// **'Biometric authentication is unavailable. Reset the vault on a device with enrolled biometrics.'**
+  String get errorBiometricUnavailableReset;
+
+  /// Biometric canceled during vault reset
+  ///
+  /// In en, this message translates to:
+  /// **'Vault reset was cancelled because biometric verification did not complete.'**
+  String get errorBiometricCanceledReset;
+
+  /// Biometric failed during vault reset
+  ///
+  /// In en, this message translates to:
+  /// **'Biometric verification could not be completed. Try again to reset the vault.'**
+  String get errorBiometricFailedReset;
+
+  /// Password strength hint for minimum length
+  ///
+  /// In en, this message translates to:
+  /// **'Use at least 12 characters.'**
+  String get hintMinLength;
+
+  /// Password strength hint for character variety
+  ///
+  /// In en, this message translates to:
+  /// **'Use uppercase, lowercase, numbers, and symbols.'**
+  String get hintCharacterVariety;
+
+  /// Share text for vault backup export
+  ///
+  /// In en, this message translates to:
+  /// **'Secure Vault encrypted backup'**
+  String get exportShareText;
 }
 
 class _AppLocalizationsDelegate

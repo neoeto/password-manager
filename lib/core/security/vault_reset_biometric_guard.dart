@@ -1,10 +1,12 @@
-class VaultResetBiometricException implements Exception {
-  const VaultResetBiometricException(this.message);
+import 'vault_error_code.dart';
 
-  final String message;
+class VaultResetBiometricException implements Exception {
+  const VaultResetBiometricException(this.code);
+
+  final VaultErrorCode code;
 
   @override
-  String toString() => message;
+  String toString() => 'VaultResetBiometricException(${code.name})';
 }
 
 abstract interface class VaultResetBiometricAuthenticator {
@@ -23,14 +25,14 @@ class VaultResetBiometricGuard {
   }) async {
     if (!await _authenticator.hasEnrolledBiometrics()) {
       throw const VaultResetBiometricException(
-        'Biometric authentication is not available to reset the vault.',
+        VaultErrorCode.biometricNotAvailable,
       );
     }
     if (!await _authenticator.authenticateForReset(
       localizedReason: localizedReason,
     )) {
       throw const VaultResetBiometricException(
-        'Biometric authentication is required to reset the vault.',
+        VaultErrorCode.biometricRequired,
       );
     }
   }

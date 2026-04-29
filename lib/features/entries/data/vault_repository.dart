@@ -8,15 +8,16 @@ import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/security/password_tools.dart';
+import '../../../core/security/vault_error_code.dart';
 import '../../../core/security/vault_reset_biometric_guard.dart';
 import '../../../core/storage/vault_database.dart';
 import '../domain/vault_entry.dart';
 
 class VaultAuthException implements Exception {
-  const VaultAuthException(this.message);
-  final String message;
+  const VaultAuthException(this.code);
+  final VaultErrorCode code;
   @override
-  String toString() => message;
+  String toString() => 'VaultAuthException(${code.name})';
 }
 
 class VaultRepository {
@@ -58,7 +59,7 @@ class VaultRepository {
   Future<Uint8List> createVault(String masterPassword) async {
     final strength = evaluatePassword(masterPassword);
     if (!strength.isAcceptable) {
-      throw VaultAuthException(strength.issues.join(' '));
+      throw const VaultAuthException(VaultErrorCode.passwordTooWeak);
     }
     await _database.clearAll();
     final dek = _crypto.randomBytes(32);
@@ -83,7 +84,7 @@ class VaultRepository {
   Future<Uint8List> unlockWithMasterPassword(String masterPassword) async {
     final vaultMetadata = await metadata();
     if (vaultMetadata.isEmpty) {
-      throw const VaultAuthException('Vault not found.');
+      throw const VaultAuthException(VaultErrorCode.vaultNotFound);
     }
     final salt = base64Decode(vaultMetadata['kdf_salt']!);
     final kek = await _crypto.deriveKey(
@@ -100,7 +101,7 @@ class VaultRepository {
         kek,
       );
     } on SecretBoxAuthenticationError {
-      throw const VaultAuthException('Incorrect master password.');
+      throw const VaultAuthException(VaultErrorCode.incorrectPassword);
     }
   }
 
@@ -110,7 +111,7 @@ class VaultRepository {
   }) async {
     final strength = evaluatePassword(newPassword);
     if (!strength.isAcceptable) {
-      throw VaultAuthException(strength.issues.join(' '));
+      throw const VaultAuthException(VaultErrorCode.passwordTooWeak);
     }
     final dek = await unlockWithMasterPassword(currentPassword);
     final salt = _crypto.randomBytes(16);
@@ -154,12 +155,9 @@ class VaultRepository {
     if (await setting('biometric_enabled') != 'true') return null;
     final ok = await _authenticateWithBiometrics(
       localizedReason: localizedReason,
-      unavailableMessage:
-          'Biometric unlock is unavailable. Use your master password to continue.',
-      canceledMessage:
-          'Biometric unlock was cancelled. Use your master password or try again.',
-      defaultMessage:
-          'Biometric unlock could not be completed. Use your master password or try again.',
+      unavailableCode: VaultErrorCode.biometricUnavailableUnlock,
+      canceledCode: VaultErrorCode.biometricCanceledUnlock,
+      defaultCode: VaultErrorCode.biometricFailedUnlock,
     );
     if (!ok) return null;
     final key = await _secureStorage.read(key: 'biometric_wrapping_key');
@@ -196,7 +194,7 @@ class VaultRepository {
       whereArgs: [id],
       limit: 1,
     );
-    if (rows.isEmpty) throw StateError('Entry not found.');
+    if (rows.isEmpty) throw const VaultAuthException(VaultErrorCode.vaultNotFound);
     return _entryFromRow(rows.single, dek);
   }
 
@@ -295,7 +293,7 @@ class VaultRepository {
   Future<void> importVault(String rawJson) async {
     final data = (jsonDecode(rawJson) as Map).cast<String, Object?>();
     if (data['format'] != 'secure-vault-export-v1') {
-      throw const FormatException('Unsupported vault backup format.');
+      throw const VaultAuthException(VaultErrorCode.unsupportedBackupFormat);
     }
     final db = await _database.database;
     await db.transaction((txn) async {
@@ -328,17 +326,14 @@ class VaultRepository {
         localizedReason: localizedReason,
       );
     } on VaultResetBiometricException catch (err) {
-      throw VaultAuthException(err.message);
+      throw VaultAuthException(err.code);
     } on LocalAuthException catch (err) {
       throw VaultAuthException(
-        _mapBiometricErrorMessage(
+        _mapBiometricErrorCode(
           err.code,
-          unavailableMessage:
-              'Biometric authentication is unavailable. Reset the vault on a device with enrolled biometrics.',
-          canceledMessage:
-              'Vault reset was cancelled because biometric verification did not complete.',
-          defaultMessage:
-              'Biometric verification could not be completed. Try again to reset the vault.',
+          unavailableCode: VaultErrorCode.biometricUnavailableReset,
+          canceledCode: VaultErrorCode.biometricCanceledReset,
+          defaultCode: VaultErrorCode.biometricFailedReset,
         ),
       );
     }
@@ -390,43 +385,43 @@ class VaultRepository {
 
   Future<bool> _authenticateWithBiometrics({
     required String localizedReason,
-    required String unavailableMessage,
-    required String canceledMessage,
-    required String defaultMessage,
+    required VaultErrorCode unavailableCode,
+    required VaultErrorCode canceledCode,
+    required VaultErrorCode defaultCode,
   }) async {
     try {
       return await _localAuth.authenticate(localizedReason: localizedReason);
     } on LocalAuthException catch (err) {
       throw VaultAuthException(
-        _mapBiometricErrorMessage(
+        _mapBiometricErrorCode(
           err.code,
-          unavailableMessage: unavailableMessage,
-          canceledMessage: canceledMessage,
-          defaultMessage: defaultMessage,
+          unavailableCode: unavailableCode,
+          canceledCode: canceledCode,
+          defaultCode: defaultCode,
         ),
       );
     }
   }
 
-  String _mapBiometricErrorMessage(
+  VaultErrorCode _mapBiometricErrorCode(
     LocalAuthExceptionCode code, {
-    required String unavailableMessage,
-    required String canceledMessage,
-    required String defaultMessage,
+    required VaultErrorCode unavailableCode,
+    required VaultErrorCode canceledCode,
+    required VaultErrorCode defaultCode,
   }) {
     return switch (code) {
       LocalAuthExceptionCode.userCanceled ||
       LocalAuthExceptionCode.systemCanceled ||
       LocalAuthExceptionCode.userRequestedFallback ||
-      LocalAuthExceptionCode.timeout => canceledMessage,
+      LocalAuthExceptionCode.timeout => canceledCode,
       LocalAuthExceptionCode.noBiometricHardware ||
       LocalAuthExceptionCode.noBiometricsEnrolled ||
       LocalAuthExceptionCode.noCredentialsSet ||
       LocalAuthExceptionCode.biometricHardwareTemporarilyUnavailable ||
       LocalAuthExceptionCode.temporaryLockout ||
       LocalAuthExceptionCode.biometricLockout ||
-      LocalAuthExceptionCode.uiUnavailable => unavailableMessage,
-      _ => defaultMessage,
+      LocalAuthExceptionCode.uiUnavailable => unavailableCode,
+      _ => defaultCode,
     };
   }
 }
