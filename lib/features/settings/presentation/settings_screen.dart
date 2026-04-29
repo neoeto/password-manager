@@ -203,10 +203,30 @@ class _ChangePasswordDialog extends ConsumerStatefulWidget {
 class _ChangePasswordDialogState extends ConsumerState<_ChangePasswordDialog> {
   final _current = TextEditingController();
   final _next = TextEditingController();
+  final _confirm = TextEditingController();
+
+  bool get _passwordsMatch => _next.text == _confirm.text;
+  bool get _showMismatch => _confirm.text.isNotEmpty && !_passwordsMatch;
+
+  @override
+  void dispose() {
+    _current.dispose();
+    _next.dispose();
+    _confirm.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
+    final vault = ref.watch(vaultProvider);
+    final canSubmit =
+        !vault.loading &&
+        _current.text.isNotEmpty &&
+        _next.text.isNotEmpty &&
+        _confirm.text.isNotEmpty &&
+        _passwordsMatch;
+
     return AlertDialog(
       title: Text(l.changeMasterPassword),
       content: Column(
@@ -215,26 +235,62 @@ class _ChangePasswordDialogState extends ConsumerState<_ChangePasswordDialog> {
           TextField(
             controller: _current,
             obscureText: true,
+            onChanged: (_) => setState(() {}),
             decoration: InputDecoration(labelText: l.currentPassword),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _next,
             obscureText: true,
+            onChanged: (_) => setState(() {}),
             decoration: InputDecoration(labelText: l.newPassword),
           ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _confirm,
+            obscureText: true,
+            onChanged: (_) => setState(() {}),
+            decoration: InputDecoration(labelText: l.confirmPassword),
+          ),
+          if (_showMismatch)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Text(
+                l.passwordsDoNotMatch,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
+          if (vault.error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Text(
+                localizeVaultError(l, vault.error!),
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ),
         ],
       ),
       actions: [
         TextButton(onPressed: Navigator.of(context).pop, child: Text(l.cancel)),
         FilledButton(
-          onPressed: () async {
-            await ref
-                .read(vaultProvider)
-                .changeMasterPassword(_current.text, _next.text);
-            if (context.mounted) Navigator.pop(context);
-          },
-          child: Text(l.change),
+          onPressed: !canSubmit
+              ? null
+              : () async {
+                  await ref
+                      .read(vaultProvider)
+                      .changeMasterPassword(_current.text, _next.text);
+                  if (!context.mounted) return;
+                  if (ref.read(vaultProvider).error == null) {
+                    Navigator.pop(context);
+                  }
+                },
+          child: vault.loading
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Text(l.change),
         ),
       ],
     );
