@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Settings - Vault</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=Space+Grotesk:wght@500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-background": "#d3e4fe",
+                        "on-surface-variant": "#bcc9c6",
+                        "error-container": "#93000a",
+                        "on-tertiary": "#00354a",
+                        "primary": "#6bd8cb",
+                        "surface-tint": "#6bd8cb",
+                        "surface-container": "#102034",
+                        "on-primary-fixed": "#00201d",
+                        "surface-bright": "#2a3a4f",
+                        "outline-variant": "#3d4947",
+                        "on-tertiary-container": "#002d40",
+                        "on-tertiary-fixed-variant": "#004c69",
+                        "error": "#ffb4ab",
+                        "secondary-fixed-dim": "#bcc7de",
+                        "background": "#031427",
+                        "on-secondary-fixed": "#111c2d",
+                        "on-primary": "#003732",
+                        "surface-dim": "#031427",
+                        "surface": "#031427",
+                        "secondary-fixed": "#d8e3fb",
+                        "on-secondary-fixed-variant": "#3c475a",
+                        "tertiary-container": "#009bd1",
+                        "on-secondary": "#263143",
+                        "on-secondary-container": "#aeb9d0",
+                        "on-surface": "#d3e4fe",
+                        "tertiary-fixed-dim": "#7bd0ff",
+                        "on-error": "#690005",
+                        "surface-container-lowest": "#000f21",
+                        "surface-variant": "#26364a",
+                        "outline": "#879391",
+                        "primary-container": "#29a195",
+                        "on-error-container": "#ffdad6",
+                        "on-primary-container": "#00302b",
+                        "secondary": "#bcc7de",
+                        "surface-container-high": "#1b2b3f",
+                        "surface-container-low": "#0b1c30",
+                        "primary-fixed": "#89f5e7",
+                        "primary-fixed-dim": "#6bd8cb",
+                        "inverse-surface": "#d3e4fe",
+                        "tertiary-fixed": "#c4e7ff",
+                        "secondary-container": "#3e495d",
+                        "tertiary": "#7bd0ff",
+                        "on-primary-fixed-variant": "#005049",
+                        "on-tertiary-fixed": "#001e2c",
+                        "inverse-primary": "#006a61",
+                        "surface-container-highest": "#26364a",
+                        "inverse-on-surface": "#213145"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "lg": "24px",
+                        "sm": "12px",
+                        "xs": "4px",
+                        "xl": "32px",
+                        "gutter": "16px",
+                        "margin-mobile": "20px",
+                        "md": "16px",
+                        "base": "8px"
+                    },
+                    "fontFamily": {
+                        "headline-md": ["Manrope"],
+                        "headline-lg": ["Manrope"],
+                        "body-lg": ["Manrope"],
+                        "body-sm": ["Manrope"],
+                        "label-caps": ["Manrope"],
+                        "mono-password": ["Space Grotesk"]
+                    },
+                    "fontSize": {
+                        "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+                        "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "body-lg": ["16px", { "lineHeight": "24px", "letterSpacing": "0", "fontWeight": "400" }],
+                        "body-sm": ["14px", { "lineHeight": "20px", "letterSpacing": "0", "fontWeight": "400" }],
+                        "label-caps": ["12px", { "lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "700" }],
+                        "mono-password": ["18px", { "lineHeight": "24px", "letterSpacing": "0.1em", "fontWeight": "500" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-background min-h-screen pb-24 font-body-lg">
+<!-- TopAppBar -->
+<header class="docked full-width top-0 sticky z-50 shadow-2xl shadow-black/20 border-b border-slate-800/50 bg-slate-950/80 backdrop-blur-xl">
+<div class="flex justify-between items-center px-5 h-16 w-full max-w-none">
+<div class="flex items-center gap-3">
+<img alt="User profile avatar" class="w-8 h-8 rounded-full border border-slate-700" data-alt="A small, circular avatar placeholder image for a user profile" src="https://lh3.googleusercontent.com/aida-public/AB6AXuD_sWRXDNbaWAYAM_PJNs3EDFnRuCbBVf5rKMnS6MsjBVjDY4PFQFP4tmDtzxlIsHc1HcKRY7UC29Ov1nLNWvZpOk-lXWRF-QYY4vkxLPDmrJIb7z211w1BQ1m8FM3WExvi4vYv5jJCmIEx_Uw7b22qrvV1b6A5IJ90CIUcqV7ss4JjXFfFSPLGvtv0utbI8dAy7jpLQ2-PGvLJuLU7gOWHXF8WqT6-SSAAv6a9RrXfe0uRG-Xj_YJuDh1a6TrCSZdU0mZ1W9nJwlU"/>
+<span class="text-teal-500 font-black tracking-widest uppercase font-headline-md text-headline-md">Vault</span>
+</div>
+<button class="text-teal-500 hover:bg-slate-800/50 transition-colors active:scale-95 duration-200 p-2 rounded-full flex items-center justify-center">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">lock_person</span>
+</button>
+</div>
+</header>
+<!-- Main Content -->
+<main class="px-margin-mobile pt-lg max-w-3xl mx-auto space-y-xl">
+<div>
+<h1 class="font-headline-lg text-headline-lg mb-sm">Settings</h1>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Manage your vault security, data, and account preferences.</p>
+</div>
+<!-- Security Section -->
+<section class="space-y-base">
+<h2 class="font-label-caps text-label-caps text-on-surface-variant uppercase tracking-wider pl-xs">Security</h2>
+<div class="bg-surface-container rounded-xl overflow-hidden shadow-lg border border-slate-800/50">
+<!-- Biometric Unlock -->
+<div class="flex items-center justify-between p-md border-b border-slate-800/50 hover:bg-surface-container-high transition-colors cursor-pointer">
+<div class="flex items-center gap-sm">
+<div class="w-10 h-10 rounded-lg bg-surface-bright flex items-center justify-center text-primary">
+<span class="material-symbols-outlined">fingerprint</span>
+</div>
+<div>
+<div class="font-body-lg text-body-lg font-medium text-on-surface">Biometric Unlock</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Use Face ID or Fingerprint</div>
+</div>
+</div>
+<!-- Toggle Switch -->
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox" value=""/>
+<div class="w-11 h-6 bg-surface-variant peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+</label>
+</div>
+<!-- Auto-lock Timer -->
+<div class="flex items-center justify-between p-md hover:bg-surface-container-high transition-colors cursor-pointer">
+<div class="flex items-center gap-sm">
+<div class="w-10 h-10 rounded-lg bg-surface-bright flex items-center justify-center text-primary">
+<span class="material-symbols-outlined">timer</span>
+</div>
+<div>
+<div class="font-body-lg text-body-lg font-medium text-on-surface">Auto-lock Timer</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Require PIN after inactivity</div>
+</div>
+</div>
+<div class="flex items-center gap-xs text-on-surface-variant font-body-sm text-body-sm">
+<span>5 minutes</span>
+<span class="material-symbols-outlined">chevron_right</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Data Section -->
+<section class="space-y-base">
+<h2 class="font-label-caps text-label-caps text-on-surface-variant uppercase tracking-wider pl-xs">Data Management</h2>
+<div class="bg-surface-container rounded-xl overflow-hidden shadow-lg border border-slate-800/50">
+<!-- Export -->
+<div class="flex items-center justify-between p-md border-b border-slate-800/50 hover:bg-surface-container-high transition-colors cursor-pointer">
+<div class="flex items-center gap-sm">
+<div class="w-10 h-10 rounded-lg bg-surface-bright flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined">ios_share</span>
+</div>
+<div>
+<div class="font-body-lg text-body-lg font-medium text-on-surface">Export Vault</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Download an encrypted backup</div>
+</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant">chevron_right</span>
+</div>
+<!-- Import -->
+<div class="flex items-center justify-between p-md hover:bg-surface-container-high transition-colors cursor-pointer">
+<div class="flex items-center gap-sm">
+<div class="w-10 h-10 rounded-lg bg-surface-bright flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined">file_download</span>
+</div>
+<div>
+<div class="font-body-lg text-body-lg font-medium text-on-surface">Import Data</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Restore from backup file</div>
+</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant">chevron_right</span>
+</div>
+</div>
+</section>
+<!-- Account Section -->
+<section class="space-y-base">
+<h2 class="font-label-caps text-label-caps text-on-surface-variant uppercase tracking-wider pl-xs">Account</h2>
+<div class="bg-surface-container rounded-xl overflow-hidden shadow-lg border border-slate-800/50">
+<!-- Profile -->
+<div class="flex items-center justify-between p-md border-b border-slate-800/50 hover:bg-surface-container-high transition-colors cursor-pointer">
+<div class="flex items-center gap-sm">
+<div class="w-10 h-10 rounded-lg bg-surface-bright flex items-center justify-center text-on-surface">
+<span class="material-symbols-outlined">person</span>
+</div>
+<div>
+<div class="font-body-lg text-body-lg font-medium text-on-surface">Personal Information</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Update email and master password</div>
+</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant">chevron_right</span>
+</div>
+<!-- Delete Account -->
+<div class="flex items-center justify-between p-md hover:bg-surface-container-high transition-colors cursor-pointer group">
+<div class="flex items-center gap-sm">
+<div class="w-10 h-10 rounded-lg bg-error-container/20 flex items-center justify-center text-error group-hover:bg-error-container/40 transition-colors">
+<span class="material-symbols-outlined">delete_forever</span>
+</div>
+<div>
+<div class="font-body-lg text-body-lg font-medium text-error">Delete Account</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Permanently remove all data</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- BottomNavBar -->
+<nav class="fixed bottom-0 w-full z-50 border-t border-slate-800/50 bg-slate-950/90 backdrop-blur-2xl shadow-[0_-8px_24px_rgba(0,0,0,0.5)] md:hidden">
+<div class="fixed bottom-0 left-0 w-full flex justify-around items-center h-20 px-4 pb-safe">
+<!-- Vault (Inactive) -->
+<a class="flex flex-col items-center justify-center text-slate-500 hover:text-teal-300 transition-all tap-highlight-none active:scale-90 w-16" href="#">
+<span class="material-symbols-outlined mb-1">key_visualizer</span>
+<span class="font-manrope text-[10px] font-semibold tracking-wide">Vault</span>
+</a>
+<!-- Generator (Inactive) -->
+<a class="flex flex-col items-center justify-center text-slate-500 hover:text-teal-300 transition-all tap-highlight-none active:scale-90 w-16" href="#">
+<span class="material-symbols-outlined mb-1">password</span>
+<span class="font-manrope text-[10px] font-semibold tracking-wide">Generator</span>
+</a>
+<!-- Audit (Inactive) -->
+<a class="flex flex-col items-center justify-center text-slate-500 hover:text-teal-300 transition-all tap-highlight-none active:scale-90 w-16" href="#">
+<span class="material-symbols-outlined mb-1">verified_user</span>
+<span class="font-manrope text-[10px] font-semibold tracking-wide">Audit</span>
+</a>
+<!-- Settings (Active) -->
+<a class="flex flex-col items-center justify-center text-teal-400 bg-teal-500/10 rounded-xl px-3 py-1 hover:text-teal-300 transition-all tap-highlight-none active:scale-90 w-16" href="#">
+<span class="material-symbols-outlined mb-1" style="font-variation-settings: 'FILL' 1;">settings</span>
+<span class="font-manrope text-[10px] font-semibold tracking-wide">Settings</span>
+</a>
+</div>
+</nav>
+</body></html>

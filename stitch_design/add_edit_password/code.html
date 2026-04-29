@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Vault - Edit Entry</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;900&amp;family=Space+Grotesk:wght@500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-background": "#d3e4fe",
+                        "on-surface-variant": "#bcc9c6",
+                        "error-container": "#93000a",
+                        "on-tertiary": "#00354a",
+                        "primary": "#6bd8cb",
+                        "surface-tint": "#6bd8cb",
+                        "surface-container": "#102034",
+                        "on-primary-fixed": "#00201d",
+                        "surface-bright": "#2a3a4f",
+                        "outline-variant": "#3d4947",
+                        "on-tertiary-container": "#002d40",
+                        "on-tertiary-fixed-variant": "#004c69",
+                        "error": "#ffb4ab",
+                        "secondary-fixed-dim": "#bcc7de",
+                        "background": "#031427",
+                        "on-secondary-fixed": "#111c2d",
+                        "on-primary": "#003732",
+                        "surface-dim": "#031427",
+                        "surface": "#031427",
+                        "secondary-fixed": "#d8e3fb",
+                        "on-secondary-fixed-variant": "#3c475a",
+                        "tertiary-container": "#009bd1",
+                        "on-secondary": "#263143",
+                        "on-secondary-container": "#aeb9d0",
+                        "on-surface": "#d3e4fe",
+                        "tertiary-fixed-dim": "#7bd0ff",
+                        "on-error": "#690005",
+                        "surface-container-lowest": "#000f21",
+                        "surface-variant": "#26364a",
+                        "outline": "#879391",
+                        "primary-container": "#29a195",
+                        "on-error-container": "#ffdad6",
+                        "on-primary-container": "#00302b",
+                        "secondary": "#bcc7de",
+                        "surface-container-high": "#1b2b3f",
+                        "surface-container-low": "#0b1c30",
+                        "primary-fixed": "#89f5e7",
+                        "primary-fixed-dim": "#6bd8cb",
+                        "inverse-surface": "#d3e4fe",
+                        "tertiary-fixed": "#c4e7ff",
+                        "secondary-container": "#3e495d",
+                        "tertiary": "#7bd0ff",
+                        "on-primary-fixed-variant": "#005049",
+                        "on-tertiary-fixed": "#001e2c",
+                        "inverse-primary": "#006a61",
+                        "surface-container-highest": "#26364a",
+                        "inverse-on-surface": "#213145"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "lg": "24px",
+                        "sm": "12px",
+                        "xs": "4px",
+                        "xl": "32px",
+                        "gutter": "16px",
+                        "margin-mobile": "20px",
+                        "md": "16px",
+                        "base": "8px"
+                    },
+                    "fontFamily": {
+                        "headline-md": ["Manrope"],
+                        "headline-lg": ["Manrope"],
+                        "body-lg": ["Manrope"],
+                        "body-sm": ["Manrope"],
+                        "label-caps": ["Manrope"],
+                        "mono-password": ["Space Grotesk"]
+                    },
+                    "fontSize": {
+                        "headline-md": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                        "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                        "body-lg": ["16px", {"lineHeight": "24px", "letterSpacing": "0", "fontWeight": "400"}],
+                        "body-sm": ["14px", {"lineHeight": "20px", "letterSpacing": "0", "fontWeight": "400"}],
+                        "label-caps": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "700"}],
+                        "mono-password": ["18px", {"lineHeight": "24px", "letterSpacing": "0.1em", "fontWeight": "500"}]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-background min-h-screen font-body-lg pb-24 md:pb-0">
+<!-- TopAppBar (Suppressed as this is a task-focused screen) -->
+<header class="flex justify-between items-center px-5 h-16 w-full max-w-none bg-background/80 backdrop-blur-xl border-b border-surface-variant sticky top-0 z-50">
+<button class="text-primary hover:text-primary-fixed transition-colors active:scale-95 duration-200 p-2 -ml-2 rounded-full hover:bg-surface-variant/50 flex items-center justify-center">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">arrow_back</span>
+</button>
+<div class="font-headline-md text-headline-md text-on-background absolute left-1/2 -translate-x-1/2">
+            Edit Entry
+        </div>
+<button class="font-body-lg text-body-lg font-semibold text-primary hover:text-primary-fixed transition-colors active:scale-95 duration-200 px-3 py-1.5 rounded-lg hover:bg-surface-variant/50">
+            Save
+        </button>
+</header>
+<main class="max-w-2xl mx-auto p-margin-mobile md:p-xl space-y-xl mt-4">
+<!-- Header Section -->
+<div class="flex items-center space-x-md">
+<div class="w-16 h-16 rounded-xl bg-surface-container-high border border-surface-variant flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[32px] text-primary" style="font-variation-settings: 'FILL' 1;">language</span>
+</div>
+<div class="flex-1">
+<input class="w-full bg-transparent border-none p-0 focus:ring-0 font-headline-lg text-headline-lg text-on-background placeholder-on-surface-variant/50" placeholder="Site Name" type="text" value="Google Account"/>
+</div>
+</div>
+<hr class="border-surface-variant/50"/>
+<!-- Form Fields -->
+<form class="space-y-xl">
+<!-- URL Field -->
+<div class="space-y-base">
+<label class="font-label-caps text-label-caps text-on-surface-variant block" for="url">Website URL</label>
+<div class="relative group">
+<div class="absolute inset-y-0 left-0 pl-sm flex items-center pointer-events-none">
+<span class="material-symbols-outlined text-outline" style="font-variation-settings: 'FILL' 0;">link</span>
+</div>
+<input class="w-full h-12 bg-surface-container border border-surface-variant rounded-lg pl-[40px] pr-sm font-body-lg text-body-lg text-on-background focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none transition-all placeholder-on-surface-variant/50" id="url" placeholder="https://example.com" type="url" value="https://myaccount.google.com"/>
+</div>
+</div>
+<!-- Username Field -->
+<div class="space-y-base">
+<label class="font-label-caps text-label-caps text-on-surface-variant block" for="username">Username / Email</label>
+<div class="relative group">
+<div class="absolute inset-y-0 left-0 pl-sm flex items-center pointer-events-none">
+<span class="material-symbols-outlined text-outline" style="font-variation-settings: 'FILL' 0;">person</span>
+</div>
+<input class="w-full h-12 bg-surface-container border border-surface-variant rounded-lg pl-[40px] pr-sm font-body-lg text-body-lg text-on-background focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none transition-all placeholder-on-surface-variant/50" id="username" placeholder="Username or Email" type="text" value="alex.secure@gmail.com"/>
+</div>
+</div>
+<!-- Password Field -->
+<div class="space-y-base">
+<div class="flex justify-between items-center">
+<label class="font-label-caps text-label-caps text-on-surface-variant block" for="password">Password</label>
+<button class="font-body-sm text-body-sm text-primary hover:text-primary-fixed transition-colors flex items-center space-x-1" type="button">
+<span class="material-symbols-outlined text-[16px]">autorenew</span>
+<span>Generate</span>
+</button>
+</div>
+<div class="relative group">
+<div class="absolute inset-y-0 left-0 pl-sm flex items-center pointer-events-none">
+<span class="material-symbols-outlined text-outline" style="font-variation-settings: 'FILL' 0;">key</span>
+</div>
+<input class="w-full h-12 bg-surface-container border border-surface-variant rounded-lg pl-[40px] pr-[80px] font-mono-password text-mono-password text-on-background focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none transition-all placeholder-on-surface-variant/50" id="password" type="password" value="S3cur3P@ssw0rd!2024"/>
+<div class="absolute inset-y-0 right-0 pr-xs flex items-center space-x-1">
+<button aria-label="Copy password" class="p-2 text-outline hover:text-primary transition-colors rounded-md hover:bg-surface-variant/50 flex items-center justify-center" type="button">
+<span class="material-symbols-outlined text-[20px]">content_copy</span>
+</button>
+<button aria-label="Toggle visibility" class="p-2 text-tertiary transition-colors rounded-md hover:bg-surface-variant/50 flex items-center justify-center" type="button">
+<span class="material-symbols-outlined text-[20px]">visibility</span>
+</button>
+</div>
+</div>
+<!-- Strength Meter -->
+<div class="flex space-x-2 h-1.5 mt-2">
+<div class="flex-1 bg-primary rounded-full"></div>
+<div class="flex-1 bg-primary rounded-full"></div>
+<div class="flex-1 bg-primary rounded-full"></div>
+<div class="flex-1 bg-primary rounded-full"></div>
+</div>
+<p class="font-body-sm text-body-sm text-primary text-right">Excellent</p>
+</div>
+<!-- Notes Field -->
+<div class="space-y-base">
+<label class="font-label-caps text-label-caps text-on-surface-variant block" for="notes">Secure Notes</label>
+<div class="relative group">
+<textarea class="w-full bg-surface-container border border-surface-variant rounded-lg p-sm font-body-lg text-body-lg text-on-background focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none transition-all placeholder-on-surface-variant/50 resize-y" id="notes" placeholder="Add any secure notes or recovery keys here..." rows="4"></textarea>
+</div>
+</div>
+</form>
+<hr class="border-surface-variant/50"/>
+<!-- Actions -->
+<div class="flex flex-col space-y-md">
+<button class="w-full h-[48px] bg-primary text-on-primary font-body-lg text-body-lg font-semibold rounded-lg hover:bg-primary-fixed transition-colors active:scale-[0.98] flex items-center justify-center space-x-2">
+<span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">save</span>
+<span>Save Changes</span>
+</button>
+<button class="w-full h-[48px] border border-error text-error font-body-lg text-body-lg font-semibold rounded-lg hover:bg-error/10 transition-colors active:scale-[0.98] flex items-center justify-center space-x-2">
+<span class="material-symbols-outlined text-[20px]">delete</span>
+<span>Delete Entry</span>
+</button>
+</div>
+</main>
+<!-- Bottom NavBar Suppressed per layout logic (task-focused screen) -->
+</body></html>

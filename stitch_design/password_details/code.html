@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Password Entry Detail</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;family=Space+Grotesk:wght@500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "on-background": "#d3e4fe",
+                      "on-surface-variant": "#bcc9c6",
+                      "error-container": "#93000a",
+                      "on-tertiary": "#00354a",
+                      "primary": "#6bd8cb",
+                      "surface-tint": "#6bd8cb",
+                      "surface-container": "#102034",
+                      "on-primary-fixed": "#00201d",
+                      "surface-bright": "#2a3a4f",
+                      "outline-variant": "#3d4947",
+                      "on-tertiary-container": "#002d40",
+                      "on-tertiary-fixed-variant": "#004c69",
+                      "error": "#ffb4ab",
+                      "secondary-fixed-dim": "#bcc7de",
+                      "background": "#031427",
+                      "on-secondary-fixed": "#111c2d",
+                      "on-primary": "#003732",
+                      "surface-dim": "#031427",
+                      "surface": "#031427",
+                      "secondary-fixed": "#d8e3fb",
+                      "on-secondary-fixed-variant": "#3c475a",
+                      "tertiary-container": "#009bd1",
+                      "on-secondary": "#263143",
+                      "on-secondary-container": "#aeb9d0",
+                      "on-surface": "#d3e4fe",
+                      "tertiary-fixed-dim": "#7bd0ff",
+                      "on-error": "#690005",
+                      "surface-container-lowest": "#000f21",
+                      "surface-variant": "#26364a",
+                      "outline": "#879391",
+                      "primary-container": "#29a195",
+                      "on-error-container": "#ffdad6",
+                      "on-primary-container": "#00302b",
+                      "secondary": "#bcc7de",
+                      "surface-container-high": "#1b2b3f",
+                      "surface-container-low": "#0b1c30",
+                      "primary-fixed": "#89f5e7",
+                      "primary-fixed-dim": "#6bd8cb",
+                      "inverse-surface": "#d3e4fe",
+                      "tertiary-fixed": "#c4e7ff",
+                      "secondary-container": "#3e495d",
+                      "tertiary": "#7bd0ff",
+                      "on-primary-fixed-variant": "#005049",
+                      "on-tertiary-fixed": "#001e2c",
+                      "inverse-primary": "#006a61",
+                      "surface-container-highest": "#26364a",
+                      "inverse-on-surface": "#213145"
+              },
+              "borderRadius": {
+                      "DEFAULT": "0.25rem",
+                      "lg": "0.5rem",
+                      "xl": "0.75rem",
+                      "full": "9999px"
+              },
+              "spacing": {
+                      "lg": "24px",
+                      "sm": "12px",
+                      "xs": "4px",
+                      "xl": "32px",
+                      "gutter": "16px",
+                      "margin-mobile": "20px",
+                      "md": "16px",
+                      "base": "8px"
+              },
+              "fontFamily": {
+                      "headline-md": [
+                              "Manrope"
+                      ],
+                      "headline-lg": [
+                              "Manrope"
+                      ],
+                      "body-lg": [
+                              "Manrope"
+                      ],
+                      "body-sm": [
+                              "Manrope"
+                      ],
+                      "label-caps": [
+                              "Manrope"
+                      ],
+                      "mono-password": [
+                              "Space Grotesk"
+                      ]
+              },
+              "fontSize": {
+                      "headline-md": [
+                              "24px",
+                              {
+                                      "lineHeight": "32px",
+                                      "letterSpacing": "-0.01em",
+                                      "fontWeight": "600"
+                              }
+                      ],
+                      "headline-lg": [
+                              "32px",
+                              {
+                                      "lineHeight": "40px",
+                                      "letterSpacing": "-0.02em",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "body-lg": [
+                              "16px",
+                              {
+                                      "lineHeight": "24px",
+                                      "letterSpacing": "0",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "body-sm": [
+                              "14px",
+                              {
+                                      "lineHeight": "20px",
+                                      "letterSpacing": "0",
+                                      "fontWeight": "400"
+                              }
+                      ],
+                      "label-caps": [
+                              "12px",
+                              {
+                                      "lineHeight": "16px",
+                                      "letterSpacing": "0.05em",
+                                      "fontWeight": "700"
+                              }
+                      ],
+                      "mono-password": [
+                              "18px",
+                              {
+                                      "lineHeight": "24px",
+                                      "letterSpacing": "0.1em",
+                                      "fontWeight": "500"
+                              }
+                      ]
+              }
+            },
+          }
+        }
+      </script>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-background font-body-lg min-h-screen pb-32">
+<!-- TopAppBar Content Filtered - Not a top level destination, linear flow/detail view -->
+<header class="flex justify-between items-center px-margin-mobile h-16 w-full max-w-none bg-background/80 backdrop-blur-xl docked full-width top-0 sticky z-50 border-b border-surface-variant">
+<button class="flex items-center text-primary active:scale-95 duration-200 tap-highlight-none">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">arrow_back</span>
+<span class="ml-base font-body-sm">Back</span>
+</button>
+<h1 class="font-headline-md text-headline-md text-on-surface">Entry Detail</h1>
+<button class="flex items-center justify-center text-on-surface-variant active:scale-95 duration-200">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">edit</span>
+</button>
+</header>
+<main class="max-w-2xl mx-auto px-margin-mobile pt-lg pb-xl">
+<!-- Header / Identity -->
+<div class="flex flex-col items-center mb-xl">
+<div class="w-24 h-24 rounded-2xl bg-surface-container flex items-center justify-center mb-md border border-outline-variant shadow-2xl shadow-black/40">
+<img alt="Instagram logo in a minimalist rounded square format, high contrast white on dark background" class="w-16 h-16 object-contain rounded-xl" data-alt="Instagram logo in a minimalist rounded square format, high contrast white on dark background" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBCA83QKWQFMr5AEc5v7GpR3Z1qpbElT_iLZAstgiuhUqXXJU4LqN2XuT6bc1NQo51OY6Ha2RxQIufZlMW6DthaYNu7cBtcdWz--IvVK-59DfzWob_n7FqQpCR8O0vHsGFOB1Dw1cLGiDZUsEO5mESl-WlbXCxTopZmusCWo-wj3nxOqb7Ip3tmBjKgkR_1UZtOKxg7IT6GYndxoMqHVbLW4MDQl9cfeRVQbYkT9udiQPX4sX2liM6e7eGs1fRBTMDcOS9pejmA39g"/>
+</div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface mb-xs">Instagram</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Social Media</p>
+</div>
+<!-- Credentials Section -->
+<section class="bg-surface-container-high rounded-xl border border-surface-variant p-md mb-gutter shadow-[0_8px_24px_rgba(0,0,0,0.3)]">
+<div class="mb-gutter">
+<label class="block font-label-caps text-label-caps text-on-surface-variant mb-base uppercase">Username / Email</label>
+<div class="flex items-center bg-surface-container-lowest rounded-lg border border-outline-variant px-md py-sm focus-within:border-primary focus-within:ring-1 focus-within:ring-primary transition-colors group">
+<span class="material-symbols-outlined text-outline group-focus-within:text-primary mr-sm" style="font-variation-settings: 'FILL' 0;">person</span>
+<input class="bg-transparent border-none p-0 w-full font-mono-password text-mono-password text-on-surface focus:ring-0" readonly="" type="text" value="vault_user_99"/>
+<button class="ml-sm text-on-surface-variant hover:text-primary transition-colors tap-highlight-none">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">content_copy</span>
+</button>
+</div>
+</div>
+<div>
+<label class="block font-label-caps text-label-caps text-on-surface-variant mb-base uppercase">Password</label>
+<div class="flex items-center bg-surface-container-lowest rounded-lg border border-outline-variant px-md py-sm focus-within:border-primary focus-within:ring-1 focus-within:ring-primary transition-colors group">
+<span class="material-symbols-outlined text-outline group-focus-within:text-primary mr-sm" style="font-variation-settings: 'FILL' 0;">lock</span>
+<input class="bg-transparent border-none p-0 w-full font-mono-password text-mono-password text-on-surface focus:ring-0 tracking-widest" readonly="" type="password" value="V@uLtS3cur3!2024"/>
+<button class="ml-sm text-on-surface-variant hover:text-tertiary transition-colors tap-highlight-none">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">visibility</span>
+</button>
+<div class="w-px h-6 bg-surface-variant mx-sm"></div>
+<button class="text-on-surface-variant hover:text-primary transition-colors tap-highlight-none">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">content_copy</span>
+</button>
+</div>
+</div>
+</section>
+<!-- Additional Info Section -->
+<section class="bg-surface-container-high rounded-xl border border-surface-variant p-md shadow-[0_8px_24px_rgba(0,0,0,0.3)]">
+<div class="mb-gutter">
+<label class="block font-label-caps text-label-caps text-on-surface-variant mb-base uppercase">Website</label>
+<div class="flex items-center bg-surface-container-lowest rounded-lg border border-outline-variant px-md py-sm focus-within:border-primary focus-within:ring-1 focus-within:ring-primary transition-colors group">
+<span class="material-symbols-outlined text-outline group-focus-within:text-primary mr-sm" style="font-variation-settings: 'FILL' 0;">link</span>
+<input class="bg-transparent border-none p-0 w-full font-body-sm text-body-sm text-primary underline focus:ring-0 truncate" readonly="" type="text" value="https://instagram.com"/>
+<button class="ml-sm text-on-surface-variant hover:text-primary transition-colors tap-highlight-none flex-shrink-0">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">open_in_new</span>
+</button>
+</div>
+</div>
+<div>
+<label class="block font-label-caps text-label-caps text-on-surface-variant mb-base uppercase">Secure Notes</label>
+<div class="bg-surface-container-lowest rounded-lg border border-outline-variant p-md focus-within:border-primary focus-within:ring-1 focus-within:ring-primary transition-colors">
+<p class="font-body-sm text-body-sm text-on-surface-variant leading-relaxed min-h-[80px]">Account linked to primary recovery email. Requires 2FA via authenticator app. Recovery codes saved in local encrypted drive.</p>
+</div>
+</div>
+<div class="mt-gutter flex items-center justify-between border-t border-surface-variant pt-md">
+<div class="flex flex-col">
+<span class="font-label-caps text-label-caps text-on-surface-variant uppercase">Last Modified</span>
+<span class="font-body-sm text-body-sm text-on-surface">Oct 24, 2023</span>
+</div>
+<div class="flex flex-col text-right">
+<span class="font-label-caps text-label-caps text-on-surface-variant uppercase">Created</span>
+<span class="font-body-sm text-body-sm text-on-surface">Jan 15, 2022</span>
+</div>
+</div>
+</section>
+<!-- Danger Zone -->
+<div class="mt-xl flex justify-center">
+<button class="flex items-center text-error hover:text-error-container hover:bg-error/10 px-md py-sm rounded-lg transition-colors font-label-caps text-label-caps uppercase tap-highlight-none">
+<span class="material-symbols-outlined mr-base" style="font-variation-settings: 'FILL' 0;">delete</span>
+                Delete Entry
+            </button>
+</div>
+</main>
+</body></html>

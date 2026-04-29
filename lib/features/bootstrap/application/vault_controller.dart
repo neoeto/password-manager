@@ -1,0 +1,235 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+
+import '../../../core/security/password_tools.dart';
+import '../../entries/data/vault_repository.dart';
+import '../../entries/domain/vault_entry.dart';
+
+class VaultController extends ChangeNotifier {
+  VaultController(this._repository);
+
+  final VaultRepository _repository;
+  Uint8List? _dek;
+  Timer? _autoLockTimer;
+
+  bool initialized = false;
+  bool hasVault = false;
+  bool unlocked = false;
+  bool biometricsEnabled = false;
+  bool loading = false;
+  String? error;
+  String searchQuery = '';
+  List<VaultEntry> entries = const [];
+  PasswordGeneratorOptions generatorOptions = const PasswordGeneratorOptions();
+  String generatedPassword = PasswordGenerator().generate(
+    const PasswordGeneratorOptions(),
+  );
+
+  Future<void> initialize() async {
+    loading = true;
+    notifyListeners();
+    hasVault = await _repository.hasVault();
+    initialized = true;
+    loading = false;
+    notifyListeners();
+  }
+
+  Future<void> createVault(String password) async {
+    await _guard(() async {
+      _dek = await _repository.createVault(password);
+      hasVault = true;
+      unlocked = true;
+      biometricsEnabled = await _repository.setting('biometric_enabled') == 'true';
+      await refreshEntries();
+      await _scheduleAutoLock();
+    });
+  }
+
+  Future<void> unlock(String password) async {
+    await _guard(() async {
+      _dek = await _repository.unlockWithMasterPassword(password);
+      unlocked = true;
+      biometricsEnabled = await _repository.setting('biometric_enabled') == 'true';
+      await refreshEntries();
+      await _scheduleAutoLock();
+    });
+  }
+
+  Future<void> unlockWithBiometrics() async {
+    await _guard(() async {
+      final dek = await _repository.unlockWithBiometrics();
+      if (dek == null) {
+        throw const VaultAuthException('Biometric unlock failed.');
+      }
+      _dek = dek;
+      unlocked = true;
+      biometricsEnabled = true;
+      await refreshEntries();
+      await _scheduleAutoLock();
+    });
+  }
+
+  void lock() {
+    _dek = null;
+    unlocked = false;
+    entries = const [];
+    _autoLockTimer?.cancel();
+    notifyListeners();
+  }
+
+  Future<void> refreshEntries() async {
+    final dek = _requireDek();
+    entries = await _repository.entries(dek, query: searchQuery);
+    notifyListeners();
+  }
+
+  Future<void> setSearchQuery(String query) async {
+    searchQuery = query;
+    await refreshEntries();
+  }
+
+  Future<VaultEntry> loadEntry(String id) =>
+      _repository.entry(id, _requireDek());
+
+  Future<void> saveEntry(VaultEntry entry) async {
+    await _guard(() async {
+      await _repository.saveEntry(entry, _requireDek());
+      await refreshEntries();
+    });
+  }
+
+  VaultEntry buildEntry({
+    VaultEntry? existing,
+    required String siteName,
+    required String username,
+    required String password,
+    required String website,
+    required String notes,
+    required String category,
+    required bool isFavorite,
+  }) {
+    if (existing == null) {
+      return _repository.newEntry(
+        siteName: siteName,
+        username: username,
+        password: password,
+        website: website,
+        notes: notes,
+        category: category,
+        isFavorite: isFavorite,
+      );
+    }
+    return existing.copyWith(
+      siteName: siteName,
+      username: username,
+      password: password,
+      website: website,
+      notes: notes,
+      category: category,
+      isFavorite: isFavorite,
+      strengthScore: evaluatePassword(password).score,
+      updatedAt: DateTime.now(),
+    );
+  }
+
+  Future<void> deleteEntry(String id) async {
+    await _guard(() async {
+      await _repository.deleteEntry(id);
+      await refreshEntries();
+    });
+  }
+
+  void updateGeneratorOptions(PasswordGeneratorOptions options) {
+    generatorOptions = options;
+    notifyListeners();
+  }
+
+  void regeneratePassword() {
+    generatedPassword = PasswordGenerator().generate(generatorOptions);
+    notifyListeners();
+  }
+
+  Future<void> enableBiometrics() async {
+    await _guard(() async {
+      final ok = await _repository.enableBiometrics(_requireDek());
+      if (!ok) {
+        throw const VaultAuthException('Biometric setup was not completed.');
+      }
+      biometricsEnabled = true;
+    });
+  }
+
+  Future<void> disableBiometrics() async {
+    await _guard(() async {
+      await _repository.disableBiometrics();
+      biometricsEnabled = false;
+    });
+  }
+
+  Future<void> setAutoLockSeconds(int seconds) async {
+    await _repository.setSetting('auto_lock_seconds', seconds.toString());
+    await _scheduleAutoLock();
+  }
+
+  Future<void> changeMasterPassword(String current, String next) async {
+    await _guard(
+      () => _repository.changeMasterPassword(
+        currentPassword: current,
+        newPassword: next,
+      ),
+    );
+  }
+
+  Future<String> exportVault() => _repository.exportVault();
+
+  Future<void> importVault(String rawJson) async {
+    await _guard(() async {
+      await _repository.importVault(rawJson);
+      hasVault = true;
+      lock();
+    });
+  }
+
+  Future<void> resetVault() async {
+    await _guard(() async {
+      await _repository.resetVault();
+      hasVault = false;
+      lock();
+    });
+  }
+
+  Future<void> _scheduleAutoLock() async {
+    _autoLockTimer?.cancel();
+    final value = await _repository.setting('auto_lock_seconds');
+    final seconds = int.tryParse(value ?? '') ?? 300;
+    if (seconds <= 0) return;
+    _autoLockTimer = Timer(Duration(seconds: seconds), lock);
+  }
+
+  Uint8List _requireDek() {
+    final dek = _dek;
+    if (dek == null) throw const VaultAuthException('Vault is locked.');
+    return dek;
+  }
+
+  Future<void> _guard(Future<void> Function() action) async {
+    loading = true;
+    error = null;
+    notifyListeners();
+    try {
+      await action();
+    } on Object catch (err) {
+      error = err.toString();
+    } finally {
+      loading = false;
+      notifyListeners();
+    }
+  }
+
+  @override
+  void dispose() {
+    _autoLockTimer?.cancel();
+    super.dispose();
+  }
+}

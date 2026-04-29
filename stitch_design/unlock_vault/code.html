@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Unlock Vault</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&amp;family=Space+Grotesk:wght@500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-primary-fixed": "#00201d",
+                        "surface-container-low": "#0b1c30",
+                        "on-tertiary": "#00354a",
+                        "secondary-fixed": "#d8e3fb",
+                        "on-error-container": "#ffdad6",
+                        "surface-tint": "#6bd8cb",
+                        "on-tertiary-fixed-variant": "#004c69",
+                        "surface-variant": "#26364a",
+                        "surface": "#031427",
+                        "on-secondary": "#263143",
+                        "surface-container-lowest": "#000f21",
+                        "surface-container": "#102034",
+                        "on-surface": "#d3e4fe",
+                        "on-secondary-container": "#aeb9d0",
+                        "background": "#031427",
+                        "inverse-primary": "#006a61",
+                        "on-secondary-fixed": "#111c2d",
+                        "primary-fixed-dim": "#6bd8cb",
+                        "on-primary": "#003732",
+                        "secondary": "#bcc7de",
+                        "error-container": "#93000a",
+                        "on-primary-container": "#00302b",
+                        "inverse-on-surface": "#213145",
+                        "tertiary-fixed": "#c4e7ff",
+                        "tertiary-container": "#009bd1",
+                        "on-error": "#690005",
+                        "inverse-surface": "#d3e4fe",
+                        "tertiary": "#7bd0ff",
+                        "secondary-container": "#3e495d",
+                        "on-primary-fixed-variant": "#005049",
+                        "on-background": "#d3e4fe",
+                        "primary-container": "#29a195",
+                        "outline-variant": "#3d4947",
+                        "on-secondary-fixed-variant": "#3c475a",
+                        "on-tertiary-container": "#002d40",
+                        "surface-dim": "#031427",
+                        "primary-fixed": "#89f5e7",
+                        "surface-container-high": "#1b2b3f",
+                        "primary": "#6bd8cb",
+                        "surface-bright": "#2a3a4f",
+                        "outline": "#879391",
+                        "secondary-fixed-dim": "#bcc7de",
+                        "surface-container-highest": "#26364a",
+                        "on-surface-variant": "#bcc9c6",
+                        "error": "#ffb4ab",
+                        "tertiary-fixed-dim": "#7bd0ff",
+                        "on-tertiary-fixed": "#001e2c"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "xl": "32px",
+                        "base": "8px",
+                        "md": "16px",
+                        "lg": "24px",
+                        "xs": "4px",
+                        "gutter": "16px",
+                        "sm": "12px",
+                        "margin-mobile": "20px"
+                    },
+                    "fontFamily": {
+                        "label-caps": ["Manrope"],
+                        "body-sm": ["Manrope"],
+                        "headline-md": ["Manrope"],
+                        "mono-password": ["Space Grotesk"],
+                        "headline-lg": ["Manrope"],
+                        "body-lg": ["Manrope"]
+                    },
+                    "fontSize": {
+                        "label-caps": ["12px", { "lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "700" }],
+                        "body-sm": ["14px", { "lineHeight": "20px", "letterSpacing": "0", "fontWeight": "400" }],
+                        "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+                        "mono-password": ["18px", { "lineHeight": "24px", "letterSpacing": "0.1em", "fontWeight": "500" }],
+                        "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "body-lg": ["16px", { "lineHeight": "24px", "letterSpacing": "0", "fontWeight": "400" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .glass-panel {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(30, 41, 59, 0.8);
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-background min-h-screen flex items-center justify-center p-margin-mobile md:p-lg antialiased">
+<main class="w-full max-w-md">
+<div class="glass-panel rounded-xl p-xl shadow-[0_8px_32px_rgba(0,0,0,0.5)] flex flex-col items-center">
+<div class="mb-lg flex flex-col items-center">
+<div class="w-20 h-20 bg-surface-container-highest rounded-full flex items-center justify-center mb-md border border-outline-variant shadow-lg">
+<span class="material-symbols-outlined text-[40px] text-primary" data-icon="shield_lock" style="font-variation-settings: 'FILL' 1;">shield_lock</span>
+</div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface text-center mb-xs">Vault</h1>
+<p class="font-body-sm text-body-sm text-on-surface-variant text-center">Enter your master password to continue</p>
+</div>
+<form class="w-full space-y-md">
+<div class="space-y-base w-full">
+<div class="relative group">
+<span class="material-symbols-outlined absolute left-sm top-1/2 -translate-y-1/2 text-outline group-focus-within:text-primary transition-colors">key</span>
+<input autocomplete="current-password" class="w-full bg-surface-container-low border border-outline-variant rounded-lg pl-10 pr-10 py-sm font-mono-password text-mono-password text-on-surface placeholder:text-outline-variant focus:border-primary focus:ring-1 focus:ring-primary focus:outline-none transition-all shadow-inner" placeholder="Master Password" type="password"/>
+<button class="absolute right-sm top-1/2 -translate-y-1/2 text-outline hover:text-tertiary transition-colors flex items-center justify-center" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="visibility">visibility</span>
+</button>
+</div>
+</div>
+<div class="w-full pt-base flex flex-col gap-md">
+<button class="w-full bg-primary text-on-primary font-label-caps text-label-caps uppercase rounded-lg h-12 flex items-center justify-center hover:bg-primary-fixed transition-colors shadow-[0_4px_12px_rgba(107,216,203,0.2)]" type="button">
+                        Unlock
+                    </button>
+<button class="w-full bg-surface-container border border-outline-variant text-on-surface font-label-caps text-label-caps uppercase rounded-lg h-12 flex items-center justify-center gap-sm hover:bg-surface-container-high hover:border-outline transition-colors" type="button">
+<span class="material-symbols-outlined" data-icon="fingerprint">fingerprint</span>
+                        Biometric Unlock
+                    </button>
+</div>
+</form>
+<div class="mt-xl text-center w-full">
+<a class="font-body-sm text-body-sm text-primary hover:text-primary-fixed transition-colors underline-offset-4 hover:underline" href="#">
+                    Forgot Master Password?
+                </a>
+</div>
+</div>
+</main>
+</body></html>

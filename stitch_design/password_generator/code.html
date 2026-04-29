@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Password Generator - Vault</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;900&amp;family=Space+Grotesk:wght@500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-background": "#d3e4fe",
+                        "on-surface-variant": "#bcc9c6",
+                        "error-container": "#93000a",
+                        "on-tertiary": "#00354a",
+                        "primary": "#6bd8cb",
+                        "surface-tint": "#6bd8cb",
+                        "surface-container": "#102034",
+                        "on-primary-fixed": "#00201d",
+                        "surface-bright": "#2a3a4f",
+                        "outline-variant": "#3d4947",
+                        "on-tertiary-container": "#002d40",
+                        "on-tertiary-fixed-variant": "#004c69",
+                        "error": "#ffb4ab",
+                        "secondary-fixed-dim": "#bcc7de",
+                        "background": "#031427",
+                        "on-secondary-fixed": "#111c2d",
+                        "on-primary": "#003732",
+                        "surface-dim": "#031427",
+                        "surface": "#031427",
+                        "secondary-fixed": "#d8e3fb",
+                        "on-secondary-fixed-variant": "#3c475a",
+                        "tertiary-container": "#009bd1",
+                        "on-secondary": "#263143",
+                        "on-secondary-container": "#aeb9d0",
+                        "on-surface": "#d3e4fe",
+                        "tertiary-fixed-dim": "#7bd0ff",
+                        "on-error": "#690005",
+                        "surface-container-lowest": "#000f21",
+                        "surface-variant": "#26364a",
+                        "outline": "#879391",
+                        "primary-container": "#29a195",
+                        "on-error-container": "#ffdad6",
+                        "on-primary-container": "#00302b",
+                        "secondary": "#bcc7de",
+                        "surface-container-high": "#1b2b3f",
+                        "surface-container-low": "#0b1c30",
+                        "primary-fixed": "#89f5e7",
+                        "primary-fixed-dim": "#6bd8cb",
+                        "inverse-surface": "#d3e4fe",
+                        "tertiary-fixed": "#c4e7ff",
+                        "secondary-container": "#3e495d",
+                        "tertiary": "#7bd0ff",
+                        "on-primary-fixed-variant": "#005049",
+                        "on-tertiary-fixed": "#001e2c",
+                        "inverse-primary": "#006a61",
+                        "surface-container-highest": "#26364a",
+                        "inverse-on-surface": "#213145"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "lg": "24px",
+                        "sm": "12px",
+                        "xs": "4px",
+                        "xl": "32px",
+                        "gutter": "16px",
+                        "margin-mobile": "20px",
+                        "md": "16px",
+                        "base": "8px"
+                    },
+                    "fontFamily": {
+                        "headline-md": ["Manrope"],
+                        "headline-lg": ["Manrope"],
+                        "body-lg": ["Manrope"],
+                        "body-sm": ["Manrope"],
+                        "label-caps": ["Manrope"],
+                        "mono-password": ["Space Grotesk"]
+                    },
+                    "fontSize": {
+                        "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+                        "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "body-lg": ["16px", { "lineHeight": "24px", "letterSpacing": "0", "fontWeight": "400" }],
+                        "body-sm": ["14px", { "lineHeight": "20px", "letterSpacing": "0", "fontWeight": "400" }],
+                        "label-caps": ["12px", { "lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "700" }],
+                        "mono-password": ["18px", { "lineHeight": "24px", "letterSpacing": "0.1em", "fontWeight": "500" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        /* Hide scrollbar for cleaner UI */
+        ::-webkit-scrollbar { display: none; }
+        
+        /* Custom range slider styling */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 24px;
+            width: 24px;
+            border-radius: 50%;
+            background: theme('colors.primary');
+            cursor: pointer;
+            margin-top: -10px;
+            box-shadow: 0 0 10px theme('colors.primary-container');
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: theme('colors.surface-container-highest');
+            border-radius: theme('borderRadius.full');
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-background min-h-screen flex flex-col font-body-lg antialiased selection:bg-primary-container selection:text-on-primary-container">
+<!-- TopAppBar -->
+<header class="bg-slate-950/80 backdrop-blur-xl docked full-width top-0 sticky z-50 border-b border-slate-800/50 shadow-2xl shadow-black/20 flex justify-between items-center px-5 h-16 w-full max-w-none">
+<div class="flex items-center gap-md">
+<!-- Leading Avatar -->
+<div class="w-8 h-8 rounded-full bg-surface-variant flex items-center justify-center overflow-hidden border border-outline-variant">
+<span class="material-symbols-outlined text-secondary" style="font-variation-settings: 'FILL' 1;">person</span>
+</div>
+<!-- Headline / Brand -->
+<h1 class="text-teal-500 font-manrope font-bold text-lg tracking-tight uppercase tracking-widest font-black">Vault</h1>
+</div>
+<!-- Trailing Icon -->
+<button aria-label="lock_person" class="w-10 h-10 rounded-full flex items-center justify-center hover:bg-slate-800/50 transition-colors active:scale-95 duration-200 text-teal-500">
+<span class="material-symbols-outlined" data-icon="lock_person">lock_person</span>
+</button>
+</header>
+<!-- Main Content -->
+<main class="flex-1 px-margin-mobile py-xl pb-[100px] flex flex-col gap-xl">
+<!-- Header Text -->
+<div class="flex flex-col gap-base">
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Generator</h2>
+<p class="font-body-lg text-body-lg text-on-surface-variant">Create impenetrable keys for your digital vaults.</p>
+</div>
+<!-- Generated Password Display Card -->
+<section class="bg-surface-container rounded-xl p-lg border border-outline-variant relative overflow-hidden flex flex-col gap-lg shadow-[0_8px_32px_rgba(0,0,0,0.3)]">
+<!-- Glassmorphism ambient glow -->
+<div class="absolute top-0 left-1/2 -translate-x-1/2 w-3/4 h-1/2 bg-primary-container/10 blur-[40px] rounded-full pointer-events-none"></div>
+<div class="flex justify-between items-center z-10">
+<span class="font-label-caps text-label-caps text-on-surface-variant uppercase">Current Output</span>
+<div class="flex gap-sm">
+<button aria-label="Refresh" class="w-10 h-10 rounded-lg bg-surface flex items-center justify-center text-primary border border-outline-variant hover:bg-surface-variant active:scale-95 transition-all">
+<span class="material-symbols-outlined">refresh</span>
+</button>
+<button aria-label="Copy" class="w-10 h-10 rounded-lg bg-primary text-on-primary flex items-center justify-center hover:bg-primary-fixed-dim active:scale-95 transition-all shadow-lg shadow-primary/20">
+<span class="material-symbols-outlined">content_copy</span>
+</button>
+</div>
+</div>
+<!-- The Password -->
+<div class="bg-surface-lowest rounded-lg p-md border border-surface-container-high flex items-center justify-center min-h-[80px] z-10">
+<span class="font-mono-password text-mono-password text-primary-fixed break-all text-center selection:bg-transparent">xQ9$vL2#mP5@kR8*</span>
+</div>
+<!-- Strength Meter -->
+<div class="flex flex-col gap-base z-10">
+<div class="flex justify-between items-center">
+<span class="font-label-caps text-label-caps text-on-surface-variant">Strength</span>
+<span class="font-label-caps text-label-caps text-primary">Impenetrable</span>
+</div>
+<div class="flex gap-xs h-2">
+<div class="flex-1 rounded-full bg-primary"></div>
+<div class="flex-1 rounded-full bg-primary"></div>
+<div class="flex-1 rounded-full bg-primary"></div>
+<div class="flex-1 rounded-full bg-primary"></div>
+</div>
+</div>
+</section>
+<!-- Controls Section -->
+<section class="flex flex-col gap-lg">
+<!-- Length Slider -->
+<div class="bg-surface-container-low rounded-xl p-md border border-surface-container flex flex-col gap-md">
+<div class="flex justify-between items-center">
+<span class="font-body-lg text-body-lg text-on-surface">Password Length</span>
+<span class="font-headline-md text-headline-md text-primary bg-surface-container px-sm py-xs rounded-md border border-outline-variant">16</span>
+</div>
+<div class="pt-sm pb-xs">
+<input aria-label="Password Length Slider" max="64" min="8" type="range" value="16"/>
+</div>
+<div class="flex justify-between items-center font-label-caps text-label-caps text-on-surface-variant">
+<span>8</span>
+<span>64</span>
+</div>
+</div>
+<!-- Character Toggles (Bento Grid) -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-sm">
+<!-- Toggle: Uppercase -->
+<div class="bg-surface-container-low rounded-xl p-md border border-surface-container flex items-center justify-between hover:bg-surface-container transition-colors cursor-pointer">
+<div class="flex items-center gap-md">
+<span class="font-mono-password text-mono-password text-on-surface-variant bg-surface w-8 h-8 flex items-center justify-center rounded border border-outline-variant">A</span>
+<span class="font-body-lg text-body-lg text-on-surface">Uppercase</span>
+</div>
+<!-- Active Switch -->
+<div class="w-12 h-6 rounded-full bg-primary p-1 flex justify-end items-center">
+<div class="w-4 h-4 rounded-full bg-on-primary shadow-sm"></div>
+</div>
+</div>
+<!-- Toggle: Lowercase -->
+<div class="bg-surface-container-low rounded-xl p-md border border-surface-container flex items-center justify-between hover:bg-surface-container transition-colors cursor-pointer">
+<div class="flex items-center gap-md">
+<span class="font-mono-password text-mono-password text-on-surface-variant bg-surface w-8 h-8 flex items-center justify-center rounded border border-outline-variant">a</span>
+<span class="font-body-lg text-body-lg text-on-surface">Lowercase</span>
+</div>
+<!-- Active Switch -->
+<div class="w-12 h-6 rounded-full bg-primary p-1 flex justify-end items-center">
+<div class="w-4 h-4 rounded-full bg-on-primary shadow-sm"></div>
+</div>
+</div>
+<!-- Toggle: Numbers -->
+<div class="bg-surface-container-low rounded-xl p-md border border-surface-container flex items-center justify-between hover:bg-surface-container transition-colors cursor-pointer">
+<div class="flex items-center gap-md">
+<span class="font-mono-password text-mono-password text-on-surface-variant bg-surface w-8 h-8 flex items-center justify-center rounded border border-outline-variant">1</span>
+<span class="font-body-lg text-body-lg text-on-surface">Numbers</span>
+</div>
+<!-- Active Switch -->
+<div class="w-12 h-6 rounded-full bg-primary p-1 flex justify-end items-center">
+<div class="w-4 h-4 rounded-full bg-on-primary shadow-sm"></div>
+</div>
+</div>
+<!-- Toggle: Symbols -->
+<div class="bg-surface-container-low rounded-xl p-md border border-surface-container flex items-center justify-between hover:bg-surface-container transition-colors cursor-pointer">
+<div class="flex items-center gap-md">
+<span class="font-mono-password text-mono-password text-on-surface-variant bg-surface w-8 h-8 flex items-center justify-center rounded border border-outline-variant">@</span>
+<span class="font-body-lg text-body-lg text-on-surface">Symbols</span>
+</div>
+<!-- Active Switch -->
+<div class="w-12 h-6 rounded-full bg-primary p-1 flex justify-end items-center">
+<div class="w-4 h-4 rounded-full bg-on-primary shadow-sm"></div>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- BottomNavBar -->
+<nav class="bg-slate-950/90 backdrop-blur-2xl fixed bottom-0 w-full z-50 border-t border-slate-800/50 shadow-[0_-8px_24px_rgba(0,0,0,0.5)] fixed bottom-0 left-0 w-full flex justify-around items-center h-20 px-4 pb-safe md:hidden">
+<!-- Tab 1: Vault (Inactive) -->
+<a class="flex flex-col items-center justify-center text-slate-500 hover:text-teal-300 transition-all tap-highlight-none active:scale-90 flex-1 h-full" href="#">
+<span class="material-symbols-outlined" data-icon="key_visualizer">key_visualizer</span>
+<span class="font-manrope text-[10px] font-semibold tracking-wide mt-1">Vault</span>
+</a>
+<!-- Tab 2: Generator (Active) -->
+<a class="flex flex-col items-center justify-center text-teal-400 bg-teal-500/10 rounded-xl px-3 py-1 tap-highlight-none active:scale-90 flex-1 h-full max-h-[56px]" href="#">
+<span class="material-symbols-outlined" data-icon="password" style="font-variation-settings: 'FILL' 1;">password</span>
+<span class="font-manrope text-[10px] font-semibold tracking-wide mt-1">Generator</span>
+</a>
+<!-- Tab 3: Audit (Inactive) -->
+<a class="flex flex-col items-center justify-center text-slate-500 hover:text-teal-300 transition-all tap-highlight-none active:scale-90 flex-1 h-full" href="#">
+<span class="material-symbols-outlined" data-icon="verified_user">verified_user</span>
+<span class="font-manrope text-[10px] font-semibold tracking-wide mt-1">Audit</span>
+</a>
+<!-- Tab 4: Settings (Inactive) -->
+<a class="flex flex-col items-center justify-center text-slate-500 hover:text-teal-300 transition-all tap-highlight-none active:scale-90 flex-1 h-full" href="#">
+<span class="material-symbols-outlined" data-icon="settings">settings</span>
+<span class="font-manrope text-[10px] font-semibold tracking-wide mt-1">Settings</span>
+</a>
+</nav>
+</body></html>

@@ -1,0 +1,48 @@
+## ADDED Requirements
+
+### Requirement: User can manage biometric unlock and auto-lock preferences
+The system MUST provide settings that allow the user to enable or disable biometric unlock and configure auto-lock behavior for the local vault session.
+
+#### Scenario: User enables biometric unlock
+- **WHEN** the user enables biometric unlock from settings on a supported device
+- **THEN** the system stores the biometric preference only after the biometric protection path is successfully established
+- **THEN** the master-password unlock path remains available
+
+#### Scenario: App locks after configured inactivity
+- **WHEN** the configured auto-lock threshold is reached during an inactive unlocked session
+- **THEN** the system returns the app to the locked state
+- **THEN** the user must unlock the vault again before viewing protected content
+
+### Requirement: User can change the master password without re-encrypting all entries
+The system MUST allow the user to change the master password by verifying the current master password and rewrapping the stored vault data encryption key with credentials derived from the new master password. The system MUST NOT require full re-encryption of all vault entries for a master-password change.
+
+#### Scenario: Master-password change succeeds
+- **WHEN** the user provides the correct current master password and a valid new master password
+- **THEN** the system rewraps the vault data encryption key using the new password-derived wrapping key
+- **THEN** the stored vault entries remain accessible after the change
+
+#### Scenario: Current master password is incorrect during password change
+- **WHEN** the user attempts to change the master password using an incorrect current password
+- **THEN** the system rejects the password change
+- **THEN** the existing master password and stored vault remain unchanged
+
+### Requirement: User can export and import vault data through explicit local actions
+The system MUST provide explicit local import and export actions for vault data management. Exported data MUST preserve vault confidentiality while outside the app.
+
+#### Scenario: User exports vault data
+- **WHEN** the user completes an export action from settings
+- **THEN** the system produces a locally shareable encrypted vault backup
+- **THEN** the exported backup does not expose plaintext vault secrets
+
+#### Scenario: User imports vault data
+- **WHEN** the user selects a supported vault backup file for import
+- **THEN** the system validates the file before restoring data
+- **THEN** the system restores the vault only if the import is valid for the app
+
+### Requirement: Forgotten master password results in reset, not recovery
+The system MUST NOT claim that a forgotten master password can be recovered through the app alone. If the user cannot unlock through an existing local path, the system MUST limit recovery to explicit local vault reset behavior.
+
+#### Scenario: User cannot remember the master password
+- **WHEN** the user indicates that the master password has been forgotten and no successful unlock path is available
+- **THEN** the system does not offer plaintext password recovery
+- **THEN** the system offers a local reset path that erases existing vault data before creating a new vault

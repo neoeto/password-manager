@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Vault Dashboard - Secure Vault</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;900&amp;family=Space+Grotesk:wght@500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-background": "#d3e4fe",
+                        "on-surface-variant": "#bcc9c6",
+                        "error-container": "#93000a",
+                        "on-tertiary": "#00354a",
+                        "primary": "#6bd8cb",
+                        "surface-tint": "#6bd8cb",
+                        "surface-container": "#102034",
+                        "on-primary-fixed": "#00201d",
+                        "surface-bright": "#2a3a4f",
+                        "outline-variant": "#3d4947",
+                        "on-tertiary-container": "#002d40",
+                        "on-tertiary-fixed-variant": "#004c69",
+                        "error": "#ffb4ab",
+                        "secondary-fixed-dim": "#bcc7de",
+                        "background": "#031427",
+                        "on-secondary-fixed": "#111c2d",
+                        "on-primary": "#003732",
+                        "surface-dim": "#031427",
+                        "surface": "#031427",
+                        "secondary-fixed": "#d8e3fb",
+                        "on-secondary-fixed-variant": "#3c475a",
+                        "tertiary-container": "#009bd1",
+                        "on-secondary": "#263143",
+                        "on-secondary-container": "#aeb9d0",
+                        "on-surface": "#d3e4fe",
+                        "tertiary-fixed-dim": "#7bd0ff",
+                        "on-error": "#690005",
+                        "surface-container-lowest": "#000f21",
+                        "surface-variant": "#26364a",
+                        "outline": "#879391",
+                        "primary-container": "#29a195",
+                        "on-error-container": "#ffdad6",
+                        "on-primary-container": "#00302b",
+                        "secondary": "#bcc7de",
+                        "surface-container-high": "#1b2b3f",
+                        "surface-container-low": "#0b1c30",
+                        "primary-fixed": "#89f5e7",
+                        "primary-fixed-dim": "#6bd8cb",
+                        "inverse-surface": "#d3e4fe",
+                        "tertiary-fixed": "#c4e7ff",
+                        "secondary-container": "#3e495d",
+                        "tertiary": "#7bd0ff",
+                        "on-primary-fixed-variant": "#005049",
+                        "on-tertiary-fixed": "#001e2c",
+                        "inverse-primary": "#006a61",
+                        "surface-container-highest": "#26364a",
+                        "inverse-on-surface": "#213145"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "lg": "24px",
+                        "sm": "12px",
+                        "xs": "4px",
+                        "xl": "32px",
+                        "gutter": "16px",
+                        "margin-mobile": "20px",
+                        "md": "16px",
+                        "base": "8px"
+                    },
+                    "fontFamily": {
+                        "headline-md": ["Manrope"],
+                        "headline-lg": ["Manrope"],
+                        "body-lg": ["Manrope"],
+                        "body-sm": ["Manrope"],
+                        "label-caps": ["Manrope"],
+                        "mono-password": ["Space Grotesk"]
+                    },
+                    "fontSize": {
+                        "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+                        "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "body-lg": ["16px", { "lineHeight": "24px", "letterSpacing": "0", "fontWeight": "400" }],
+                        "body-sm": ["14px", { "lineHeight": "20px", "letterSpacing": "0", "fontWeight": "400" }],
+                        "label-caps": ["12px", { "lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "700" }],
+                        "mono-password": ["18px", { "lineHeight": "24px", "letterSpacing": "0.1em", "fontWeight": "500" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        body { background-color: theme('colors.background'); color: theme('colors.on-background'); }
+        .glass-panel { background: rgba(15, 23, 42, 0.7); backdrop-filter: blur(20px); border: 1px solid rgba(30, 41, 59, 1); }
+        .glass-panel-heavy { background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(24px); border: 1px solid rgba(30, 41, 59, 1); }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="min-h-screen pb-24 md:pb-0 flex flex-col items-center">
+<!-- TopAppBar -->
+<header class="bg-slate-950/80 backdrop-blur-xl docked full-width top-0 sticky z-50 border-b border-slate-800/50 shadow-2xl shadow-black/20 flex justify-between items-center px-5 h-16 w-full max-w-none">
+<div class="flex items-center gap-sm">
+<img alt="User Profile" class="w-8 h-8 rounded-full border border-outline-variant" data-alt="Headshot of a professional looking individual against a neutral background with studio lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAgeDD2B_EUntgKt_7tR_o4r2VWp3T56RG5J60TDUZE8KrQbBoGAHXygyVYR3onoSiO9oGYxRShIIMavF_WW4Ek9mBGAqiEqe5zSOKIO8m9WPZ5p_TTTSGQj54XgvrDhSy1JZC-cU1-DTNe1i1uusNaUWpKPgt3zya63uK5HDX1JV_zpfDdTdv9bKdWtZwNcxjlNI9fxL7trUEIuj-mX-68KZF3YFu7-fI0Ih1izggZ2Qj7Y3a9gSUtgBxae7sltB4_78ieEVqPm6A"/>
+<h1 class="font-manrope font-bold text-lg tracking-tight text-teal-500 font-black tracking-widest uppercase">Vault</h1>
+</div>
+<button class="hover:bg-slate-800/50 transition-colors active:scale-95 duration-200 p-2 rounded-full text-teal-500">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 0;">lock_person</span>
+</button>
+</header>
+<!-- Main Content Canvas -->
+<main class="w-full max-w-4xl px-margin-mobile md:px-lg py-xl flex-grow flex flex-col gap-xl">
+<!-- Search Bar -->
+<div class="relative w-full">
+<div class="absolute inset-y-0 left-0 pl-sm flex items-center pointer-events-none">
+<span class="material-symbols-outlined text-outline">search</span>
+</div>
+<input class="w-full bg-surface-container-low border border-surface-variant text-on-surface text-body-lg font-body-lg rounded-lg pl-10 pr-4 py-3 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 transition-all placeholder:text-outline" placeholder="Search entries..." type="text"/>
+</div>
+<!-- Categories / Bento Grid Elements -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-gutter">
+<div class="glass-panel rounded-xl p-md flex flex-col gap-base hover:bg-surface-variant/50 transition-colors cursor-pointer">
+<div class="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">star</span>
+</div>
+<div>
+<h3 class="text-body-sm font-body-sm font-semibold text-on-surface">Favorites</h3>
+<p class="text-label-caps font-label-caps text-outline">12 ITEMS</p>
+</div>
+</div>
+<div class="glass-panel rounded-xl p-md flex flex-col gap-base hover:bg-surface-variant/50 transition-colors cursor-pointer">
+<div class="w-8 h-8 rounded-full bg-secondary/10 flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">folder_open</span>
+</div>
+<div>
+<h3 class="text-body-sm font-body-sm font-semibold text-on-surface">Work</h3>
+<p class="text-label-caps font-label-caps text-outline">45 ITEMS</p>
+</div>
+</div>
+<div class="glass-panel rounded-xl p-md flex flex-col gap-base hover:bg-surface-variant/50 transition-colors cursor-pointer">
+<div class="w-8 h-8 rounded-full bg-tertiary/10 flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">payment</span>
+</div>
+<div>
+<h3 class="text-body-sm font-body-sm font-semibold text-on-surface">Cards</h3>
+<p class="text-label-caps font-label-caps text-outline">3 ITEMS</p>
+</div>
+</div>
+<div class="glass-panel rounded-xl p-md flex flex-col gap-base hover:bg-surface-variant/50 transition-colors cursor-pointer">
+<div class="w-8 h-8 rounded-full bg-error/10 flex items-center justify-center text-error">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">warning</span>
+</div>
+<div>
+<h3 class="text-body-sm font-body-sm font-semibold text-on-surface">Weak</h3>
+<p class="text-label-caps font-label-caps text-outline">2 ITEMS</p>
+</div>
+</div>
+</div>
+<!-- Password List -->
+<div class="flex flex-col gap-base">
+<h2 class="text-label-caps font-label-caps text-outline mb-xs">ALL ITEMS</h2>
+<!-- Entry Card 1 -->
+<div class="glass-panel rounded-xl p-md flex items-center gap-md hover:bg-surface-variant/30 transition-colors group">
+<div class="w-12 h-12 rounded-lg bg-white flex items-center justify-center flex-shrink-0 p-2">
+<img alt="Google" class="w-full h-full object-contain" data-alt="Google G logo centered on white background" src="https://lh3.googleusercontent.com/aida-public/AB6AXuB4ZGQArbgCSOZplu-eIEb-FEiDYW58MxSm6gPpl2Kzaqnkn_Rt2IY3wCRluEVj5QH22XjT_CXF6RdYi52bKntLT5_J7nj_UKuS5cU1CNnuqZpbjSBg7ogCWpXOlbQspFQfWeqTeYFjSOkcM3Zk4P_vAfF-3koHJm50N4LYYYFRX_8J3hhfJYyXRTY0J6MhY8-aR9t0W3iJ-Dd9SXAVGemZy3n2o4JTd7tUrkUY1YG3pC9Nsz8LEDQeVAbOfMoMKPSC0Z2kxtCeDXM"/>
+</div>
+<div class="flex-grow overflow-hidden">
+<h3 class="text-body-lg font-body-lg font-semibold text-on-surface truncate">Google</h3>
+<p class="text-body-sm font-body-sm text-outline truncate">user.name@gmail.com</p>
+</div>
+<button class="text-outline hover:text-on-surface p-2 rounded-full opacity-0 group-hover:opacity-100 transition-opacity focus:opacity-100">
+<span class="material-symbols-outlined">more_vert</span>
+</button>
+</div>
+<!-- Entry Card 2 -->
+<div class="glass-panel rounded-xl p-md flex items-center gap-md hover:bg-surface-variant/30 transition-colors group">
+<div class="w-12 h-12 rounded-lg bg-[#181717] flex items-center justify-center flex-shrink-0 p-2">
+<img alt="GitHub" class="w-full h-full object-contain filter invert" data-alt="GitHub octocat logo centered on dark background" src="https://lh3.googleusercontent.com/aida-public/AB6AXuACqeEs-liz4XtSb_N_JnyqLKSQswPe237ylgUcdnOTkjvf0TBZfDUSSfTm_mcH5p6uxBJwtBFkKKzTUcb6IVxaHiGyxpZycyUAbT4_o-_8AH_vuNgYN9f0gYhMl6PTFjaicACJQ5qO_r0jsVdJihAHZxiRJVjNcDUjO7bAP6iYIBVrxkyrm_IADvn1W-CpiFy5LoR-bfw558HkvcSuIUerVXMXkl4xKNRf2w0vkY7pgIF19RhEdE4NxYpzwOfP6iS_eCrpIUhK2Bo"/>
+</div>
+<div class="flex-grow overflow-hidden">
+<h3 class="text-body-lg font-body-lg font-semibold text-on-surface truncate">GitHub</h3>
+<p class="text-body-sm font-body-sm text-outline truncate">developer_ninja</p>
+</div>
+<button class="text-outline hover:text-on-surface p-2 rounded-full opacity-0 group-hover:opacity-100 transition-opacity focus:opacity-100">
+<span class="material-symbols-outlined">more_vert</span>
+</button>
+</div>
+<!-- Entry Card 3 -->
+<div class="glass-panel rounded-xl p-md flex items-center gap-md hover:bg-surface-variant/30 transition-colors group">
+<div class="w-12 h-12 rounded-lg bg-[#0061ff] flex items-center justify-center flex-shrink-0 p-2">
+<img alt="Dropbox" class="w-full h-full object-contain filter invert brightness-0" data-alt="Dropbox box logo centered on blue background" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC0i8zxrQhLO2USo0fD2TJzM6MNRApMbilfPG4gXewhPvx8nBQ7ER5dR_80axbiyH8l1YqGcfCt2Hrp41TLxJHuh_KaysiwkFkFjm-_aCdQwWT7u5TVIT9GvKohfvNYc_ZgZPtHOk_Btat-XcsCnDnVIOYQ07CMMKqEFvRBOLrxJuYAr_cWa0hEYSR1bexcVc159WUqRJKThZyIqJYPhQfe6UMMvC6KbkPDl1lY1CfGCXo7QqEBrsUc4roKjeokzAE-5ir68_0Rjtk"/>
+</div>
+<div class="flex-grow overflow-hidden">
+<h3 class="text-body-lg font-body-lg font-semibold text-on-surface truncate">Dropbox</h3>
+<p class="text-body-sm font-body-sm text-outline truncate">user.name@company.com</p>
+</div>
+<button class="text-outline hover:text-on-surface p-2 rounded-full opacity-0 group-hover:opacity-100 transition-opacity focus:opacity-100">
+<span class="material-symbols-outlined">more_vert</span>
+</button>
+</div>
+</div>
+</main>
+<!-- FAB -->
+<button class="fixed bottom-24 right-margin-mobile md:bottom-lg md:right-lg w-14 h-14 bg-primary text-on-primary rounded-full flex items-center justify-center shadow-[0_8px_24px_rgba(107,216,203,0.3)] hover:scale-105 active:scale-95 transition-transform z-40">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">add</span>
+</button>
+<!-- BottomNavBar (Mobile Only) -->
+<nav class="md:hidden bg-slate-950/90 backdrop-blur-2xl fixed bottom-0 w-full z-50 border-t border-slate-800/50 shadow-[0_-8px_24px_rgba(0,0,0,0.5)] fixed bottom-0 left-0 w-full flex justify-around items-center h-20 px-4 pb-safe">
+<button class="flex flex-col items-center justify-center text-teal-400 bg-teal-500/10 rounded-xl px-3 py-1 tap-highlight-none active:scale-90">
+<span class="material-symbols-outlined mb-1">key_visualizer</span>
+<span class="font-manrope text-[10px] font-semibold tracking-wide">Vault</span>
+</button>
+<button class="flex flex-col items-center justify-center text-slate-500 hover:text-teal-300 transition-all tap-highlight-none active:scale-90">
+<span class="material-symbols-outlined mb-1">password</span>
+<span class="font-manrope text-[10px] font-semibold tracking-wide">Generator</span>
+</button>
+<button class="flex flex-col items-center justify-center text-slate-500 hover:text-teal-300 transition-all tap-highlight-none active:scale-90">
+<span class="material-symbols-outlined mb-1">verified_user</span>
+<span class="font-manrope text-[10px] font-semibold tracking-wide">Audit</span>
+</button>
+<button class="flex flex-col items-center justify-center text-slate-500 hover:text-teal-300 transition-all tap-highlight-none active:scale-90">
+<span class="material-symbols-outlined mb-1">settings</span>
+<span class="font-manrope text-[10px] font-semibold tracking-wide">Settings</span>
+</button>
+</nav>
+<!-- Web Side Nav (Hidden on Mobile) -->
+<aside class="hidden md:flex flex-col w-64 fixed left-0 top-16 bottom-0 glass-panel-heavy border-r border-slate-800/50 p-md z-40">
+<nav class="flex flex-col gap-sm">
+<button class="flex items-center gap-md px-4 py-3 bg-primary/10 text-primary rounded-lg font-body-sm text-body-sm font-semibold text-left">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">key_visualizer</span>
+                Vault
+            </button>
+<button class="flex items-center gap-md px-4 py-3 text-outline hover:bg-surface-variant/50 hover:text-on-surface rounded-lg font-body-sm text-body-sm transition-colors text-left">
+<span class="material-symbols-outlined">password</span>
+                Generator
+            </button>
+<button class="flex items-center gap-md px-4 py-3 text-outline hover:bg-surface-variant/50 hover:text-on-surface rounded-lg font-body-sm text-body-sm transition-colors text-left">
+<span class="material-symbols-outlined">verified_user</span>
+                Audit
+            </button>
+<button class="flex items-center gap-md px-4 py-3 text-outline hover:bg-surface-variant/50 hover:text-on-surface rounded-lg font-body-sm text-body-sm transition-colors text-left mt-auto">
+<span class="material-symbols-outlined">settings</span>
+                Settings
+            </button>
+</nav>
+</aside>
+<!-- Adjust Main Canvas for Web Nav -->
+<style>
+        @media (min-width: 768px) {
+            main { margin-left: 16rem; max-width: calc(100% - 16rem); }
+        }
+    </style>
+</body></html>

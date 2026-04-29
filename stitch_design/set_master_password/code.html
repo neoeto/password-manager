@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Secure Your Vault</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;900&amp;family=Space+Grotesk:wght@500&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .material-symbols-filled {
+            font-family: 'Material Symbols Outlined';
+            font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+    </style>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-primary-fixed": "#00201d",
+                        "surface-container-low": "#0b1c30",
+                        "on-tertiary": "#00354a",
+                        "secondary-fixed": "#d8e3fb",
+                        "on-error-container": "#ffdad6",
+                        "surface-tint": "#6bd8cb",
+                        "on-tertiary-fixed-variant": "#004c69",
+                        "surface-variant": "#26364a",
+                        "surface": "#031427",
+                        "on-secondary": "#263143",
+                        "surface-container-lowest": "#000f21",
+                        "surface-container": "#102034",
+                        "on-surface": "#d3e4fe",
+                        "on-secondary-container": "#aeb9d0",
+                        "background": "#031427",
+                        "inverse-primary": "#006a61",
+                        "on-secondary-fixed": "#111c2d",
+                        "primary-fixed-dim": "#6bd8cb",
+                        "on-primary": "#003732",
+                        "secondary": "#bcc7de",
+                        "error-container": "#93000a",
+                        "on-primary-container": "#00302b",
+                        "inverse-on-surface": "#213145",
+                        "tertiary-fixed": "#c4e7ff",
+                        "tertiary-container": "#009bd1",
+                        "on-error": "#690005",
+                        "inverse-surface": "#d3e4fe",
+                        "tertiary": "#7bd0ff",
+                        "secondary-container": "#3e495d",
+                        "on-primary-fixed-variant": "#005049",
+                        "on-background": "#d3e4fe",
+                        "primary-container": "#29a195",
+                        "outline-variant": "#3d4947",
+                        "on-secondary-fixed-variant": "#3c475a",
+                        "on-tertiary-container": "#002d40",
+                        "surface-dim": "#031427",
+                        "primary-fixed": "#89f5e7",
+                        "surface-container-high": "#1b2b3f",
+                        "primary": "#6bd8cb",
+                        "surface-bright": "#2a3a4f",
+                        "outline": "#879391",
+                        "secondary-fixed-dim": "#bcc7de",
+                        "surface-container-highest": "#26364a",
+                        "on-surface-variant": "#bcc9c6",
+                        "error": "#ffb4ab",
+                        "tertiary-fixed-dim": "#7bd0ff",
+                        "on-tertiary-fixed": "#001e2c"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "xl": "32px",
+                        "base": "8px",
+                        "md": "16px",
+                        "lg": "24px",
+                        "xs": "4px",
+                        "gutter": "16px",
+                        "sm": "12px",
+                        "margin-mobile": "20px"
+                    },
+                    "fontFamily": {
+                        "label-caps": ["Manrope"],
+                        "body-sm": ["Manrope"],
+                        "headline-md": ["Manrope"],
+                        "mono-password": ["Space Grotesk"],
+                        "headline-lg": ["Manrope"],
+                        "body-lg": ["Manrope"]
+                    },
+                    "fontSize": {
+                        "label-caps": ["12px", {"lineHeight": "16px", "letterSpacing": "0.05em", "fontWeight": "700"}],
+                        "body-sm": ["14px", {"lineHeight": "20px", "letterSpacing": "0", "fontWeight": "400"}],
+                        "headline-md": ["24px", {"lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600"}],
+                        "mono-password": ["18px", {"lineHeight": "24px", "letterSpacing": "0.1em", "fontWeight": "500"}],
+                        "headline-lg": ["32px", {"lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700"}],
+                        "body-lg": ["16px", {"lineHeight": "24px", "letterSpacing": "0", "fontWeight": "400"}]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background text-on-background min-h-screen font-body-lg antialiased selection:bg-primary selection:text-on-primary overflow-x-hidden">
+<!-- TopAppBar from JSON -->
+<header class="fixed top-0 w-full z-50 bg-slate-950/80 backdrop-blur-xl border-b border-slate-800/50 shadow-2xl shadow-black/50">
+<div class="flex items-center justify-between px-6 h-16 w-full max-w-2xl mx-auto">
+<div class="flex items-center gap-base">
+<span class="material-symbols-outlined text-teal-500 text-2xl" data-weight="fill" style="font-variation-settings: 'FILL' 1;">shield</span>
+<span class="text-xl font-black text-teal-500 tracking-widest uppercase font-manrope">Vault</span>
+</div>
+</div>
+</header>
+<!-- Main Canvas -->
+<main class="pt-[104px] pb-xl px-margin-mobile w-full max-w-lg mx-auto flex flex-col gap-xl">
+<!-- Header Section -->
+<section class="flex flex-col gap-base mt-lg">
+<h1 class="font-headline-lg text-headline-lg text-on-background">Secure Your Vault</h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant">Create a master password to encrypt all your data. This is the only key, do not lose it.</p>
+</section>
+<!-- Form Section -->
+<section class="flex flex-col gap-xl">
+<!-- Master Password Input -->
+<div class="flex flex-col gap-base">
+<label class="font-label-caps text-label-caps text-primary pl-1 uppercase" for="master-password">Master Password</label>
+<div class="relative w-full group">
+<input class="w-full h-[56px] bg-surface-container-highest border border-outline-variant rounded-lg pl-md pr-12 font-mono-password text-mono-password text-on-surface focus:border-primary focus:ring-1 focus:ring-primary focus:shadow-[0_0_12px_rgba(107,216,203,0.2)] outline-none transition-all placeholder:text-on-surface-variant/50" id="master-password" placeholder="••••••••••••" type="password" value="V@ultS3cr3t"/>
+<button class="absolute right-0 top-0 h-full px-md flex items-center justify-center text-on-surface-variant hover:text-primary transition-colors focus:outline-none" type="button">
+<span class="material-symbols-outlined" data-icon="visibility_off">visibility_off</span>
+</button>
+</div>
+<!-- Strength Meter -->
+<div class="flex flex-col gap-xs mt-xs pl-1">
+<div class="flex gap-xs h-1.5 w-full">
+<div class="flex-1 rounded-full bg-primary transition-all duration-300"></div>
+<div class="flex-1 rounded-full bg-primary transition-all duration-300"></div>
+<div class="flex-1 rounded-full bg-tertiary transition-all duration-300"></div>
+<div class="flex-1 rounded-full bg-surface-container-highest transition-all duration-300"></div>
+</div>
+<span class="font-label-caps text-label-caps text-tertiary ml-auto uppercase">Strong</span>
+</div>
+</div>
+<!-- Confirm Password Input -->
+<div class="flex flex-col gap-base">
+<label class="font-label-caps text-label-caps text-on-surface-variant pl-1 uppercase" for="confirm-password">Confirm Password</label>
+<div class="relative w-full group">
+<input class="w-full h-[56px] bg-surface-container-highest border border-outline-variant rounded-lg pl-md pr-12 font-mono-password text-mono-password text-on-surface focus:border-primary focus:ring-1 focus:ring-primary outline-none transition-all placeholder:text-on-surface-variant/50" id="confirm-password" placeholder="••••••••••••" type="password" value="V@ultS3cr3t"/>
+<div class="absolute right-0 top-0 h-full px-md flex items-center justify-center text-primary pointer-events-none">
+<span class="material-symbols-filled" data-icon="check_circle" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+</div>
+</div>
+<!-- Security Requirements Card (Level 1 Surface + Blur) -->
+<div class="bg-surface-container/80 backdrop-blur-md border border-outline-variant rounded-xl p-md shadow-lg flex flex-col gap-sm relative overflow-hidden">
+<!-- Subtle gradient accent -->
+<div class="absolute top-0 left-0 w-1 bg-primary h-full"></div>
+<h3 class="font-label-caps text-label-caps text-on-surface uppercase mb-xs">Security Requirements</h3>
+<ul class="flex flex-col gap-sm">
+<li class="flex items-center gap-sm text-on-surface">
+<span class="material-symbols-filled text-primary text-xl" data-icon="check_circle" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="font-body-sm text-body-sm">Minimum 12 characters</span>
+</li>
+<li class="flex items-center gap-sm text-on-surface">
+<span class="material-symbols-filled text-primary text-xl" data-icon="check_circle" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="font-body-sm text-body-sm">Uppercase &amp; lowercase letters</span>
+</li>
+<li class="flex items-center gap-sm text-on-surface-variant">
+<span class="material-symbols-outlined text-outline text-xl" data-icon="radio_button_unchecked">radio_button_unchecked</span>
+<span class="font-body-sm text-body-sm">At least one number (0-9)</span>
+</li>
+<li class="flex items-center gap-sm text-on-surface">
+<span class="material-symbols-filled text-primary text-xl" data-icon="check_circle" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="font-body-sm text-body-sm">At least one symbol (!@#$%)</span>
+</li>
+</ul>
+</div>
+</section>
+<!-- Spacer to push button to bottom if screen is tall -->
+<div class="flex-grow"></div>
+<!-- Action Area -->
+<div class="pt-lg pb-md w-full">
+<button class="w-full h-[56px] bg-primary text-on-primary font-label-caps text-label-caps uppercase rounded-lg hover:bg-primary-fixed-dim active:scale-[0.98] transition-all flex items-center justify-center gap-sm shadow-[0_4px_14px_rgba(107,216,203,0.3)]">
+<span class="material-symbols-outlined text-[20px]" data-icon="lock_open">lock_open</span>
+                Create Vault
+            </button>
+<p class="font-body-sm text-[12px] text-center text-on-surface-variant mt-sm px-4">
+                By creating a vault, you agree to the <a class="text-primary hover:underline" href="#">Terms of Service</a> and <a class="text-primary hover:underline" href="#">Privacy Policy</a>.
+            </p>
+</div>
+</main>
+</body></html>
