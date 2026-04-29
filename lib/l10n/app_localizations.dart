@@ -164,6 +164,12 @@ abstract class AppLocalizations {
   /// **'Use biometric unlock'**
   String get useBiometricUnlock;
 
+  /// System biometric prompt reason for unlocking the vault
+  ///
+  /// In en, this message translates to:
+  /// **'Unlock NeoPass'**
+  String get biometricUnlockReason;
+
   /// Forgot master password dialog title
   ///
   /// In en, this message translates to:
@@ -173,7 +179,7 @@ abstract class AppLocalizations {
   /// Forgot password explanation text
   ///
   /// In en, this message translates to:
-  /// **'NeoPass cannot recover a forgotten master password. You can reset this local vault, which erases all saved entries.'**
+  /// **'NeoPass cannot recover a forgotten master password. You can reset this local vault, but it permanently erases saved entries and now requires biometric verification.'**
   String get forgotPasswordBody;
 
   /// Cancel button label
@@ -350,6 +356,12 @@ abstract class AppLocalizations {
   /// **'Enable biometric unlock'**
   String get enableBiometricUnlock;
 
+  /// System biometric prompt reason for enabling biometric unlock
+  ///
+  /// In en, this message translates to:
+  /// **'Enable biometric unlock'**
+  String get biometricEnableReason;
+
   /// Biometric unlock subtitle
   ///
   /// In en, this message translates to:
@@ -419,7 +431,7 @@ abstract class AppLocalizations {
   /// Reset vault subtitle
   ///
   /// In en, this message translates to:
-  /// **'Erases local vault data. This is not recovery.'**
+  /// **'Erases local vault data after biometric verification. This is not recovery.'**
   String get resetLocalVaultSubtitle;
 
   /// Import backup text field hint
@@ -446,10 +458,16 @@ abstract class AppLocalizations {
   /// **'Reset local vault?'**
   String get resetLocalVaultQuestion;
 
+  /// System biometric prompt reason for resetting the vault
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm vault reset'**
+  String get biometricResetReason;
+
   /// Reset vault confirmation message
   ///
   /// In en, this message translates to:
-  /// **'All local vault data will be erased permanently.'**
+  /// **'All local vault data will be erased permanently after biometric verification.'**
   String get resetLocalVaultConfirm;
 
   /// Reset button label

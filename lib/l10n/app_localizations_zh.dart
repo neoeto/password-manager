@@ -42,11 +42,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get useBiometricUnlock => '使用生物识别解锁';
 
   @override
+  String get biometricUnlockReason => '解锁 NeoPass';
+
+  @override
   String get forgotMasterPassword => '忘记主密码？';
 
   @override
   String get forgotPasswordBody =>
-      'NeoPass 无法恢复已忘记的主密码。你可以重置本地密码库，这将清除所有已保存的条目。';
+      'NeoPass 无法恢复已忘记的主密码。你可以重置本地密码库，但这会永久清除所有已保存条目，并且现在必须通过生物识别验证。';
 
   @override
   String get cancel => '取消';
@@ -138,6 +141,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get enableBiometricUnlock => '启用生物识别解锁';
 
   @override
+  String get biometricEnableReason => '启用生物识别解锁';
+
+  @override
   String get biometricSubtitle => '存储设备保护的密钥包装。';
 
   @override
@@ -171,7 +177,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get resetLocalVault => '重置本地密码库';
 
   @override
-  String get resetLocalVaultSubtitle => '清除本地密码库数据，此操作不可恢复。';
+  String get resetLocalVaultSubtitle => '通过生物识别验证后清除本地密码库数据，此操作不可恢复。';
 
   @override
   String get importBackupHint => '请在此处粘贴加密的 NeoPass 备份 JSON。';
@@ -186,7 +192,10 @@ class AppLocalizationsZh extends AppLocalizations {
   String get resetLocalVaultQuestion => '重置本地密码库？';
 
   @override
-  String get resetLocalVaultConfirm => '所有本地密码库数据将被永久清除。';
+  String get biometricResetReason => '确认重置密码库';
+
+  @override
+  String get resetLocalVaultConfirm => '通过生物识别验证后，所有本地密码库数据将被永久清除。';
 
   @override
   String get reset => '重置';

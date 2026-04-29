@@ -33,11 +33,13 @@
 
   "useBiometricUnlock": "Use biometric unlock",
   "@useBiometricUnlock": { "description": "Biometric unlock button label" },
+  "biometricUnlockReason": "Unlock NeoPass",
+  "@biometricUnlockReason": { "description": "System biometric prompt reason for unlocking the vault" },
 
   "forgotMasterPassword": "Forgot master password?",
   "@forgotMasterPassword": { "description": "Forgot master password dialog title" },
 
-  "forgotPasswordBody": "NeoPass cannot recover a forgotten master password. You can reset this local vault, which erases all saved entries.",
+  "forgotPasswordBody": "NeoPass cannot recover a forgotten master password. You can reset this local vault, but it permanently erases saved entries and now requires biometric verification.",
   "@forgotPasswordBody": { "description": "Forgot password explanation text" },
 
   "cancel": "Cancel",
@@ -129,6 +131,8 @@
 
   "enableBiometricUnlock": "Enable biometric unlock",
   "@enableBiometricUnlock": { "description": "Biometric unlock toggle label" },
+  "biometricEnableReason": "Enable biometric unlock",
+  "@biometricEnableReason": { "description": "System biometric prompt reason for enabling biometric unlock" },
 
   "biometricSubtitle": "Stores a device-protected wrapped vault key.",
   "@biometricSubtitle": { "description": "Biometric unlock subtitle" },
@@ -163,7 +167,7 @@
   "resetLocalVault": "Reset local vault",
   "@resetLocalVault": { "description": "Reset vault setting label" },
 
-  "resetLocalVaultSubtitle": "Erases local vault data. This is not recovery.",
+  "resetLocalVaultSubtitle": "Erases local vault data after biometric verification. This is not recovery.",
   "@resetLocalVaultSubtitle": { "description": "Reset vault subtitle" },
 
   "importBackupHint": "Paste the encrypted NeoPass backup JSON here.",
@@ -177,8 +181,10 @@
 
   "resetLocalVaultQuestion": "Reset local vault?",
   "@resetLocalVaultQuestion": { "description": "Reset vault dialog title" },
+  "biometricResetReason": "Confirm vault reset",
+  "@biometricResetReason": { "description": "System biometric prompt reason for resetting the vault" },
 
-  "resetLocalVaultConfirm": "All local vault data will be erased permanently.",
+  "resetLocalVaultConfirm": "All local vault data will be erased permanently after biometric verification.",
   "@resetLocalVaultConfirm": { "description": "Reset vault confirmation message" },
 
   "reset": "Reset",

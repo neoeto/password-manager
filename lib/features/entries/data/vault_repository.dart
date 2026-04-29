@@ -8,6 +8,7 @@ import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/security/password_tools.dart';
+import '../../../core/security/vault_reset_biometric_guard.dart';
 import '../../../core/storage/vault_database.dart';
 import '../domain/vault_entry.dart';
 
@@ -24,16 +25,24 @@ class VaultRepository {
     VaultCryptoService? crypto,
     FlutterSecureStorage? secureStorage,
     LocalAuthentication? localAuth,
+    VaultResetBiometricAuthenticator? resetBiometricAuthenticator,
   }) : _database = database ?? VaultDatabase(),
        _crypto = crypto ?? VaultCryptoService(),
        _secureStorage = secureStorage ?? const FlutterSecureStorage(),
-       _localAuth = localAuth ?? LocalAuthentication();
+       _localAuth = localAuth ?? LocalAuthentication(),
+       _resetBiometricAuthenticator = resetBiometricAuthenticator;
 
   final VaultDatabase _database;
   final VaultCryptoService _crypto;
   final FlutterSecureStorage _secureStorage;
   final LocalAuthentication _localAuth;
+  final VaultResetBiometricAuthenticator? _resetBiometricAuthenticator;
   final _uuid = const Uuid();
+
+  VaultResetBiometricGuard get _resetBiometricGuard => VaultResetBiometricGuard(
+    _resetBiometricAuthenticator ??
+        _LocalVaultResetBiometricAuthenticator(_localAuth),
+  );
 
   Future<bool> hasVault() async {
     final db = await _database.database;
@@ -115,14 +124,15 @@ class VaultRepository {
     });
   }
 
-  Future<bool> enableBiometrics(Uint8List dek) async {
+  Future<bool> enableBiometrics(
+    Uint8List dek, {
+    required String localizedReason,
+  }) async {
     final canAuth =
         await _localAuth.canCheckBiometrics ||
         await _localAuth.isDeviceSupported();
     if (!canAuth) return false;
-    final ok = await _localAuth.authenticate(
-      localizedReason: 'Enable biometric unlock for Secure Vault',
-    );
+    final ok = await _localAuth.authenticate(localizedReason: localizedReason);
     if (!ok) return false;
     final biometricKey = _crypto.randomBytes(32);
     final wrapped = await _crypto.wrapDek(dek, biometricKey);
@@ -138,10 +148,18 @@ class VaultRepository {
     return true;
   }
 
-  Future<Uint8List?> unlockWithBiometrics() async {
+  Future<Uint8List?> unlockWithBiometrics({
+    required String localizedReason,
+  }) async {
     if (await setting('biometric_enabled') != 'true') return null;
-    final ok = await _localAuth.authenticate(
-      localizedReason: 'Unlock Secure Vault',
+    final ok = await _authenticateWithBiometrics(
+      localizedReason: localizedReason,
+      unavailableMessage:
+          'Biometric unlock is unavailable. Use your master password to continue.',
+      canceledMessage:
+          'Biometric unlock was cancelled. Use your master password or try again.',
+      defaultMessage:
+          'Biometric unlock could not be completed. Use your master password or try again.',
     );
     if (!ok) return null;
     final key = await _secureStorage.read(key: 'biometric_wrapping_key');
@@ -302,7 +320,28 @@ class VaultRepository {
     await setSetting('biometric_enabled', 'false');
   }
 
-  Future<void> resetVault() async {
+  Future<void> resetVaultWithBiometrics({
+    required String localizedReason,
+  }) async {
+    try {
+      await _resetBiometricGuard.verifyResetAuthorization(
+        localizedReason: localizedReason,
+      );
+    } on VaultResetBiometricException catch (err) {
+      throw VaultAuthException(err.message);
+    } on LocalAuthException catch (err) {
+      throw VaultAuthException(
+        _mapBiometricErrorMessage(
+          err.code,
+          unavailableMessage:
+              'Biometric authentication is unavailable. Reset the vault on a device with enrolled biometrics.',
+          canceledMessage:
+              'Vault reset was cancelled because biometric verification did not complete.',
+          defaultMessage:
+              'Biometric verification could not be completed. Try again to reset the vault.',
+        ),
+      );
+    }
     await _secureStorage.delete(key: 'biometric_wrapping_key');
     await _secureStorage.delete(key: 'biometric_wrapped_dek');
     await _database.clearAll();
@@ -348,4 +387,68 @@ class VaultRepository {
   }
 
   String _normalize(String value) => value.trim().toLowerCase();
+
+  Future<bool> _authenticateWithBiometrics({
+    required String localizedReason,
+    required String unavailableMessage,
+    required String canceledMessage,
+    required String defaultMessage,
+  }) async {
+    try {
+      return await _localAuth.authenticate(localizedReason: localizedReason);
+    } on LocalAuthException catch (err) {
+      throw VaultAuthException(
+        _mapBiometricErrorMessage(
+          err.code,
+          unavailableMessage: unavailableMessage,
+          canceledMessage: canceledMessage,
+          defaultMessage: defaultMessage,
+        ),
+      );
+    }
+  }
+
+  String _mapBiometricErrorMessage(
+    LocalAuthExceptionCode code, {
+    required String unavailableMessage,
+    required String canceledMessage,
+    required String defaultMessage,
+  }) {
+    return switch (code) {
+      LocalAuthExceptionCode.userCanceled ||
+      LocalAuthExceptionCode.systemCanceled ||
+      LocalAuthExceptionCode.userRequestedFallback ||
+      LocalAuthExceptionCode.timeout => canceledMessage,
+      LocalAuthExceptionCode.noBiometricHardware ||
+      LocalAuthExceptionCode.noBiometricsEnrolled ||
+      LocalAuthExceptionCode.noCredentialsSet ||
+      LocalAuthExceptionCode.biometricHardwareTemporarilyUnavailable ||
+      LocalAuthExceptionCode.temporaryLockout ||
+      LocalAuthExceptionCode.biometricLockout ||
+      LocalAuthExceptionCode.uiUnavailable => unavailableMessage,
+      _ => defaultMessage,
+    };
+  }
+}
+
+class _LocalVaultResetBiometricAuthenticator
+    implements VaultResetBiometricAuthenticator {
+  _LocalVaultResetBiometricAuthenticator(this._localAuth);
+
+  final LocalAuthentication _localAuth;
+
+  @override
+  Future<bool> hasEnrolledBiometrics() async {
+    if (!await _localAuth.canCheckBiometrics) return false;
+    final biometrics = await _localAuth.getAvailableBiometrics();
+    return biometrics.isNotEmpty;
+  }
+
+  @override
+  Future<bool> authenticateForReset({required String localizedReason}) {
+    return _localAuth.authenticate(
+      localizedReason: localizedReason,
+      biometricOnly: true,
+    );
+  }
 }

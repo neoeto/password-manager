@@ -44,11 +44,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get useBiometricUnlock => 'Use biometric unlock';
 
   @override
+  String get biometricUnlockReason => 'Unlock NeoPass';
+
+  @override
   String get forgotMasterPassword => 'Forgot master password?';
 
   @override
   String get forgotPasswordBody =>
-      'NeoPass cannot recover a forgotten master password. You can reset this local vault, which erases all saved entries.';
+      'NeoPass cannot recover a forgotten master password. You can reset this local vault, but it permanently erases saved entries and now requires biometric verification.';
 
   @override
   String get cancel => 'Cancel';
@@ -141,6 +144,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get enableBiometricUnlock => 'Enable biometric unlock';
 
   @override
+  String get biometricEnableReason => 'Enable biometric unlock';
+
+  @override
   String get biometricSubtitle =>
       'Stores a device-protected wrapped vault key.';
 
@@ -176,7 +182,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get resetLocalVaultSubtitle =>
-      'Erases local vault data. This is not recovery.';
+      'Erases local vault data after biometric verification. This is not recovery.';
 
   @override
   String get importBackupHint =>
@@ -192,8 +198,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get resetLocalVaultQuestion => 'Reset local vault?';
 
   @override
+  String get biometricResetReason => 'Confirm vault reset';
+
+  @override
   String get resetLocalVaultConfirm =>
-      'All local vault data will be erased permanently.';
+      'All local vault data will be erased permanently after biometric verification.';
 
   @override
   String get reset => 'Reset';

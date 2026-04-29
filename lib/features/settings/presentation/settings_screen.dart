@@ -26,7 +26,11 @@ class SettingsScreen extends ConsumerWidget {
           SwitchListTile(
             value: vault.biometricsEnabled,
             onChanged: (enabled) => enabled
-                ? ref.read(vaultProvider).enableBiometrics()
+                ? ref
+                      .read(vaultProvider)
+                      .enableBiometrics(
+                        localizedReason: l.biometricEnableReason,
+                      )
                 : ref.read(vaultProvider).disableBiometrics(),
             title: Text(l.enableBiometricUnlock),
             subtitle: Text(l.biometricSubtitle),
@@ -54,10 +58,7 @@ class SettingsScreen extends ConsumerWidget {
             trailing: DropdownButton<String>(
               value: localeCode,
               items: [
-                DropdownMenuItem(
-                  value: 'system',
-                  child: Text(l.followSystem),
-                ),
+                DropdownMenuItem(value: 'system', child: Text(l.followSystem)),
                 DropdownMenuItem(value: 'zh', child: Text(l.chinese)),
                 DropdownMenuItem(value: 'en', child: Text(l.english)),
               ],
@@ -181,7 +182,11 @@ class SettingsScreen extends ConsumerWidget {
         ],
       ),
     );
-    if (confirmed == true) await ref.read(vaultProvider).resetVault();
+    if (confirmed == true) {
+      await ref
+          .read(vaultProvider)
+          .resetVault(localizedReason: l.biometricResetReason);
+    }
   }
 }
 
@@ -219,10 +224,7 @@ class _ChangePasswordDialogState extends ConsumerState<_ChangePasswordDialog> {
         ],
       ),
       actions: [
-        TextButton(
-          onPressed: Navigator.of(context).pop,
-          child: Text(l.cancel),
-        ),
+        TextButton(onPressed: Navigator.of(context).pop, child: Text(l.cancel)),
         FilledButton(
           onPressed: () async {
             await ref
@@ -236,4 +238,3 @@ class _ChangePasswordDialogState extends ConsumerState<_ChangePasswordDialog> {
     );
   }
 }
-

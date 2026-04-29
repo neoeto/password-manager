@@ -77,6 +77,26 @@ class UnlockScreen extends ConsumerStatefulWidget {
 class _UnlockScreenState extends ConsumerState<UnlockScreen> {
   final _password = TextEditingController();
   var _visible = false;
+  var _autoPromptedBiometrics = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _maybeAutoPromptBiometrics();
+    });
+  }
+
+  void _maybeAutoPromptBiometrics() {
+    if (!mounted || _autoPromptedBiometrics) return;
+    final vault = ref.read(vaultProvider);
+    if (!vault.biometricsEnabled || vault.loading || vault.unlocked) return;
+    _autoPromptedBiometrics = true;
+    final l = AppLocalizations.of(context)!;
+    ref
+        .read(vaultProvider)
+        .unlockWithBiometrics(localizedReason: l.biometricUnlockReason);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -110,7 +130,9 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
               : Text(l.unlock),
         ),
         TextButton.icon(
-          onPressed: () => ref.read(vaultProvider).unlockWithBiometrics(),
+          onPressed: () => ref
+              .read(vaultProvider)
+              .unlockWithBiometrics(localizedReason: l.biometricUnlockReason),
           icon: const Icon(Icons.fingerprint),
           label: Text(l.useBiometricUnlock),
         ),
@@ -128,7 +150,9 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
                 FilledButton(
                   onPressed: () {
                     Navigator.of(context).pop();
-                    ref.read(vaultProvider).resetVault();
+                    ref
+                        .read(vaultProvider)
+                        .resetVault(localizedReason: l.biometricResetReason);
                   },
                   child: Text(l.resetVault),
                 ),
@@ -236,4 +260,3 @@ class ErrorText extends StatelessWidget {
     );
   }
 }
-

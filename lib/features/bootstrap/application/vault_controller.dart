@@ -30,6 +30,8 @@ class VaultController extends ChangeNotifier {
     loading = true;
     notifyListeners();
     hasVault = await _repository.hasVault();
+    biometricsEnabled =
+        hasVault && await _repository.setting('biometric_enabled') == 'true';
     initialized = true;
     loading = false;
     notifyListeners();
@@ -40,7 +42,8 @@ class VaultController extends ChangeNotifier {
       _dek = await _repository.createVault(password);
       hasVault = true;
       unlocked = true;
-      biometricsEnabled = await _repository.setting('biometric_enabled') == 'true';
+      biometricsEnabled =
+          await _repository.setting('biometric_enabled') == 'true';
       await refreshEntries();
       await _scheduleAutoLock();
     });
@@ -50,15 +53,18 @@ class VaultController extends ChangeNotifier {
     await _guard(() async {
       _dek = await _repository.unlockWithMasterPassword(password);
       unlocked = true;
-      biometricsEnabled = await _repository.setting('biometric_enabled') == 'true';
+      biometricsEnabled =
+          await _repository.setting('biometric_enabled') == 'true';
       await refreshEntries();
       await _scheduleAutoLock();
     });
   }
 
-  Future<void> unlockWithBiometrics() async {
+  Future<void> unlockWithBiometrics({required String localizedReason}) async {
     await _guard(() async {
-      final dek = await _repository.unlockWithBiometrics();
+      final dek = await _repository.unlockWithBiometrics(
+        localizedReason: localizedReason,
+      );
       if (dek == null) {
         throw const VaultAuthException('Biometric unlock failed.');
       }
@@ -150,9 +156,12 @@ class VaultController extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> enableBiometrics() async {
+  Future<void> enableBiometrics({required String localizedReason}) async {
     await _guard(() async {
-      final ok = await _repository.enableBiometrics(_requireDek());
+      final ok = await _repository.enableBiometrics(
+        _requireDek(),
+        localizedReason: localizedReason,
+      );
       if (!ok) {
         throw const VaultAuthException('Biometric setup was not completed.');
       }
@@ -187,14 +196,19 @@ class VaultController extends ChangeNotifier {
     await _guard(() async {
       await _repository.importVault(rawJson);
       hasVault = true;
+      biometricsEnabled =
+          await _repository.setting('biometric_enabled') == 'true';
       lock();
     });
   }
 
-  Future<void> resetVault() async {
+  Future<void> resetVault({required String localizedReason}) async {
     await _guard(() async {
-      await _repository.resetVault();
+      await _repository.resetVaultWithBiometrics(
+        localizedReason: localizedReason,
+      );
       hasVault = false;
+      biometricsEnabled = false;
       lock();
     });
   }
