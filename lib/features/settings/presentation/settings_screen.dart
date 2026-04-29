@@ -118,15 +118,13 @@ class SettingsScreen extends ConsumerWidget {
   }
 
   Future<void> _export(BuildContext context, WidgetRef ref) async {
+    final l = AppLocalizations.of(context)!;
     final raw = await ref.read(vaultProvider).exportVault();
     final dir = await getTemporaryDirectory();
     final file = File('${dir.path}/secure-vault-export.json');
     await file.writeAsString(raw);
     await SharePlus.instance.share(
-      ShareParams(
-        files: [XFile(file.path)],
-        text: AppLocalizations.of(context)!.exportShareText,
-      ),
+      ShareParams(files: [XFile(file.path)], text: l.exportShareText),
     );
   }
 

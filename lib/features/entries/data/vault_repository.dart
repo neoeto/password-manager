@@ -1,12 +1,13 @@
 import 'dart:convert';
-import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../core/security/biometric_key_store.dart';
 import '../../../core/security/password_tools.dart';
 import '../../../core/security/vault_error_code.dart';
 import '../../../core/security/vault_reset_biometric_guard.dart';
@@ -24,18 +25,25 @@ class VaultRepository {
   VaultRepository({
     VaultDatabase? database,
     VaultCryptoService? crypto,
-    FlutterSecureStorage? secureStorage,
+    VaultSecretStorage? secretStorage,
+    BiometricVaultKeyStore? biometricKeyStore,
     LocalAuthentication? localAuth,
     VaultResetBiometricAuthenticator? resetBiometricAuthenticator,
   }) : _database = database ?? VaultDatabase(),
        _crypto = crypto ?? VaultCryptoService(),
-       _secureStorage = secureStorage ?? const FlutterSecureStorage(),
+       _biometricKeyStore =
+           biometricKeyStore ??
+           BiometricVaultKeyStore(
+             secretStorage ??
+                 const FlutterVaultSecretStorage(FlutterSecureStorage()),
+             crypto: crypto,
+           ),
        _localAuth = localAuth ?? LocalAuthentication(),
        _resetBiometricAuthenticator = resetBiometricAuthenticator;
 
   final VaultDatabase _database;
   final VaultCryptoService _crypto;
-  final FlutterSecureStorage _secureStorage;
+  final BiometricVaultKeyStore _biometricKeyStore;
   final LocalAuthentication _localAuth;
   final VaultResetBiometricAuthenticator? _resetBiometricAuthenticator;
   final _uuid = const Uuid();
@@ -61,6 +69,7 @@ class VaultRepository {
     if (!strength.isAcceptable) {
       throw const VaultAuthException(VaultErrorCode.passwordTooWeak);
     }
+    await _biometricKeyStore.clear();
     await _database.clearAll();
     final dek = _crypto.randomBytes(32);
     final salt = _crypto.randomBytes(16);
@@ -133,18 +142,26 @@ class VaultRepository {
         await _localAuth.canCheckBiometrics ||
         await _localAuth.isDeviceSupported();
     if (!canAuth) return false;
-    final ok = await _localAuth.authenticate(localizedReason: localizedReason);
+    final ok = await _authenticateWithBiometrics(
+      localizedReason: localizedReason,
+      unavailableCode: VaultErrorCode.biometricUnavailable,
+      canceledCode: VaultErrorCode.biometricCanceled,
+      defaultCode: VaultErrorCode.biometricFailed,
+    );
     if (!ok) return false;
-    final biometricKey = _crypto.randomBytes(32);
-    final wrapped = await _crypto.wrapDek(dek, biometricKey);
-    await _secureStorage.write(
-      key: 'biometric_wrapping_key',
-      value: base64Encode(biometricKey),
-    );
-    await _secureStorage.write(
-      key: 'biometric_wrapped_dek',
-      value: jsonEncode(wrapped.toJson()),
-    );
+    try {
+      await _biometricKeyStore.clear();
+      await _biometricKeyStore.storeDek(dek, promptTitle: localizedReason);
+    } on PlatformException catch (err) {
+      throw VaultAuthException(
+        _mapProtectedStorageErrorCode(
+          err,
+          unavailableCode: VaultErrorCode.biometricUnavailable,
+          canceledCode: VaultErrorCode.biometricCanceled,
+          defaultCode: VaultErrorCode.biometricSetupIncomplete,
+        ),
+      );
+    }
     await setSetting('biometric_enabled', 'true');
     return true;
   }
@@ -153,25 +170,29 @@ class VaultRepository {
     required String localizedReason,
   }) async {
     if (await setting('biometric_enabled') != 'true') return null;
-    final ok = await _authenticateWithBiometrics(
+    try {
+      final dek = await _biometricKeyStore.readDek(
+        promptTitle: localizedReason,
+      );
+      if (dek != null) return dek;
+    } on PlatformException catch (err) {
+      throw VaultAuthException(
+        _mapProtectedStorageErrorCode(
+          err,
+          unavailableCode: VaultErrorCode.biometricUnavailableUnlock,
+          canceledCode: VaultErrorCode.biometricCanceledUnlock,
+          defaultCode: VaultErrorCode.biometricFailedUnlock,
+        ),
+      );
+    }
+
+    final dek = await _migrateLegacyBiometricUnlock(
       localizedReason: localizedReason,
-      unavailableCode: VaultErrorCode.biometricUnavailableUnlock,
-      canceledCode: VaultErrorCode.biometricCanceledUnlock,
-      defaultCode: VaultErrorCode.biometricFailedUnlock,
     );
-    if (!ok) return null;
-    final key = await _secureStorage.read(key: 'biometric_wrapping_key');
-    final wrappedJson = await _secureStorage.read(key: 'biometric_wrapped_dek');
-    if (key == null || wrappedJson == null) return null;
-    final wrapped = (jsonDecode(wrappedJson) as Map).cast<String, Object?>();
-    return _crypto.unwrapDek(
-      EncryptedPayload(
-        nonce: wrapped['nonce'] as String,
-        cipherText: wrapped['cipherText'] as String,
-        mac: wrapped['mac'] as String,
-      ),
-      Uint8List.fromList(base64Decode(key)),
-    );
+    if (dek != null) return dek;
+
+    await setSetting('biometric_enabled', 'false');
+    return null;
   }
 
   Future<List<VaultEntry>> entries(Uint8List dek, {String query = ''}) async {
@@ -194,7 +215,9 @@ class VaultRepository {
       whereArgs: [id],
       limit: 1,
     );
-    if (rows.isEmpty) throw const VaultAuthException(VaultErrorCode.vaultNotFound);
+    if (rows.isEmpty) {
+      throw const VaultAuthException(VaultErrorCode.vaultNotFound);
+    }
     return _entryFromRow(rows.single, dek);
   }
 
@@ -310,11 +333,12 @@ class VaultRepository {
         await txn.insert('app_settings', row.cast<String, Object?>());
       }
     });
+    await _biometricKeyStore.clear();
+    await setSetting('biometric_enabled', 'false');
   }
 
   Future<void> disableBiometrics() async {
-    await _secureStorage.delete(key: 'biometric_wrapping_key');
-    await _secureStorage.delete(key: 'biometric_wrapped_dek');
+    await _biometricKeyStore.clear();
     await setSetting('biometric_enabled', 'false');
   }
 
@@ -337,8 +361,7 @@ class VaultRepository {
         ),
       );
     }
-    await _secureStorage.delete(key: 'biometric_wrapping_key');
-    await _secureStorage.delete(key: 'biometric_wrapped_dek');
+    await _biometricKeyStore.clear();
     await _database.clearAll();
   }
 
@@ -390,7 +413,10 @@ class VaultRepository {
     required VaultErrorCode defaultCode,
   }) async {
     try {
-      return await _localAuth.authenticate(localizedReason: localizedReason);
+      return await _localAuth.authenticate(
+        localizedReason: localizedReason,
+        biometricOnly: true,
+      );
     } on LocalAuthException catch (err) {
       throw VaultAuthException(
         _mapBiometricErrorCode(
@@ -398,6 +424,34 @@ class VaultRepository {
           unavailableCode: unavailableCode,
           canceledCode: canceledCode,
           defaultCode: defaultCode,
+        ),
+      );
+    }
+  }
+
+  Future<Uint8List?> _migrateLegacyBiometricUnlock({
+    required String localizedReason,
+  }) async {
+    final hasLegacyMaterial = await _biometricKeyStore.hasLegacyMaterial();
+    if (!hasLegacyMaterial) return null;
+    final ok = await _authenticateWithBiometrics(
+      localizedReason: localizedReason,
+      unavailableCode: VaultErrorCode.biometricUnavailableUnlock,
+      canceledCode: VaultErrorCode.biometricCanceledUnlock,
+      defaultCode: VaultErrorCode.biometricFailedUnlock,
+    );
+    if (!ok) return null;
+    try {
+      return await _biometricKeyStore.migrateLegacyDek(
+        promptTitle: localizedReason,
+      );
+    } on PlatformException catch (err) {
+      throw VaultAuthException(
+        _mapProtectedStorageErrorCode(
+          err,
+          unavailableCode: VaultErrorCode.biometricUnavailableUnlock,
+          canceledCode: VaultErrorCode.biometricCanceledUnlock,
+          defaultCode: VaultErrorCode.biometricFailedUnlock,
         ),
       );
     }
@@ -423,6 +477,34 @@ class VaultRepository {
       LocalAuthExceptionCode.uiUnavailable => unavailableCode,
       _ => defaultCode,
     };
+  }
+
+  VaultErrorCode _mapProtectedStorageErrorCode(
+    PlatformException error, {
+    required VaultErrorCode unavailableCode,
+    required VaultErrorCode canceledCode,
+    required VaultErrorCode defaultCode,
+  }) {
+    final raw = [
+      error.code,
+      error.message,
+      '${error.details}',
+    ].join(' ').toUpperCase();
+    if (raw.contains('BIOMETRIC_UNAVAILABLE') ||
+        raw.contains('NO BIOMETRIC') ||
+        raw.contains('NO CREDENTIAL') ||
+        raw.contains('NO PIN') ||
+        raw.contains('ANDROID 9') ||
+        raw.contains('TEMPORARILY UNAVAILABLE')) {
+      return unavailableCode;
+    }
+    if (raw.contains('AUTHENTICATION_FAILED') ||
+        raw.contains('AUTHENTICATION CANCELED') ||
+        raw.contains('USER_CANCELED') ||
+        raw.contains('CANCEL')) {
+      return canceledCode;
+    }
+    return defaultCode;
   }
 }
 

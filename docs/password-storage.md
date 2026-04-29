@@ -58,12 +58,21 @@
 
 ### 3. Secure Storage
 
-启用生物识别后，以下内容写入 `flutter_secure_storage`：
+启用生物识别后，当前实现会把 **明文 `DEK` 的 Base64 表示** 写入受平台访问控制保护的 `flutter_secure_storage` 条目：
+
+- `biometric_protected_dek`
+
+该条目不进入 SQLite，并依赖平台安全存储自身提供的访问控制：
+
+- **Android**：使用 `AndroidOptions.biometric(enforceBiometrics: true)`
+- **iOS**：使用 Keychain access control，并绑定 `biometryCurrentSet`
+
+兼容旧版本时，应用仍会识别早期遗留的：
 
 - `biometric_wrapping_key`
 - `biometric_wrapped_dek`
 
-这部分用于生物识别解锁场景，不进入 SQLite。
+一旦旧数据被成功读取，会自动迁移到新的受保护条目，并删除旧材料。
 
 ## 密码存储流程
 
@@ -197,15 +206,19 @@
 - **可被转化为对主密码的离线猜解问题**
 - **主密码越强，恢复明文的现实成本越高**
 
+如果攻击者进一步拿到设备上的平台安全存储内容，生物识别链路的防护强度还取决于平台是否允许其绕过 Keychain / Keystore 的访问控制。当前实现已经把生物识别解锁材料切换到受平台访问控制约束的条目中，不再长期保存两份应用层可直接组合的解锁材料。
+
 ## 生物识别解锁说明
 
 生物识别开启后，系统会：
 
-1. 先通过 `local_auth` 做本地生物识别认证。
-2. 从 `flutter_secure_storage` 读取 `biometric_wrapping_key` 和 `biometric_wrapped_dek`。
-3. 解包得到 `DEK`，完成保险库解锁。
+1. 直接从受平台访问控制保护的 `flutter_secure_storage` 条目读取 `biometric_protected_dek`。
+2. 平台在读取时触发生物识别 / 设备认证。
+3. 解码得到 `DEK`，完成保险库解锁。
 
-也就是说，生物识别流程本质上是通过平台安全存储保存一套额外的 DEK 解锁材料，而不是重新保存主密码。
+如果检测到旧版本留下的 `biometric_wrapping_key` / `biometric_wrapped_dek`，应用会在一次成功的生物识别认证后迁移到新的受保护条目。
+
+也就是说，当前生物识别流程不再依赖长期保存两份应用层解锁材料，而是把 `DEK` 本身交给平台安全存储做受控访问。
 
 ## 导出与备份
 
@@ -219,6 +232,12 @@
 - `generator_preferences`
 
 其中条目数据导出后仍保持密文形式；但导出文件会包含可用于恢复保险库所需的元数据，因此备份文件本身也应按敏感文件管理。
+
+需要注意：
+
+- 导出文件**不包含**平台安全存储中的生物识别材料
+- 导入备份后，应用会自动关闭生物识别解锁，需要用户重新启用
+- Android 自动备份已显式排除数据库与 secure storage 相关文件，避免敏感材料被系统级云备份带走
 
 ## 对当前实现的判断
 
