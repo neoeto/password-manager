@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/security/password_tools.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../main.dart';
 
 class SetMasterPasswordScreen extends ConsumerStatefulWidget {
@@ -20,12 +21,13 @@ class _SetMasterPasswordScreenState
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
     final vault = ref.watch(vaultProvider);
     final strength = evaluatePassword(_password.text);
     final matches = _password.text == _confirm.text;
     return AuthScaffold(
-      title: 'Secure your vault',
-      subtitle: 'Create a master password. It protects your encryption key.',
+      title: l.secureYourVault,
+      subtitle: l.createMasterPasswordSubtitle,
       icon: Icons.shield,
       children: [
         TextField(
@@ -33,7 +35,7 @@ class _SetMasterPasswordScreenState
           obscureText: !_visible,
           onChanged: (_) => setState(() {}),
           decoration: InputDecoration(
-            labelText: 'Master password',
+            labelText: l.masterPassword,
             suffixIcon: IconButton(
               icon: Icon(_visible ? Icons.visibility_off : Icons.visibility),
               onPressed: () => setState(() => _visible = !_visible),
@@ -45,12 +47,11 @@ class _SetMasterPasswordScreenState
           controller: _confirm,
           obscureText: !_visible,
           onChanged: (_) => setState(() {}),
-          decoration: const InputDecoration(labelText: 'Confirm password'),
+          decoration: InputDecoration(labelText: l.confirmPassword),
         ),
         const SizedBox(height: 12),
         StrengthBar(strength: strength),
-        if (!matches && _confirm.text.isNotEmpty)
-          const Text('Passwords do not match.'),
+        if (!matches && _confirm.text.isNotEmpty) Text(l.passwordsDoNotMatch),
         if (vault.error != null) ErrorText(vault.error!),
         const SizedBox(height: 20),
         FilledButton(
@@ -59,7 +60,7 @@ class _SetMasterPasswordScreenState
               : () => ref.read(vaultProvider).createVault(_password.text),
           child: vault.loading
               ? const CircularProgressIndicator()
-              : const Text('Create vault'),
+              : Text(l.createVault),
         ),
       ],
     );
@@ -79,10 +80,11 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
     final vault = ref.watch(vaultProvider);
     return AuthScaffold(
-      title: 'Unlock vault',
-      subtitle: 'Enter your master password or use biometrics if enabled.',
+      title: l.unlockVault,
+      subtitle: l.unlockVaultSubtitle,
       icon: Icons.lock,
       children: [
         TextField(
@@ -90,7 +92,7 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
           obscureText: !_visible,
           onSubmitted: (_) => ref.read(vaultProvider).unlock(_password.text),
           decoration: InputDecoration(
-            labelText: 'Master password',
+            labelText: l.masterPassword,
             suffixIcon: IconButton(
               icon: Icon(_visible ? Icons.visibility_off : Icons.visibility),
               onPressed: () => setState(() => _visible = !_visible),
@@ -105,38 +107,35 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
               : () => ref.read(vaultProvider).unlock(_password.text),
           child: vault.loading
               ? const CircularProgressIndicator()
-              : const Text('Unlock'),
+              : Text(l.unlock),
         ),
         TextButton.icon(
           onPressed: () => ref.read(vaultProvider).unlockWithBiometrics(),
           icon: const Icon(Icons.fingerprint),
-          label: const Text('Use biometric unlock'),
+          label: Text(l.useBiometricUnlock),
         ),
         TextButton(
           onPressed: () => showDialog<void>(
             context: context,
             builder: (_) => AlertDialog(
-              title: const Text('Forgot master password?'),
-              content: const Text(
-                'Secure Vault cannot recover a forgotten master password. '
-                'You can reset this local vault, which erases all saved entries.',
-              ),
+              title: Text(l.forgotMasterPassword),
+              content: Text(l.forgotPasswordBody),
               actions: [
                 TextButton(
                   onPressed: Navigator.of(context).pop,
-                  child: const Text('Cancel'),
+                  child: Text(l.cancel),
                 ),
                 FilledButton(
                   onPressed: () {
                     Navigator.of(context).pop();
                     ref.read(vaultProvider).resetVault();
                   },
-                  child: const Text('Reset vault'),
+                  child: Text(l.resetVault),
                 ),
               ],
             ),
           ),
-          child: const Text('Forgot password?'),
+          child: Text(l.forgotPassword),
         ),
       ],
     );
@@ -203,12 +202,19 @@ class StrengthBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    final localizedLabel = switch (strength.score) {
+      <= 1 => l.strengthWeak,
+      2 => l.strengthFair,
+      3 || 4 => l.strengthStrong,
+      _ => l.strengthExcellent,
+    };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         LinearProgressIndicator(value: strength.score / 5),
         const SizedBox(height: 6),
-        Text('Strength: ${strength.label}'),
+        Text(l.strengthLabel(localizedLabel)),
         for (final issue in strength.issues) Text(issue),
       ],
     );
@@ -230,3 +236,4 @@ class ErrorText extends StatelessWidget {
     );
   }
 }
+

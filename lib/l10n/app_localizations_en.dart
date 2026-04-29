@@ -1,0 +1,250 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for English (`en`).
+class AppLocalizationsEn extends AppLocalizations {
+  AppLocalizationsEn([String locale = 'en']) : super(locale);
+
+  @override
+  String get appTitle => 'NeoPass';
+
+  @override
+  String get secureYourVault => 'Secure your vault';
+
+  @override
+  String get createMasterPasswordSubtitle =>
+      'Create a master password. It protects your encryption key.';
+
+  @override
+  String get masterPassword => 'Master password';
+
+  @override
+  String get confirmPassword => 'Confirm password';
+
+  @override
+  String get passwordsDoNotMatch => 'Passwords do not match.';
+
+  @override
+  String get createVault => 'Create vault';
+
+  @override
+  String get unlockVault => 'Unlock vault';
+
+  @override
+  String get unlockVaultSubtitle =>
+      'Enter your master password or use biometrics if enabled.';
+
+  @override
+  String get unlock => 'Unlock';
+
+  @override
+  String get useBiometricUnlock => 'Use biometric unlock';
+
+  @override
+  String get forgotMasterPassword => 'Forgot master password?';
+
+  @override
+  String get forgotPasswordBody =>
+      'NeoPass cannot recover a forgotten master password. You can reset this local vault, which erases all saved entries.';
+
+  @override
+  String get cancel => 'Cancel';
+
+  @override
+  String get resetVault => 'Reset vault';
+
+  @override
+  String get forgotPassword => 'Forgot password?';
+
+  @override
+  String strengthLabel(String label) {
+    return 'Strength: $label';
+  }
+
+  @override
+  String get strengthWeak => 'Weak';
+
+  @override
+  String get strengthFair => 'Fair';
+
+  @override
+  String get strengthStrong => 'Strong';
+
+  @override
+  String get strengthExcellent => 'Excellent';
+
+  @override
+  String get vault => 'Vault';
+
+  @override
+  String get searchBySiteName => 'Search by site name';
+
+  @override
+  String get noPasswordsSaved => 'No passwords saved yet.';
+
+  @override
+  String get password => 'Password';
+
+  @override
+  String get username => 'Username';
+
+  @override
+  String get website => 'Website';
+
+  @override
+  String get notSet => 'Not set';
+
+  @override
+  String get notes => 'Notes';
+
+  @override
+  String get strength => 'Strength';
+
+  @override
+  String get deleteEntry => 'Delete entry';
+
+  @override
+  String get deletePasswordTitle => 'Delete password?';
+
+  @override
+  String get deleteEntryConfirm =>
+      'This entry will be removed from local storage.';
+
+  @override
+  String get delete => 'Delete';
+
+  @override
+  String get addPassword => 'Add password';
+
+  @override
+  String get editPassword => 'Edit password';
+
+  @override
+  String get siteName => 'Site name';
+
+  @override
+  String get category => 'Category';
+
+  @override
+  String get favorite => 'Favorite';
+
+  @override
+  String get saveEncryptedEntry => 'Save encrypted entry';
+
+  @override
+  String get settings => 'Settings';
+
+  @override
+  String get enableBiometricUnlock => 'Enable biometric unlock';
+
+  @override
+  String get biometricSubtitle =>
+      'Stores a device-protected wrapped vault key.';
+
+  @override
+  String get autoLock => 'Auto-lock';
+
+  @override
+  String get autoLockSubtitle => 'Require unlock after inactivity.';
+
+  @override
+  String get oneMin => '1 min';
+
+  @override
+  String get fiveMin => '5 min';
+
+  @override
+  String get fifteenMin => '15 min';
+
+  @override
+  String get never => 'Never';
+
+  @override
+  String get changeMasterPassword => 'Change master password';
+
+  @override
+  String get exportBackup => 'Export encrypted backup';
+
+  @override
+  String get importBackup => 'Import encrypted backup';
+
+  @override
+  String get resetLocalVault => 'Reset local vault';
+
+  @override
+  String get resetLocalVaultSubtitle =>
+      'Erases local vault data. This is not recovery.';
+
+  @override
+  String get importBackupHint =>
+      'Paste the encrypted NeoPass backup JSON here.';
+
+  @override
+  String get paste => 'Paste';
+
+  @override
+  String get import => 'Import';
+
+  @override
+  String get resetLocalVaultQuestion => 'Reset local vault?';
+
+  @override
+  String get resetLocalVaultConfirm =>
+      'All local vault data will be erased permanently.';
+
+  @override
+  String get reset => 'Reset';
+
+  @override
+  String get currentPassword => 'Current password';
+
+  @override
+  String get newPassword => 'New password';
+
+  @override
+  String get change => 'Change';
+
+  @override
+  String get language => 'Language';
+
+  @override
+  String get followSystem => 'Follow System';
+
+  @override
+  String get english => 'English';
+
+  @override
+  String get chinese => '中文';
+
+  @override
+  String get generator => 'Generator';
+
+  @override
+  String generatorLength(int length) {
+    return 'Length: $length';
+  }
+
+  @override
+  String get uppercase => 'Uppercase';
+
+  @override
+  String get lowercase => 'Lowercase';
+
+  @override
+  String get numbers => 'Numbers';
+
+  @override
+  String get symbols => 'Symbols';
+
+  @override
+  String get regenerate => 'Regenerate';
+
+  @override
+  String get copyPassword => 'Copy password';
+
+  @override
+  String get add => 'Add';
+}

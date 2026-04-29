@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/security/password_tools.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../main.dart';
 
 class PasswordGeneratorScreen extends ConsumerWidget {
@@ -10,11 +11,18 @@ class PasswordGeneratorScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context)!;
     final vault = ref.watch(vaultProvider);
     final options = vault.generatorOptions;
     final strength = evaluatePassword(vault.generatedPassword);
+    final localizedLabel = switch (strength.score) {
+      <= 1 => l.strengthWeak,
+      2 => l.strengthFair,
+      3 || 4 => l.strengthStrong,
+      _ => l.strengthExcellent,
+    };
     return Scaffold(
-      appBar: AppBar(title: const Text('Generator')),
+      appBar: AppBar(title: Text(l.generator)),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
@@ -28,9 +36,9 @@ class PasswordGeneratorScreen extends ConsumerWidget {
             ),
           ),
           LinearProgressIndicator(value: strength.score / 5),
-          Text('Strength: ${strength.label}'),
+          Text(l.strengthLabel(localizedLabel)),
           const SizedBox(height: 16),
-          ListTile(title: Text('Length: ${options.length.round()}')),
+          ListTile(title: Text(l.generatorLength(options.length.round()))),
           Slider(
             min: 8,
             max: 64,
@@ -43,28 +51,28 @@ class PasswordGeneratorScreen extends ConsumerWidget {
                 ),
           ),
           _OptionSwitch(
-            label: 'Uppercase',
+            label: l.uppercase,
             value: options.uppercase,
             onChanged: (value) => ref
                 .read(vaultProvider)
                 .updateGeneratorOptions(options.copyWith(uppercase: value)),
           ),
           _OptionSwitch(
-            label: 'Lowercase',
+            label: l.lowercase,
             value: options.lowercase,
             onChanged: (value) => ref
                 .read(vaultProvider)
                 .updateGeneratorOptions(options.copyWith(lowercase: value)),
           ),
           _OptionSwitch(
-            label: 'Numbers',
+            label: l.numbers,
             value: options.numbers,
             onChanged: (value) => ref
                 .read(vaultProvider)
                 .updateGeneratorOptions(options.copyWith(numbers: value)),
           ),
           _OptionSwitch(
-            label: 'Symbols',
+            label: l.symbols,
             value: options.symbols,
             onChanged: (value) => ref
                 .read(vaultProvider)
@@ -74,13 +82,13 @@ class PasswordGeneratorScreen extends ConsumerWidget {
           FilledButton.icon(
             onPressed: () => ref.read(vaultProvider).regeneratePassword(),
             icon: const Icon(Icons.refresh),
-            label: const Text('Regenerate'),
+            label: Text(l.regenerate),
           ),
           FilledButton.tonalIcon(
             onPressed: () =>
                 Clipboard.setData(ClipboardData(text: vault.generatedPassword)),
             icon: const Icon(Icons.copy),
-            label: const Text('Copy password'),
+            label: Text(l.copyPassword),
           ),
         ],
       ),
@@ -108,3 +116,4 @@ class _OptionSwitch extends StatelessWidget {
     );
   }
 }
+

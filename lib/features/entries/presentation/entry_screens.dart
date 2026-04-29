@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/security/password_tools.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../main.dart';
 import '../domain/vault_entry.dart';
 
@@ -12,10 +13,11 @@ class EntryListScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context)!;
     final vault = ref.watch(vaultProvider);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Vault'),
+        title: Text(l.vault),
         actions: [
           IconButton(
             onPressed: () => ref.read(vaultProvider).lock(),
@@ -30,15 +32,15 @@ class EntryListScreen extends ConsumerWidget {
             child: TextField(
               onChanged: (value) =>
                   ref.read(vaultProvider).setSearchQuery(value),
-              decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search),
-                hintText: 'Search by site name',
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
+                hintText: l.searchBySiteName,
               ),
             ),
           ),
           Expanded(
             child: vault.entries.isEmpty
-                ? const Center(child: Text('No passwords saved yet.'))
+                ? Center(child: Text(l.noPasswordsSaved))
                 : ListView.builder(
                     itemCount: vault.entries.length,
                     itemBuilder: (context, index) {
@@ -81,13 +83,14 @@ class EntryDetailScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context)!;
     return FutureBuilder<VaultEntry>(
       future: ref.read(vaultProvider).loadEntry(entryId),
       builder: (context, snapshot) {
         final entry = snapshot.data;
         return Scaffold(
           appBar: AppBar(
-            title: Text(entry?.siteName ?? 'Password'),
+            title: Text(entry?.siteName ?? l.password),
             actions: [
               if (entry != null)
                 IconButton(
@@ -105,16 +108,16 @@ class EntryDetailScreen extends ConsumerWidget {
               : ListView(
                   padding: const EdgeInsets.all(16),
                   children: [
-                    _CopyTile(label: 'Username', value: entry.username),
+                    _CopyTile(label: l.username, value: entry.username),
                     _CopyTile(
-                      label: 'Password',
+                      label: l.password,
                       value: entry.password,
                       obscure: true,
                     ),
                     ListTile(
-                      title: const Text('Website'),
+                      title: Text(l.website),
                       subtitle: Text(
-                        entry.website.isEmpty ? 'Not set' : entry.website,
+                        entry.website.isEmpty ? l.notSet : entry.website,
                       ),
                       trailing: IconButton(
                         icon: const Icon(Icons.open_in_new),
@@ -124,18 +127,18 @@ class EntryDetailScreen extends ConsumerWidget {
                       ),
                     ),
                     ListTile(
-                      title: const Text('Notes'),
+                      title: Text(l.notes),
                       subtitle: Text(entry.notes),
                     ),
                     ListTile(
-                      title: const Text('Strength'),
+                      title: Text(l.strength),
                       subtitle: Text(evaluatePassword(entry.password).label),
                     ),
                     const SizedBox(height: 24),
                     FilledButton.tonalIcon(
                       onPressed: () => _confirmDelete(context, ref, entry.id),
                       icon: const Icon(Icons.delete),
-                      label: const Text('Delete entry'),
+                      label: Text(l.deleteEntry),
                     ),
                   ],
                 ),
@@ -149,19 +152,20 @@ class EntryDetailScreen extends ConsumerWidget {
     WidgetRef ref,
     String id,
   ) async {
+    final l = AppLocalizations.of(context)!;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('Delete password?'),
-        content: const Text('This entry will be removed from local storage.'),
+        title: Text(l.deletePasswordTitle),
+        content: Text(l.deleteEntryConfirm),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(l.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
+            child: Text(l.delete),
           ),
         ],
       ),
@@ -203,29 +207,30 @@ class _EntryFormScreenState extends ConsumerState<EntryFormScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
     final strength = evaluatePassword(_password.text);
     return Scaffold(
       appBar: AppBar(
-        title: Text(widget.existing == null ? 'Add password' : 'Edit password'),
+        title: Text(widget.existing == null ? l.addPassword : l.editPassword),
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           TextField(
             controller: _site,
-            decoration: const InputDecoration(labelText: 'Site name'),
+            decoration: InputDecoration(labelText: l.siteName),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _username,
-            decoration: const InputDecoration(labelText: 'Username'),
+            decoration: InputDecoration(labelText: l.username),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _password,
             onChanged: (_) => setState(() {}),
             decoration: InputDecoration(
-              labelText: 'Password',
+              labelText: l.password,
               suffixIcon: IconButton(
                 icon: const Icon(Icons.auto_fix_high),
                 onPressed: () {
@@ -238,27 +243,27 @@ class _EntryFormScreenState extends ConsumerState<EntryFormScreen> {
           ),
           const SizedBox(height: 8),
           LinearProgressIndicator(value: strength.score / 5),
-          Text('Strength: ${strength.label}'),
+          Text(l.strengthLabel(strength.label)),
           const SizedBox(height: 12),
           TextField(
             controller: _website,
-            decoration: const InputDecoration(labelText: 'Website'),
+            decoration: InputDecoration(labelText: l.website),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _category,
-            decoration: const InputDecoration(labelText: 'Category'),
+            decoration: InputDecoration(labelText: l.category),
           ),
           SwitchListTile(
             value: _favorite,
             onChanged: (value) => setState(() => _favorite = value),
-            title: const Text('Favorite'),
+            title: Text(l.favorite),
           ),
           TextField(
             controller: _notes,
             minLines: 3,
             maxLines: 6,
-            decoration: const InputDecoration(labelText: 'Notes'),
+            decoration: InputDecoration(labelText: l.notes),
           ),
           const SizedBox(height: 24),
           FilledButton(
@@ -280,7 +285,7 @@ class _EntryFormScreenState extends ConsumerState<EntryFormScreen> {
                     await ref.read(vaultProvider).saveEntry(entry);
                     if (context.mounted) Navigator.pop(context);
                   },
-            child: const Text('Save encrypted entry'),
+            child: Text(l.saveEncryptedEntry),
           ),
         ],
       ),
@@ -329,3 +334,4 @@ class _CopyTileState extends State<_CopyTile> {
     );
   }
 }
+

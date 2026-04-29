@@ -1,0 +1,243 @@
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Chinese (`zh`).
+class AppLocalizationsZh extends AppLocalizations {
+  AppLocalizationsZh([String locale = 'zh']) : super(locale);
+
+  @override
+  String get appTitle => 'NeoPass';
+
+  @override
+  String get secureYourVault => '保护你的密码库';
+
+  @override
+  String get createMasterPasswordSubtitle => '创建主密码，它用于保护你的加密密钥。';
+
+  @override
+  String get masterPassword => '主密码';
+
+  @override
+  String get confirmPassword => '确认密码';
+
+  @override
+  String get passwordsDoNotMatch => '两次密码不一致。';
+
+  @override
+  String get createVault => '创建密码库';
+
+  @override
+  String get unlockVault => '解锁密码库';
+
+  @override
+  String get unlockVaultSubtitle => '请输入主密码，或使用已启用的生物识别解锁。';
+
+  @override
+  String get unlock => '解锁';
+
+  @override
+  String get useBiometricUnlock => '使用生物识别解锁';
+
+  @override
+  String get forgotMasterPassword => '忘记主密码？';
+
+  @override
+  String get forgotPasswordBody =>
+      'NeoPass 无法恢复已忘记的主密码。你可以重置本地密码库，这将清除所有已保存的条目。';
+
+  @override
+  String get cancel => '取消';
+
+  @override
+  String get resetVault => '重置密码库';
+
+  @override
+  String get forgotPassword => '忘记密码？';
+
+  @override
+  String strengthLabel(String label) {
+    return '强度：$label';
+  }
+
+  @override
+  String get strengthWeak => '弱';
+
+  @override
+  String get strengthFair => '一般';
+
+  @override
+  String get strengthStrong => '强';
+
+  @override
+  String get strengthExcellent => '极强';
+
+  @override
+  String get vault => '密码库';
+
+  @override
+  String get searchBySiteName => '按网站名称搜索';
+
+  @override
+  String get noPasswordsSaved => '暂无保存的密码。';
+
+  @override
+  String get password => '密码';
+
+  @override
+  String get username => '用户名';
+
+  @override
+  String get website => '网站';
+
+  @override
+  String get notSet => '未设置';
+
+  @override
+  String get notes => '备注';
+
+  @override
+  String get strength => '强度';
+
+  @override
+  String get deleteEntry => '删除条目';
+
+  @override
+  String get deletePasswordTitle => '删除密码？';
+
+  @override
+  String get deleteEntryConfirm => '此条目将从本地存储中删除。';
+
+  @override
+  String get delete => '删除';
+
+  @override
+  String get addPassword => '添加密码';
+
+  @override
+  String get editPassword => '编辑密码';
+
+  @override
+  String get siteName => '网站名称';
+
+  @override
+  String get category => '分类';
+
+  @override
+  String get favorite => '收藏';
+
+  @override
+  String get saveEncryptedEntry => '保存加密条目';
+
+  @override
+  String get settings => '设置';
+
+  @override
+  String get enableBiometricUnlock => '启用生物识别解锁';
+
+  @override
+  String get biometricSubtitle => '存储设备保护的密钥包装。';
+
+  @override
+  String get autoLock => '自动锁定';
+
+  @override
+  String get autoLockSubtitle => '闲置后需重新解锁。';
+
+  @override
+  String get oneMin => '1 分钟';
+
+  @override
+  String get fiveMin => '5 分钟';
+
+  @override
+  String get fifteenMin => '15 分钟';
+
+  @override
+  String get never => '从不';
+
+  @override
+  String get changeMasterPassword => '修改主密码';
+
+  @override
+  String get exportBackup => '导出加密备份';
+
+  @override
+  String get importBackup => '导入加密备份';
+
+  @override
+  String get resetLocalVault => '重置本地密码库';
+
+  @override
+  String get resetLocalVaultSubtitle => '清除本地密码库数据，此操作不可恢复。';
+
+  @override
+  String get importBackupHint => '请在此处粘贴加密的 NeoPass 备份 JSON。';
+
+  @override
+  String get paste => '粘贴';
+
+  @override
+  String get import => '导入';
+
+  @override
+  String get resetLocalVaultQuestion => '重置本地密码库？';
+
+  @override
+  String get resetLocalVaultConfirm => '所有本地密码库数据将被永久清除。';
+
+  @override
+  String get reset => '重置';
+
+  @override
+  String get currentPassword => '当前密码';
+
+  @override
+  String get newPassword => '新密码';
+
+  @override
+  String get change => '修改';
+
+  @override
+  String get language => '语言';
+
+  @override
+  String get followSystem => '跟随系统';
+
+  @override
+  String get english => 'English';
+
+  @override
+  String get chinese => '中文';
+
+  @override
+  String get generator => '生成器';
+
+  @override
+  String generatorLength(int length) {
+    return '长度：$length';
+  }
+
+  @override
+  String get uppercase => '大写字母';
+
+  @override
+  String get lowercase => '小写字母';
+
+  @override
+  String get numbers => '数字';
+
+  @override
+  String get symbols => '符号';
+
+  @override
+  String get regenerate => '重新生成';
+
+  @override
+  String get copyPassword => '复制密码';
+
+  @override
+  String get add => '添加';
+}

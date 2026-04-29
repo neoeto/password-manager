@@ -1,0 +1,237 @@
+{
+  "@@locale": "en",
+
+  "appTitle": "NeoPass",
+  "@appTitle": { "description": "Application title" },
+
+  "secureYourVault": "Secure your vault",
+  "@secureYourVault": { "description": "Set master password screen title" },
+
+  "createMasterPasswordSubtitle": "Create a master password. It protects your encryption key.",
+  "@createMasterPasswordSubtitle": { "description": "Set master password subtitle" },
+
+  "masterPassword": "Master password",
+  "@masterPassword": { "description": "Master password field label" },
+
+  "confirmPassword": "Confirm password",
+  "@confirmPassword": { "description": "Confirm password field label" },
+
+  "passwordsDoNotMatch": "Passwords do not match.",
+  "@passwordsDoNotMatch": { "description": "Validation error when passwords differ" },
+
+  "createVault": "Create vault",
+  "@createVault": { "description": "Button to create vault" },
+
+  "unlockVault": "Unlock vault",
+  "@unlockVault": { "description": "Unlock screen title" },
+
+  "unlockVaultSubtitle": "Enter your master password or use biometrics if enabled.",
+  "@unlockVaultSubtitle": { "description": "Unlock screen subtitle" },
+
+  "unlock": "Unlock",
+  "@unlock": { "description": "Unlock button label" },
+
+  "useBiometricUnlock": "Use biometric unlock",
+  "@useBiometricUnlock": { "description": "Biometric unlock button label" },
+
+  "forgotMasterPassword": "Forgot master password?",
+  "@forgotMasterPassword": { "description": "Forgot master password dialog title" },
+
+  "forgotPasswordBody": "NeoPass cannot recover a forgotten master password. You can reset this local vault, which erases all saved entries.",
+  "@forgotPasswordBody": { "description": "Forgot password explanation text" },
+
+  "cancel": "Cancel",
+  "@cancel": { "description": "Cancel button label" },
+
+  "resetVault": "Reset vault",
+  "@resetVault": { "description": "Reset vault button label" },
+
+  "forgotPassword": "Forgot password?",
+  "@forgotPassword": { "description": "Forgot password link label" },
+
+  "strengthLabel": "Strength: {label}",
+  "@strengthLabel": {
+    "description": "Password strength display",
+    "placeholders": { "label": { "type": "String" } }
+  },
+
+  "strengthWeak": "Weak",
+  "@strengthWeak": { "description": "Weak password strength" },
+
+  "strengthFair": "Fair",
+  "@strengthFair": { "description": "Fair password strength" },
+
+  "strengthStrong": "Strong",
+  "@strengthStrong": { "description": "Strong password strength" },
+
+  "strengthExcellent": "Excellent",
+  "@strengthExcellent": { "description": "Excellent password strength" },
+
+  "vault": "Vault",
+  "@vault": { "description": "Vault screen title and nav label" },
+
+  "searchBySiteName": "Search by site name",
+  "@searchBySiteName": { "description": "Search field hint" },
+
+  "noPasswordsSaved": "No passwords saved yet.",
+  "@noPasswordsSaved": { "description": "Empty vault message" },
+
+  "password": "Password",
+  "@password": { "description": "Password field label and fallback title" },
+
+  "username": "Username",
+  "@username": { "description": "Username field label" },
+
+  "website": "Website",
+  "@website": { "description": "Website field label" },
+
+  "notSet": "Not set",
+  "@notSet": { "description": "Placeholder when a field has no value" },
+
+  "notes": "Notes",
+  "@notes": { "description": "Notes field label" },
+
+  "strength": "Strength",
+  "@strength": { "description": "Password strength label in detail view" },
+
+  "deleteEntry": "Delete entry",
+  "@deleteEntry": { "description": "Delete entry button label" },
+
+  "deletePasswordTitle": "Delete password?",
+  "@deletePasswordTitle": { "description": "Delete password confirmation dialog title" },
+
+  "deleteEntryConfirm": "This entry will be removed from local storage.",
+  "@deleteEntryConfirm": { "description": "Delete confirmation message" },
+
+  "delete": "Delete",
+  "@delete": { "description": "Delete button label" },
+
+  "addPassword": "Add password",
+  "@addPassword": { "description": "Add password screen title" },
+
+  "editPassword": "Edit password",
+  "@editPassword": { "description": "Edit password screen title" },
+
+  "siteName": "Site name",
+  "@siteName": { "description": "Site name field label" },
+
+  "category": "Category",
+  "@category": { "description": "Category field label" },
+
+  "favorite": "Favorite",
+  "@favorite": { "description": "Favorite toggle label" },
+
+  "saveEncryptedEntry": "Save encrypted entry",
+  "@saveEncryptedEntry": { "description": "Save button label in entry form" },
+
+  "settings": "Settings",
+  "@settings": { "description": "Settings screen title and nav label" },
+
+  "enableBiometricUnlock": "Enable biometric unlock",
+  "@enableBiometricUnlock": { "description": "Biometric unlock toggle label" },
+
+  "biometricSubtitle": "Stores a device-protected wrapped vault key.",
+  "@biometricSubtitle": { "description": "Biometric unlock subtitle" },
+
+  "autoLock": "Auto-lock",
+  "@autoLock": { "description": "Auto-lock setting label" },
+
+  "autoLockSubtitle": "Require unlock after inactivity.",
+  "@autoLockSubtitle": { "description": "Auto-lock subtitle" },
+
+  "oneMin": "1 min",
+  "@oneMin": { "description": "1 minute auto-lock option" },
+
+  "fiveMin": "5 min",
+  "@fiveMin": { "description": "5 minute auto-lock option" },
+
+  "fifteenMin": "15 min",
+  "@fifteenMin": { "description": "15 minute auto-lock option" },
+
+  "never": "Never",
+  "@never": { "description": "Never auto-lock option" },
+
+  "changeMasterPassword": "Change master password",
+  "@changeMasterPassword": { "description": "Change master password setting label" },
+
+  "exportBackup": "Export encrypted backup",
+  "@exportBackup": { "description": "Export backup label" },
+
+  "importBackup": "Import encrypted backup",
+  "@importBackup": { "description": "Import backup label" },
+
+  "resetLocalVault": "Reset local vault",
+  "@resetLocalVault": { "description": "Reset vault setting label" },
+
+  "resetLocalVaultSubtitle": "Erases local vault data. This is not recovery.",
+  "@resetLocalVaultSubtitle": { "description": "Reset vault subtitle" },
+
+  "importBackupHint": "Paste the encrypted NeoPass backup JSON here.",
+  "@importBackupHint": { "description": "Import backup text field hint" },
+
+  "paste": "Paste",
+  "@paste": { "description": "Paste button label" },
+
+  "import": "Import",
+  "@import": { "description": "Import button label" },
+
+  "resetLocalVaultQuestion": "Reset local vault?",
+  "@resetLocalVaultQuestion": { "description": "Reset vault dialog title" },
+
+  "resetLocalVaultConfirm": "All local vault data will be erased permanently.",
+  "@resetLocalVaultConfirm": { "description": "Reset vault confirmation message" },
+
+  "reset": "Reset",
+  "@reset": { "description": "Reset button label" },
+
+  "currentPassword": "Current password",
+  "@currentPassword": { "description": "Current password field label" },
+
+  "newPassword": "New password",
+  "@newPassword": { "description": "New password field label" },
+
+  "change": "Change",
+  "@change": { "description": "Change button label" },
+
+  "language": "Language",
+  "@language": { "description": "Language setting label" },
+
+  "followSystem": "Follow System",
+  "@followSystem": { "description": "Follow system language option" },
+
+  "english": "English",
+  "@english": { "description": "English language option" },
+
+  "chinese": "中文",
+  "@chinese": { "description": "Chinese language option" },
+
+  "generator": "Generator",
+  "@generator": { "description": "Generator screen title and nav label" },
+
+  "generatorLength": "Length: {length}",
+  "@generatorLength": {
+    "description": "Password length display in generator",
+    "placeholders": { "length": { "type": "int" } }
+  },
+
+  "uppercase": "Uppercase",
+  "@uppercase": { "description": "Uppercase option label" },
+
+  "lowercase": "Lowercase",
+  "@lowercase": { "description": "Lowercase option label" },
+
+  "numbers": "Numbers",
+  "@numbers": { "description": "Numbers option label" },
+
+  "symbols": "Symbols",
+  "@symbols": { "description": "Symbols option label" },
+
+  "regenerate": "Regenerate",
+  "@regenerate": { "description": "Regenerate password button label" },
+
+  "copyPassword": "Copy password",
+  "@copyPassword": { "description": "Copy password button label" },
+
+  "add": "Add",
+  "@add": { "description": "FAB add button label" }
+}

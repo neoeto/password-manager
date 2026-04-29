@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 
+import 'core/i18n/locale_provider.dart';
 import 'core/theme/app_theme.dart';
 import 'features/bootstrap/application/vault_controller.dart';
 import 'features/bootstrap/presentation/auth_screens.dart';
@@ -9,6 +10,7 @@ import 'features/entries/data/vault_repository.dart';
 import 'features/entries/presentation/entry_screens.dart';
 import 'features/generator/presentation/generator_screen.dart';
 import 'features/settings/presentation/settings_screen.dart';
+import 'l10n/app_localizations.dart';
 
 final vaultProvider = ChangeNotifierProvider<VaultController>((ref) {
   final controller = VaultController(VaultRepository());
@@ -17,6 +19,7 @@ final vaultProvider = ChangeNotifierProvider<VaultController>((ref) {
 });
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
   runApp(const ProviderScope(child: SecureVaultApp()));
 }
 
@@ -26,9 +29,13 @@ class SecureVaultApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final vault = ref.watch(vaultProvider);
+    final locale = ref.watch(localeProvider);
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Secure Vault',
+      onGenerateTitle: (context) => AppLocalizations.of(context)!.appTitle,
+      locale: locale,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
       theme: AppTheme.dark(),
       home: switch ((vault.initialized, vault.hasVault, vault.unlocked)) {
         (false, _, _) => const LoadingScreen(),
@@ -61,6 +68,7 @@ class _VaultShellState extends State<VaultShell> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
     final pages = [
       const EntryListScreen(),
       const PasswordGeneratorScreen(),
@@ -76,16 +84,22 @@ class _VaultShellState extends State<VaultShell> {
                 ),
               ),
               icon: const Icon(Icons.add),
-              label: const Text('Add'),
+              label: Text(l.add),
             )
           : null,
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
         onDestinationSelected: (value) => setState(() => _index = value),
-        destinations: const [
-          NavigationDestination(icon: Icon(Icons.lock), label: 'Vault'),
-          NavigationDestination(icon: Icon(Icons.password), label: 'Generator'),
-          NavigationDestination(icon: Icon(Icons.settings), label: 'Settings'),
+        destinations: [
+          NavigationDestination(icon: const Icon(Icons.lock), label: l.vault),
+          NavigationDestination(
+            icon: const Icon(Icons.password),
+            label: l.generator,
+          ),
+          NavigationDestination(
+            icon: const Icon(Icons.settings),
+            label: l.settings,
+          ),
         ],
       ),
     );

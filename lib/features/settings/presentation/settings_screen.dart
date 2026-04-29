@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../../core/i18n/locale_provider.dart';
+import '../../../l10n/app_localizations.dart';
 import '../../../main.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -13,9 +15,12 @@ class SettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context)!;
     final vault = ref.watch(vaultProvider);
+    final currentLocale = ref.watch(localeProvider);
+    final localeCode = currentLocale?.languageCode ?? 'system';
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(title: Text(l.settings)),
       body: ListView(
         children: [
           SwitchListTile(
@@ -23,21 +28,19 @@ class SettingsScreen extends ConsumerWidget {
             onChanged: (enabled) => enabled
                 ? ref.read(vaultProvider).enableBiometrics()
                 : ref.read(vaultProvider).disableBiometrics(),
-            title: const Text('Enable biometric unlock'),
-            subtitle: const Text(
-              'Stores a device-protected wrapped vault key.',
-            ),
+            title: Text(l.enableBiometricUnlock),
+            subtitle: Text(l.biometricSubtitle),
           ),
           ListTile(
-            title: const Text('Auto-lock'),
-            subtitle: const Text('Require unlock after inactivity.'),
+            title: Text(l.autoLock),
+            subtitle: Text(l.autoLockSubtitle),
             trailing: DropdownButton<int>(
               value: 300,
-              items: const [
-                DropdownMenuItem(value: 60, child: Text('1 min')),
-                DropdownMenuItem(value: 300, child: Text('5 min')),
-                DropdownMenuItem(value: 900, child: Text('15 min')),
-                DropdownMenuItem(value: 0, child: Text('Never')),
+              items: [
+                DropdownMenuItem(value: 60, child: Text(l.oneMin)),
+                DropdownMenuItem(value: 300, child: Text(l.fiveMin)),
+                DropdownMenuItem(value: 900, child: Text(l.fifteenMin)),
+                DropdownMenuItem(value: 0, child: Text(l.never)),
               ],
               onChanged: (value) {
                 if (value != null) {
@@ -47,8 +50,31 @@ class SettingsScreen extends ConsumerWidget {
             ),
           ),
           ListTile(
+            title: Text(l.language),
+            trailing: DropdownButton<String>(
+              value: localeCode,
+              items: [
+                DropdownMenuItem(
+                  value: 'system',
+                  child: Text(l.followSystem),
+                ),
+                DropdownMenuItem(value: 'zh', child: Text(l.chinese)),
+                DropdownMenuItem(value: 'en', child: Text(l.english)),
+              ],
+              onChanged: (value) {
+                if (value == null) return;
+                final locale = switch (value) {
+                  'zh' => const Locale('zh'),
+                  'en' => const Locale('en'),
+                  _ => null,
+                };
+                ref.read(localeProvider.notifier).setLocale(locale);
+              },
+            ),
+          ),
+          ListTile(
             leading: const Icon(Icons.key),
-            title: const Text('Change master password'),
+            title: Text(l.changeMasterPassword),
             onTap: () => showDialog<void>(
               context: context,
               builder: (_) => const _ChangePasswordDialog(),
@@ -56,12 +82,12 @@ class SettingsScreen extends ConsumerWidget {
           ),
           ListTile(
             leading: const Icon(Icons.ios_share),
-            title: const Text('Export encrypted backup'),
+            title: Text(l.exportBackup),
             onTap: () => _export(context, ref),
           ),
           ListTile(
             leading: const Icon(Icons.file_open),
-            title: const Text('Import encrypted backup'),
+            title: Text(l.importBackup),
             onTap: () => _import(context, ref),
           ),
           ListTile(
@@ -69,10 +95,8 @@ class SettingsScreen extends ConsumerWidget {
               Icons.delete_forever,
               color: Theme.of(context).colorScheme.error,
             ),
-            title: const Text('Reset local vault'),
-            subtitle: const Text(
-              'Erases local vault data. This is not recovery.',
-            ),
+            title: Text(l.resetLocalVault),
+            subtitle: Text(l.resetLocalVaultSubtitle),
             onTap: () => _reset(context, ref),
           ),
           if (vault.error != null)
@@ -102,18 +126,17 @@ class SettingsScreen extends ConsumerWidget {
   }
 
   Future<void> _import(BuildContext context, WidgetRef ref) async {
+    final l = AppLocalizations.of(context)!;
     final controller = TextEditingController();
     final raw = await showDialog<String>(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('Import encrypted backup'),
+        title: Text(l.importBackup),
         content: TextField(
           controller: controller,
           minLines: 6,
           maxLines: 12,
-          decoration: const InputDecoration(
-            hintText: 'Paste the encrypted Secure Vault backup JSON here.',
-          ),
+          decoration: InputDecoration(hintText: l.importBackupHint),
         ),
         actions: [
           TextButton(
@@ -121,15 +144,15 @@ class SettingsScreen extends ConsumerWidget {
               final clipboard = await Clipboard.getData(Clipboard.kTextPlain);
               controller.text = clipboard?.text ?? controller.text;
             },
-            child: const Text('Paste'),
+            child: Text(l.paste),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(l.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, controller.text),
-            child: const Text('Import'),
+            child: Text(l.import),
           ),
         ],
       ),
@@ -140,19 +163,20 @@ class SettingsScreen extends ConsumerWidget {
   }
 
   Future<void> _reset(BuildContext context, WidgetRef ref) async {
+    final l = AppLocalizations.of(context)!;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('Reset local vault?'),
-        content: const Text('All local vault data will be erased permanently.'),
+        title: Text(l.resetLocalVaultQuestion),
+        content: Text(l.resetLocalVaultConfirm),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text(l.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Reset'),
+            child: Text(l.reset),
           ),
         ],
       ),
@@ -175,28 +199,29 @@ class _ChangePasswordDialogState extends ConsumerState<_ChangePasswordDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
     return AlertDialog(
-      title: const Text('Change master password'),
+      title: Text(l.changeMasterPassword),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           TextField(
             controller: _current,
             obscureText: true,
-            decoration: const InputDecoration(labelText: 'Current password'),
+            decoration: InputDecoration(labelText: l.currentPassword),
           ),
           const SizedBox(height: 12),
           TextField(
             controller: _next,
             obscureText: true,
-            decoration: const InputDecoration(labelText: 'New password'),
+            decoration: InputDecoration(labelText: l.newPassword),
           ),
         ],
       ),
       actions: [
         TextButton(
           onPressed: Navigator.of(context).pop,
-          child: const Text('Cancel'),
+          child: Text(l.cancel),
         ),
         FilledButton(
           onPressed: () async {
@@ -205,9 +230,10 @@ class _ChangePasswordDialogState extends ConsumerState<_ChangePasswordDialog> {
                 .changeMasterPassword(_current.text, _next.text);
             if (context.mounted) Navigator.pop(context);
           },
-          child: const Text('Change'),
+          child: Text(l.change),
         ),
       ],
     );
   }
 }
+
