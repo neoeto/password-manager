@@ -226,15 +226,28 @@ class VaultController extends ChangeNotifier {
 
   Future<String> exportVault() => _repository.exportVault(_requireDek());
 
+  /// 覆盖导入：清空密码条目后用备份数据替换，保留当前设置和密钥不变
   Future<void> importVault(String rawJson, String masterPassword) async {
     await _guard(() async {
-      await _repository.importVault(rawJson, masterPassword);
-      hasVault = true;
-      biometricsEnabled =
-          await _repository.setting('biometric_enabled') == 'true';
-      autoLockSeconds = await _readAutoLockSeconds();
-      lock();
+      await _repository.importVault(rawJson, masterPassword, _requireDek());
+      // 不修改设置、不锁定 app — 仅替换密码条目
     });
+  }
+
+  /// 合并导入：保留现有数据，将备份中不重复的条目添加进来
+  Future<({int added, int skipped})?> mergeImportVault(
+    String rawJson,
+    String masterPassword,
+  ) async {
+    ({int added, int skipped})? result;
+    await _guard(() async {
+      result = await _repository.mergeImportVault(
+        rawJson,
+        masterPassword,
+        _requireDek(),
+      );
+    });
+    return result;
   }
 
   Future<void> resetVault({required String localizedReason}) async {

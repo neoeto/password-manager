@@ -320,5 +320,96 @@ class AppLocalizationsZh extends AppLocalizations {
   String get exportShareText => '安全密码库加密备份';
 
   @override
+  String get webdavSettings => 'WebDAV 设置';
+
+  @override
+  String get webdavServerUrl => '服务器地址';
+
+  @override
+  String get webdavServerUrlHint => 'https://dav.example.com/dav/';
+
+  @override
+  String get webdavUsername => '用户名';
+
+  @override
+  String get webdavPassword => '密码';
+
+  @override
+  String get webdavRemotePath => '远程路径';
+
+  @override
+  String get webdavTestConnection => '测试连接';
+
+  @override
+  String get webdavConnectionSuccess => '连接成功';
+
+  @override
+  String webdavConnectionFailed(String error) {
+    return '连接失败：$error';
+  }
+
+  @override
+  String get webdavNotConfigured => '请先配置 WebDAV 设置';
+
+  @override
+  String get webdavExportBackup => '导出到 WebDAV';
+
+  @override
+  String get webdavImportBackup => '从 WebDAV 导入';
+
+  @override
+  String webdavExportSuccess(String fileName) {
+    return '备份已上传：$fileName';
+  }
+
+  @override
+  String webdavExportFailed(String error) {
+    return '上传失败：$error';
+  }
+
+  @override
+  String get webdavSelectBackup => '选择备份文件';
+
+  @override
+  String get webdavNoBackups => '未找到备份文件';
+
+  @override
+  String get webdavLoadingBackups => '正在加载备份文件…';
+
+  @override
+  String webdavImportFailed(String error) {
+    return '导入失败：$error';
+  }
+
+  @override
+  String get save => '保存';
+
+  @override
+  String get webdavClearConfig => '清除配置';
+
+  @override
+  String get webdavConfigCleared => 'WebDAV 配置已清除';
+
+  @override
   String get passwordCopied => '密码已复制';
+
+  @override
+  String get importModeTitle => '导入方式';
+
+  @override
+  String get importModeOverwrite => '覆盖';
+
+  @override
+  String get importModeOverwriteDesc => '用备份数据完全替换当前数据，现有条目将被删除。';
+
+  @override
+  String get importModeMerge => '合并';
+
+  @override
+  String get importModeMergeDesc => '保留现有条目，从备份中添加新条目。相同站点和用户名的条目将跳过。';
+
+  @override
+  String importMergeResult(int added, int skipped) {
+    return '合并完成：新增 $added 条，跳过 $skipped 条（重复）';
+  }
 }

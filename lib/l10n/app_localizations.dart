@@ -710,11 +710,173 @@ abstract class AppLocalizations {
   /// **'Secure Vault encrypted backup'**
   String get exportShareText;
 
+  /// WebDAV configuration menu label
+  ///
+  /// In en, this message translates to:
+  /// **'WebDAV settings'**
+  String get webdavSettings;
+
+  /// WebDAV server URL field label
+  ///
+  /// In en, this message translates to:
+  /// **'Server URL'**
+  String get webdavServerUrl;
+
+  /// WebDAV server URL hint
+  ///
+  /// In en, this message translates to:
+  /// **'https://dav.example.com/dav/'**
+  String get webdavServerUrlHint;
+
+  /// WebDAV username field label
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get webdavUsername;
+
+  /// WebDAV password field label
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get webdavPassword;
+
+  /// WebDAV remote backup path field label
+  ///
+  /// In en, this message translates to:
+  /// **'Remote path'**
+  String get webdavRemotePath;
+
+  /// WebDAV test connection button
+  ///
+  /// In en, this message translates to:
+  /// **'Test connection'**
+  String get webdavTestConnection;
+
+  /// WebDAV connection test success message
+  ///
+  /// In en, this message translates to:
+  /// **'Connection successful'**
+  String get webdavConnectionSuccess;
+
+  /// WebDAV connection test failure message
+  ///
+  /// In en, this message translates to:
+  /// **'Connection failed: {error}'**
+  String webdavConnectionFailed(String error);
+
+  /// Error when WebDAV is not configured
+  ///
+  /// In en, this message translates to:
+  /// **'Please configure WebDAV settings first'**
+  String get webdavNotConfigured;
+
+  /// WebDAV export backup label
+  ///
+  /// In en, this message translates to:
+  /// **'Export to WebDAV'**
+  String get webdavExportBackup;
+
+  /// WebDAV import backup label
+  ///
+  /// In en, this message translates to:
+  /// **'Import from WebDAV'**
+  String get webdavImportBackup;
+
+  /// WebDAV export success message
+  ///
+  /// In en, this message translates to:
+  /// **'Backup uploaded: {fileName}'**
+  String webdavExportSuccess(String fileName);
+
+  /// WebDAV export failure message
+  ///
+  /// In en, this message translates to:
+  /// **'Upload failed: {error}'**
+  String webdavExportFailed(String error);
+
+  /// WebDAV backup file picker title
+  ///
+  /// In en, this message translates to:
+  /// **'Select backup file'**
+  String get webdavSelectBackup;
+
+  /// WebDAV empty backup list message
+  ///
+  /// In en, this message translates to:
+  /// **'No backup files found'**
+  String get webdavNoBackups;
+
+  /// WebDAV loading backup list message
+  ///
+  /// In en, this message translates to:
+  /// **'Loading backup files...'**
+  String get webdavLoadingBackups;
+
+  /// WebDAV import failure message
+  ///
+  /// In en, this message translates to:
+  /// **'Import failed: {error}'**
+  String webdavImportFailed(String error);
+
+  /// Save button label
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get save;
+
+  /// WebDAV clear config button label
+  ///
+  /// In en, this message translates to:
+  /// **'Clear configuration'**
+  String get webdavClearConfig;
+
+  /// WebDAV config cleared confirmation
+  ///
+  /// In en, this message translates to:
+  /// **'WebDAV configuration cleared'**
+  String get webdavConfigCleared;
+
   /// Toast shown after password is copied to clipboard
   ///
   /// In en, this message translates to:
   /// **'Password copied'**
   String get passwordCopied;
+
+  /// Import mode selection dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'Import Mode'**
+  String get importModeTitle;
+
+  /// Overwrite import mode option
+  ///
+  /// In en, this message translates to:
+  /// **'Overwrite'**
+  String get importModeOverwrite;
+
+  /// Overwrite import mode description
+  ///
+  /// In en, this message translates to:
+  /// **'Replace all current data with backup data. Existing entries will be deleted.'**
+  String get importModeOverwriteDesc;
+
+  /// Merge import mode option
+  ///
+  /// In en, this message translates to:
+  /// **'Merge'**
+  String get importModeMerge;
+
+  /// Merge import mode description
+  ///
+  /// In en, this message translates to:
+  /// **'Keep existing entries and add new ones from backup. Duplicate entries (same site + username) will be skipped.'**
+  String get importModeMergeDesc;
+
+  /// Merge import result message
+  ///
+  /// In en, this message translates to:
+  /// **'Merged: {added} added, {skipped} skipped (duplicates)'**
+  String importMergeResult(int added, int skipped);
 }
 
 class _AppLocalizationsDelegate

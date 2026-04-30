@@ -310,6 +310,105 @@
   "exportShareText": "Secure Vault encrypted backup",
   "@exportShareText": { "description": "Share text for vault backup export" },
 
+  "webdavSettings": "WebDAV settings",
+  "@webdavSettings": { "description": "WebDAV configuration menu label" },
+
+  "webdavServerUrl": "Server URL",
+  "@webdavServerUrl": { "description": "WebDAV server URL field label" },
+
+  "webdavServerUrlHint": "https://dav.example.com/dav/",
+  "@webdavServerUrlHint": { "description": "WebDAV server URL hint" },
+
+  "webdavUsername": "Username",
+  "@webdavUsername": { "description": "WebDAV username field label" },
+
+  "webdavPassword": "Password",
+  "@webdavPassword": { "description": "WebDAV password field label" },
+
+  "webdavRemotePath": "Remote path",
+  "@webdavRemotePath": { "description": "WebDAV remote backup path field label" },
+
+  "webdavTestConnection": "Test connection",
+  "@webdavTestConnection": { "description": "WebDAV test connection button" },
+
+  "webdavConnectionSuccess": "Connection successful",
+  "@webdavConnectionSuccess": { "description": "WebDAV connection test success message" },
+
+  "webdavConnectionFailed": "Connection failed: {error}",
+  "@webdavConnectionFailed": {
+    "description": "WebDAV connection test failure message",
+    "placeholders": { "error": { "type": "String" } }
+  },
+
+  "webdavNotConfigured": "Please configure WebDAV settings first",
+  "@webdavNotConfigured": { "description": "Error when WebDAV is not configured" },
+
+  "webdavExportBackup": "Export to WebDAV",
+  "@webdavExportBackup": { "description": "WebDAV export backup label" },
+
+  "webdavImportBackup": "Import from WebDAV",
+  "@webdavImportBackup": { "description": "WebDAV import backup label" },
+
+  "webdavExportSuccess": "Backup uploaded: {fileName}",
+  "@webdavExportSuccess": {
+    "description": "WebDAV export success message",
+    "placeholders": { "fileName": { "type": "String" } }
+  },
+
+  "webdavExportFailed": "Upload failed: {error}",
+  "@webdavExportFailed": {
+    "description": "WebDAV export failure message",
+    "placeholders": { "error": { "type": "String" } }
+  },
+
+  "webdavSelectBackup": "Select backup file",
+  "@webdavSelectBackup": { "description": "WebDAV backup file picker title" },
+
+  "webdavNoBackups": "No backup files found",
+  "@webdavNoBackups": { "description": "WebDAV empty backup list message" },
+
+  "webdavLoadingBackups": "Loading backup files...",
+  "@webdavLoadingBackups": { "description": "WebDAV loading backup list message" },
+
+  "webdavImportFailed": "Import failed: {error}",
+  "@webdavImportFailed": {
+    "description": "WebDAV import failure message",
+    "placeholders": { "error": { "type": "String" } }
+  },
+
+  "save": "Save",
+  "@save": { "description": "Save button label" },
+
+  "webdavClearConfig": "Clear configuration",
+  "@webdavClearConfig": { "description": "WebDAV clear config button label" },
+
+  "webdavConfigCleared": "WebDAV configuration cleared",
+  "@webdavConfigCleared": { "description": "WebDAV config cleared confirmation" },
+
   "passwordCopied": "Password copied",
-  "@passwordCopied": { "description": "Toast shown after password is copied to clipboard" }
+  "@passwordCopied": { "description": "Toast shown after password is copied to clipboard" },
+
+  "importModeTitle": "Import Mode",
+  "@importModeTitle": { "description": "Import mode selection dialog title" },
+
+  "importModeOverwrite": "Overwrite",
+  "@importModeOverwrite": { "description": "Overwrite import mode option" },
+
+  "importModeOverwriteDesc": "Replace all current data with backup data. Existing entries will be deleted.",
+  "@importModeOverwriteDesc": { "description": "Overwrite import mode description" },
+
+  "importModeMerge": "Merge",
+  "@importModeMerge": { "description": "Merge import mode option" },
+
+  "importModeMergeDesc": "Keep existing entries and add new ones from backup. Duplicate entries (same site + username) will be skipped.",
+  "@importModeMergeDesc": { "description": "Merge import mode description" },
+
+  "importMergeResult": "Merged: {added} added, {skipped} skipped (duplicates)",
+  "@importMergeResult": {
+    "description": "Merge import result message",
+    "placeholders": {
+      "added": { "type": "int" },
+      "skipped": { "type": "int" }
+    }
+  }
 }

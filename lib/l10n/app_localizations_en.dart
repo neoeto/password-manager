@@ -342,5 +342,98 @@ class AppLocalizationsEn extends AppLocalizations {
   String get exportShareText => 'Secure Vault encrypted backup';
 
   @override
+  String get webdavSettings => 'WebDAV settings';
+
+  @override
+  String get webdavServerUrl => 'Server URL';
+
+  @override
+  String get webdavServerUrlHint => 'https://dav.example.com/dav/';
+
+  @override
+  String get webdavUsername => 'Username';
+
+  @override
+  String get webdavPassword => 'Password';
+
+  @override
+  String get webdavRemotePath => 'Remote path';
+
+  @override
+  String get webdavTestConnection => 'Test connection';
+
+  @override
+  String get webdavConnectionSuccess => 'Connection successful';
+
+  @override
+  String webdavConnectionFailed(String error) {
+    return 'Connection failed: $error';
+  }
+
+  @override
+  String get webdavNotConfigured => 'Please configure WebDAV settings first';
+
+  @override
+  String get webdavExportBackup => 'Export to WebDAV';
+
+  @override
+  String get webdavImportBackup => 'Import from WebDAV';
+
+  @override
+  String webdavExportSuccess(String fileName) {
+    return 'Backup uploaded: $fileName';
+  }
+
+  @override
+  String webdavExportFailed(String error) {
+    return 'Upload failed: $error';
+  }
+
+  @override
+  String get webdavSelectBackup => 'Select backup file';
+
+  @override
+  String get webdavNoBackups => 'No backup files found';
+
+  @override
+  String get webdavLoadingBackups => 'Loading backup files...';
+
+  @override
+  String webdavImportFailed(String error) {
+    return 'Import failed: $error';
+  }
+
+  @override
+  String get save => 'Save';
+
+  @override
+  String get webdavClearConfig => 'Clear configuration';
+
+  @override
+  String get webdavConfigCleared => 'WebDAV configuration cleared';
+
+  @override
   String get passwordCopied => 'Password copied';
+
+  @override
+  String get importModeTitle => 'Import Mode';
+
+  @override
+  String get importModeOverwrite => 'Overwrite';
+
+  @override
+  String get importModeOverwriteDesc =>
+      'Replace all current data with backup data. Existing entries will be deleted.';
+
+  @override
+  String get importModeMerge => 'Merge';
+
+  @override
+  String get importModeMergeDesc =>
+      'Keep existing entries and add new ones from backup. Duplicate entries (same site + username) will be skipped.';
+
+  @override
+  String importMergeResult(int added, int skipped) {
+    return 'Merged: $added added, $skipped skipped (duplicates)';
+  }
 }

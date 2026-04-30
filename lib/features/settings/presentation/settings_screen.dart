@@ -3,11 +3,14 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../core/i18n/locale_provider.dart';
 import '../../../core/i18n/localize_helpers.dart';
+import '../../../core/security/biometric_key_store.dart';
+import '../../../core/webdav/webdav_service.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../main.dart';
 
@@ -95,6 +98,26 @@ class SettingsScreen extends ConsumerWidget {
             title: Text(l.importBackup),
             onTap: () => _import(context, ref),
           ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.cloud_outlined),
+            title: Text(l.webdavSettings),
+            onTap: () => showDialog<void>(
+              context: context,
+              builder: (_) => const _WebDavConfigDialog(),
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.cloud_upload_outlined),
+            title: Text(l.webdavExportBackup),
+            onTap: () => _webdavExport(context, ref),
+          ),
+          ListTile(
+            leading: const Icon(Icons.cloud_download_outlined),
+            title: Text(l.webdavImportBackup),
+            onTap: () => _webdavImport(context, ref),
+          ),
+          const Divider(),
           ListTile(
             leading: Icon(
               Icons.delete_forever,
@@ -182,12 +205,109 @@ class SettingsScreen extends ConsumerWidget {
         ],
       ),
     );
-    if (result != null &&
-        result.json.trim().isNotEmpty &&
-        result.password.isNotEmpty) {
-      await ref
-          .read(vaultProvider)
-          .importVault(result.json, result.password);
+    if (result == null ||
+        result.json.trim().isEmpty ||
+        result.password.isEmpty) {
+      return;
+    }
+    if (!context.mounted) return;
+
+    await _executeImport(
+      context,
+      ref,
+      jsonContent: result.json,
+      password: result.password,
+    );
+  }
+
+  /// 显示导入模式选择对话框（覆盖 / 合并），然后执行对应的导入逻辑
+  static Future<void> _executeImport(
+    BuildContext context,
+    WidgetRef ref, {
+    required String jsonContent,
+    required String password,
+  }) async {
+    final l = AppLocalizations.of(context)!;
+
+    // 弹出导入模式选择对话框
+    final mode = await showDialog<_ImportMode>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: Text(l.importModeTitle),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.swap_horiz),
+              title: Text(l.importModeOverwrite),
+              subtitle: Text(
+                l.importModeOverwriteDesc,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              onTap: () => Navigator.pop(context, _ImportMode.overwrite),
+            ),
+            const Divider(),
+            ListTile(
+              leading: const Icon(Icons.merge),
+              title: Text(l.importModeMerge),
+              subtitle: Text(
+                l.importModeMergeDesc,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+              onTap: () => Navigator.pop(context, _ImportMode.merge),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(l.cancel),
+          ),
+        ],
+      ),
+    );
+    if (mode == null || !context.mounted) return;
+
+    // 显示导入处理中 loading
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(child: CircularProgressIndicator()),
+    );
+
+    try {
+      if (mode == _ImportMode.overwrite) {
+        await ref.read(vaultProvider).importVault(jsonContent, password);
+        if (!context.mounted) return;
+        Navigator.pop(context); // 关闭 loading
+      } else {
+        final result = await ref
+            .read(vaultProvider)
+            .mergeImportVault(jsonContent, password);
+        if (!context.mounted) return;
+        Navigator.pop(context); // 关闭 loading
+        if (result != null) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content:
+                  Text(l.importMergeResult(result.added, result.skipped)),
+            ),
+          );
+        }
+      }
+      // 检查 controller 是否有错误（_guard 内部捕获异常不抛出）
+      final vault = ref.read(vaultProvider);
+      if (vault.error != null && context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(localizeVaultError(l, vault.error!))),
+        );
+      }
+    } catch (e) {
+      if (!context.mounted) return;
+      Navigator.pop(context); // 关闭 loading
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString())),
+      );
     }
   }
 
@@ -214,6 +334,127 @@ class SettingsScreen extends ConsumerWidget {
       await ref
           .read(vaultProvider)
           .resetVault(localizedReason: l.biometricResetReason);
+    }
+  }
+
+  /// 导出密码库到 WebDAV
+  Future<void> _webdavExport(BuildContext context, WidgetRef ref) async {
+    final l = AppLocalizations.of(context)!;
+    final service = WebDavService(
+      const FlutterVaultSecretStorage(FlutterSecureStorage()),
+    );
+    final config = await service.loadConfig();
+    if (config == null || !config.isValid) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l.webdavNotConfigured)),
+      );
+      return;
+    }
+
+    // 显示上传中 loading
+    if (!context.mounted) return;
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(child: CircularProgressIndicator()),
+    );
+
+    try {
+      final raw = await ref.read(vaultProvider).exportVault();
+      final fileName = await service.uploadBackup(config, raw);
+      if (!context.mounted) return;
+      Navigator.pop(context); // 关闭 loading
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l.webdavExportSuccess(fileName))),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      Navigator.pop(context); // 关闭 loading
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l.webdavExportFailed(e.toString()))),
+      );
+    }
+  }
+
+  /// 从 WebDAV 选择并导入备份文件
+  Future<void> _webdavImport(BuildContext context, WidgetRef ref) async {
+    final l = AppLocalizations.of(context)!;
+    final service = WebDavService(
+      const FlutterVaultSecretStorage(FlutterSecureStorage()),
+    );
+    final config = await service.loadConfig();
+    if (config == null || !config.isValid) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l.webdavNotConfigured)),
+      );
+      return;
+    }
+
+    if (!context.mounted) return;
+
+    // 弹出 WebDAV 备份文件选择对话框
+    final selectedPath = await showDialog<String>(
+      context: context,
+      builder: (_) => _WebDavBackupPicker(service: service, config: config),
+    );
+    if (selectedPath == null || !context.mounted) return;
+
+    // 下载并弹出主密码输入对话框
+    try {
+      // 显示下载中 loading
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => const Center(child: CircularProgressIndicator()),
+      );
+
+      final jsonContent = await service.downloadBackup(config, selectedPath);
+      if (!context.mounted) return;
+      Navigator.pop(context); // 关闭 loading
+
+      final passwordController = TextEditingController();
+      final password = await showDialog<String>(
+        context: context,
+        builder: (_) => AlertDialog(
+          title: Text(l.importBackup),
+          content: TextField(
+            controller: passwordController,
+            obscureText: true,
+            decoration: InputDecoration(
+              labelText: l.importPasswordLabel,
+              hintText: l.importPasswordHint,
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: Text(l.cancel),
+            ),
+            FilledButton(
+              onPressed: () =>
+                  Navigator.pop(context, passwordController.text),
+              child: Text(l.import),
+            ),
+          ],
+        ),
+      );
+      if (password == null || password.isEmpty || !context.mounted) return;
+
+      await _executeImport(
+        context,
+        ref,
+        jsonContent: jsonContent,
+        password: password,
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      // 确保 loading 对话框被关闭（若下载阶段出错）
+      if (Navigator.canPop(context)) Navigator.pop(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l.webdavImportFailed(e.toString()))),
+      );
     }
   }
 }
@@ -326,3 +567,272 @@ class _ChangePasswordDialogState extends ConsumerState<_ChangePasswordDialog> {
     );
   }
 }
+
+/// WebDAV 配置对话框：服务器地址、用户名、密码、远程路径
+class _WebDavConfigDialog extends StatefulWidget {
+  const _WebDavConfigDialog();
+
+  @override
+  State<_WebDavConfigDialog> createState() => _WebDavConfigDialogState();
+}
+
+class _WebDavConfigDialogState extends State<_WebDavConfigDialog> {
+  final _urlController = TextEditingController();
+  final _userController = TextEditingController();
+  final _passController = TextEditingController();
+  final _pathController = TextEditingController(text: '/NeoPass/');
+  final _service = WebDavService(
+    const FlutterVaultSecretStorage(FlutterSecureStorage()),
+  );
+  bool _loading = false;
+  String? _status;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadExisting();
+  }
+
+  Future<void> _loadExisting() async {
+    final config = await _service.loadConfig();
+    if (config != null && mounted) {
+      setState(() {
+        _urlController.text = config.serverUrl;
+        _userController.text = config.username;
+        _passController.text = config.password;
+        _pathController.text = config.remotePath;
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _urlController.dispose();
+    _userController.dispose();
+    _passController.dispose();
+    _pathController.dispose();
+    super.dispose();
+  }
+
+  WebDavConfig get _config => WebDavConfig(
+        serverUrl: _urlController.text.trim(),
+        username: _userController.text.trim(),
+        password: _passController.text,
+        remotePath: _pathController.text.trim().isEmpty
+            ? '/NeoPass/'
+            : _pathController.text.trim(),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    return AlertDialog(
+      title: Text(l.webdavSettings),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+      content: SizedBox(
+        width: 400,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: _urlController,
+              keyboardType: TextInputType.url,
+              decoration: InputDecoration(
+                labelText: l.webdavServerUrl,
+                hintText: l.webdavServerUrlHint,
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _userController,
+              decoration: InputDecoration(labelText: l.webdavUsername),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _passController,
+              obscureText: true,
+              decoration: InputDecoration(labelText: l.webdavPassword),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _pathController,
+              decoration: InputDecoration(labelText: l.webdavRemotePath),
+            ),
+            if (_status != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text(
+                  _status!,
+                  style: TextStyle(
+                    color: _status == l.webdavConnectionSuccess
+                        ? Colors.green
+                        : Theme.of(context).colorScheme.error,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _loading
+              ? null
+              : () async {
+                  await _service.clearConfig();
+                  if (!context.mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(l.webdavConfigCleared)),
+                  );
+                  Navigator.pop(context);
+                },
+          child: Text(l.webdavClearConfig),
+        ),
+        TextButton(
+          onPressed: _loading
+              ? null
+              : () async {
+                  setState(() {
+                    _loading = true;
+                    _status = null;
+                  });
+                  try {
+                    await _service.testConnection(_config);
+                    if (mounted) {
+                      setState(() => _status = l.webdavConnectionSuccess);
+                    }
+                  } catch (e) {
+                    if (mounted) {
+                      setState(
+                        () => _status =
+                            l.webdavConnectionFailed(e.toString()),
+                      );
+                    }
+                  } finally {
+                    if (mounted) setState(() => _loading = false);
+                  }
+                },
+          child: _loading
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Text(l.webdavTestConnection),
+        ),
+        FilledButton(
+          onPressed: _loading
+              ? null
+              : () async {
+                  await _service.saveConfig(_config);
+                  if (context.mounted) Navigator.pop(context);
+                },
+          child: Text(l.save),
+        ),
+      ],
+    );
+  }
+}
+
+/// WebDAV 备份文件选择对话框：列出远程备份目录中的文件供用户选择
+class _WebDavBackupPicker extends StatefulWidget {
+  const _WebDavBackupPicker({required this.service, required this.config});
+
+  final WebDavService service;
+  final WebDavConfig config;
+
+  @override
+  State<_WebDavBackupPicker> createState() => _WebDavBackupPickerState();
+}
+
+class _WebDavBackupPickerState extends State<_WebDavBackupPicker> {
+  List<WebDavBackupFile>? _files;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadFiles();
+  }
+
+  Future<void> _loadFiles() async {
+    try {
+      final files = await widget.service.listBackups(widget.config);
+      if (mounted) setState(() => _files = files);
+    } catch (e) {
+      if (mounted) setState(() => _error = e.toString());
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+
+    Widget body;
+    if (_error != null) {
+      body = Padding(
+        padding: const EdgeInsets.all(16),
+        child: Text(
+          _error!,
+          style: TextStyle(color: Theme.of(context).colorScheme.error),
+        ),
+      );
+    } else if (_files == null) {
+      body = Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const CircularProgressIndicator(),
+            const SizedBox(height: 16),
+            Text(l.webdavLoadingBackups),
+          ],
+        ),
+      );
+    } else if (_files!.isEmpty) {
+      body = Padding(
+        padding: const EdgeInsets.all(24),
+        child: Text(l.webdavNoBackups),
+      );
+    } else {
+      body = SizedBox(
+        width: 400,
+        height: 300,
+        child: ListView.builder(
+          shrinkWrap: true,
+          itemCount: _files!.length,
+          itemBuilder: (context, index) {
+            final file = _files![index];
+            final dateStr = file.lastModified != null
+                ? '${file.lastModified!.year}-'
+                    '${file.lastModified!.month.toString().padLeft(2, '0')}-'
+                    '${file.lastModified!.day.toString().padLeft(2, '0')} '
+                    '${file.lastModified!.hour.toString().padLeft(2, '0')}:'
+                    '${file.lastModified!.minute.toString().padLeft(2, '0')}'
+                : '';
+            return ListTile(
+              leading: const Icon(Icons.description_outlined),
+              title: Text(file.name),
+              subtitle: Text('$dateStr  ${file.formattedSize}'),
+              onTap: () => Navigator.pop(context, file.path),
+            );
+          },
+        ),
+      );
+    }
+
+    return AlertDialog(
+      title: Text(l.webdavSelectBackup),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+      content: body,
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(l.cancel),
+        ),
+      ],
+    );
+  }
+}
+
+/// 导入模式枚举
+enum _ImportMode { overwrite, merge }

@@ -383,25 +383,29 @@ class VaultRepository {
     return const JsonEncoder.withIndent('  ').convert(exportData);
   }
 
-  /// 导入保险库（v2 加密格式）：用主密码解密导出数据并恢复
-  /// 导入后使用导出时的主密码解锁保险库
-  Future<void> importVault(String rawJson, String masterPassword) async {
+  /// 导入保险库（v2 加密格式）：仅覆盖密码条目，不修改设置和密钥
+  /// 使用备份主密码解密 → 用当前 DEK 重新加密 → 覆盖现有密码条目
+  Future<void> importVault(
+    String rawJson,
+    String masterPassword,
+    Uint8List currentDek,
+  ) async {
     final data = (jsonDecode(rawJson) as Map).cast<String, Object?>();
     if (data['format'] != 'secure-vault-export-v2') {
       throw const VaultAuthException(VaultErrorCode.unsupportedBackupFormat);
     }
 
-    // 从导出数据中提取 KDF 参数，派生 KEK
+    // 从导出数据中提取 KDF 参数，派生备份的 KEK
     final salt = base64Decode(data['kdf_salt'] as String);
     final kek = await _crypto.deriveKey(
       masterPassword,
       Uint8List.fromList(salt),
     );
 
-    // 用 KEK 解包 DEK（密码错误时 MAC 校验失败抛异常）
-    Uint8List dek;
+    // 用备份的 KEK 解包备份的 DEK（密码错误时 MAC 校验失败抛异常）
+    Uint8List backupDek;
     try {
-      dek = await _crypto.unwrapDek(
+      backupDek = await _crypto.unwrapDek(
         EncryptedPayload(
           nonce: data['wrapped_dek_nonce'] as String,
           cipherText: data['wrapped_dek_cipher_text'] as String,
@@ -413,7 +417,7 @@ class VaultRepository {
       throw const VaultAuthException(VaultErrorCode.incorrectPassword);
     }
 
-    // 用 DEK 解密 payload，获取明文条目和设置
+    // 用备份的 DEK 解密 payload，获取明文条目
     final payloadData =
         (data['payload'] as Map).cast<String, Object?>();
     final payload = await _crypto.decryptJson(
@@ -422,35 +426,14 @@ class VaultRepository {
         cipherText: payloadData['cipherText'] as String,
         mac: payloadData['mac'] as String,
       ),
-      dek,
+      backupDek,
     );
 
-    // 清空当前数据库所有表
-    await _database.clearAll();
+    // 仅清空密码条目表，保留 vault 元数据和用户设置不变
+    final db = await _database.database;
+    await db.delete('encrypted_entries');
 
-    // 恢复 vault 元数据（KDF 参数 + 密钥包裹材料）
-    await _setMetadata({
-      'schema_version': '1',
-      'kdf': data['kdf'] as String? ?? 'PBKDF2-HMAC-SHA256',
-      'kdf_iterations':
-          (data['kdf_iterations'] as int?)?.toString() ??
-          VaultCryptoService.kdfIterations.toString(),
-      'kdf_salt': data['kdf_salt'] as String,
-      'wrapped_dek_nonce': data['wrapped_dek_nonce'] as String,
-      'wrapped_dek_cipher_text': data['wrapped_dek_cipher_text'] as String,
-      'wrapped_dek_mac': data['wrapped_dek_mac'] as String,
-      'created_at': DateTime.now().toIso8601String(),
-    });
-
-    // 恢复用户设置（排除设备相关设置）
-    final settings =
-        (payload['settings'] as Map?)?.cast<String, Object?>() ?? {};
-    for (final entry in settings.entries) {
-      await setSetting(entry.key, entry.value.toString());
-    }
-    await setSetting('biometric_enabled', 'false');
-
-    // 将明文条目重新加密后逐条存入数据库
+    // 将备份条目用当前 DEK 重新加密后逐条存入
     final entries =
         (payload['entries'] as List).cast<Map<String, Object?>>();
     for (final entryMap in entries) {
@@ -467,10 +450,115 @@ class VaultRepository {
         createdAt: DateTime.parse(entryMap['createdAt'] as String),
         updatedAt: DateTime.parse(entryMap['updatedAt'] as String),
       );
-      await saveEntry(entry, dek);
+      await saveEntry(entry, currentDek);
+    }
+  }
+
+  /// 合并导入（v2 加密格式）：用备份主密码解密，将不重复的条目添加到现有数据库
+  /// 判断重复的依据：site_name + username 完全相同则跳过
+  /// 返回 (added, skipped) 数量
+  Future<({int added, int skipped})> mergeImportVault(
+    String rawJson,
+    String masterPassword,
+    Uint8List currentDek,
+  ) async {
+    final data = (jsonDecode(rawJson) as Map).cast<String, Object?>();
+    if (data['format'] != 'secure-vault-export-v2') {
+      throw const VaultAuthException(VaultErrorCode.unsupportedBackupFormat);
     }
 
-    await _biometricKeyStore.clear();
+    // 从导出数据中提取 KDF 参数，派生备份的 KEK
+    final salt = base64Decode(data['kdf_salt'] as String);
+    final kek = await _crypto.deriveKey(
+      masterPassword,
+      Uint8List.fromList(salt),
+    );
+
+    // 用备份的 KEK 解包备份的 DEK（密码错误时 MAC 校验失败抛异常）
+    Uint8List backupDek;
+    try {
+      backupDek = await _crypto.unwrapDek(
+        EncryptedPayload(
+          nonce: data['wrapped_dek_nonce'] as String,
+          cipherText: data['wrapped_dek_cipher_text'] as String,
+          mac: data['wrapped_dek_mac'] as String,
+        ),
+        kek,
+      );
+    } on SecretBoxAuthenticationError {
+      throw const VaultAuthException(VaultErrorCode.incorrectPassword);
+    }
+
+    // 用备份的 DEK 解密 payload
+    final payloadData =
+        (data['payload'] as Map).cast<String, Object?>();
+    final payload = await _crypto.decryptJson(
+      EncryptedPayload(
+        nonce: payloadData['nonce'] as String,
+        cipherText: payloadData['cipherText'] as String,
+        mac: payloadData['mac'] as String,
+      ),
+      backupDek,
+    );
+
+    // 获取当前数据库中所有条目的 site_name + username 用于判断重复
+    final db = await _database.database;
+    final existingRows = await db.query(
+      'encrypted_entries',
+      columns: ['id', 'site_name', 'nonce', 'cipher_text', 'mac'],
+    );
+
+    // 解密现有条目获取 username，构建去重集合
+    final existingKeys = <String>{};
+    for (final row in existingRows) {
+      final siteName = row['site_name'] as String;
+      final decrypted = await _crypto.decryptJson(
+        EncryptedPayload(
+          nonce: row['nonce'] as String? ?? '',
+          cipherText: row['cipher_text'] as String? ?? '',
+          mac: row['mac'] as String? ?? '',
+        ),
+        currentDek,
+      );
+      final username = decrypted['username'] as String? ?? '';
+      existingKeys.add('$siteName\x00$username');
+    }
+
+    // 逐条检查备份条目，不重复则用当前 DEK 加密后存入
+    final entries =
+        (payload['entries'] as List).cast<Map<String, Object?>>();
+    int added = 0;
+    int skipped = 0;
+
+    for (final entryMap in entries) {
+      final siteName = entryMap['siteName'] as String;
+      final username = entryMap['username'] as String? ?? '';
+      final key = '$siteName\x00$username';
+
+      if (existingKeys.contains(key)) {
+        skipped++;
+        continue;
+      }
+
+      final entry = VaultEntry(
+        id: const Uuid().v4(), // 生成新 ID 避免冲突
+        siteName: siteName,
+        username: username,
+        password: entryMap['password'] as String? ?? '',
+        website: entryMap['website'] as String? ?? '',
+        notes: entryMap['notes'] as String? ?? '',
+        category: entryMap['category'] as String? ?? '',
+        isFavorite: entryMap['isFavorite'] as bool? ?? false,
+        strengthScore: entryMap['strengthScore'] as int? ?? 0,
+        createdAt: DateTime.parse(entryMap['createdAt'] as String),
+        updatedAt: DateTime.parse(entryMap['updatedAt'] as String),
+      );
+      await saveEntry(entry, currentDek);
+      existingKeys.add(key); // 防止同一备份内的重复条目
+      added++;
+    }
+
+    return (added: added, skipped: skipped);
   }
 
   Future<void> disableBiometrics() async {
