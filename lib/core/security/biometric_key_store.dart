@@ -3,8 +3,10 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+/// 安全存储的访问级别
 enum VaultSecretScope { standard, biometricProtected }
 
+/// 安全存储抽象层，统一管理标准存储和生物识别保护存储
 abstract class VaultSecretStorage {
   Future<void> write({
     required String key,
@@ -22,6 +24,8 @@ abstract class VaultSecretStorage {
   Future<void> delete({required String key, required VaultSecretScope scope});
 }
 
+/// 基于 FlutterSecureStorage 的安全存储实现
+/// 标准级别使用系统默认加密，生物识别级别需要指纹/面容认证才能读取
 class FlutterVaultSecretStorage implements VaultSecretStorage {
   const FlutterVaultSecretStorage(this._storage);
 
@@ -91,9 +95,12 @@ class FlutterVaultSecretStorage implements VaultSecretStorage {
   }
 }
 
+/// 生物识别密钥仓库：在系统安全存储中以生物识别保护级别存取 DEK
+/// 开启生物识别时，DEK 明文写入安全存储；解锁时通过生物识别认证后读取
 class BiometricVaultKeyStore {
   BiometricVaultKeyStore(this._storage);
 
+  /// DEK 在安全存储中的标识
   static const protectedDekKey = 'biometric_protected_dek';
 
   final VaultSecretStorage _storage;

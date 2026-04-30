@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
+/// 语言偏好管理：持久化存储在安全存储中，支持跟随系统、中文、英文
 class LocaleNotifier extends Notifier<Locale?> {
   static const _storage = FlutterSecureStorage();
   static const _key = 'app_locale';

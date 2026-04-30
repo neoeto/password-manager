@@ -345,6 +345,7 @@ class _CopyTileState extends State<_CopyTile> {
   }
 }
 
+/// 顶部浮动提示：使用 Overlay 实现，2 秒后自动消失
 void _showTopToast(BuildContext context, String message) {
   final overlay = Overlay.of(context);
   late final OverlayEntry entry;

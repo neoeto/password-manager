@@ -87,6 +87,7 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
     });
   }
 
+  /// 解锁页进入时，若生物识别已开启则自动弹出认证
   void _maybeAutoPromptBiometrics() {
     if (!mounted) return;
     final vault = ref.read(vaultProvider);

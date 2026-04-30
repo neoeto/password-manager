@@ -21,6 +21,8 @@ class VaultAuthException implements Exception {
   String toString() => 'VaultAuthException(${code.name})';
 }
 
+/// 保险库数据仓库：核心业务逻辑层
+/// 负责保险库的创建、解锁、加密条目读写、主密码轮换、生物识别管理、备份导入导出
 class VaultRepository {
   VaultRepository({
     VaultDatabase? database,
@@ -68,6 +70,7 @@ class VaultRepository {
     return rows.isNotEmpty;
   }
 
+  /// 创建新保险库：生成随机 DEK → 派生 KEK → 用 KEK 包裹 DEK → 写入元数据
   Future<Uint8List> createVault(String masterPassword) async {
     final strength = evaluatePassword(masterPassword);
     if (!strength.isAcceptable) {
@@ -94,6 +97,8 @@ class VaultRepository {
     return dek;
   }
 
+  /// 使用主密码解锁：读取 KDF 参数 → 派生 KEK → 解包 DEK
+  /// 密码错误时 AES-GCM MAC 校验失败，抛出 incorrectPassword 异常
   Future<Uint8List> unlockWithMasterPassword(String masterPassword) async {
     final vaultMetadata = await metadata();
     if (vaultMetadata.isEmpty) {
@@ -118,6 +123,8 @@ class VaultRepository {
     }
   }
 
+  /// 修改主密码：验证旧密码 → 生成新盐 → 派生新 KEK → 重新包裹 DEK
+  /// DEK 不变，已加密的条目无需重新加密
   Future<void> changeMasterPassword({
     required String currentPassword,
     required String newPassword,
@@ -138,6 +145,7 @@ class VaultRepository {
     });
   }
 
+  /// 开启生物识别解锁：认证通过后将 DEK 存入生物识别保护的安全存储
   Future<bool> enableBiometrics(
     Uint8List dek, {
     required String localizedReason,
@@ -170,6 +178,7 @@ class VaultRepository {
     return true;
   }
 
+  /// 生物识别解锁：先验证生物识别 → 再从安全存储读取 DEK（跳过 KDF 派生）
   Future<Uint8List?> unlockWithBiometrics({
     required String localizedReason,
   }) async {
@@ -201,6 +210,7 @@ class VaultRepository {
     return null;
   }
 
+  /// 查询密码条目列表，每条记录用 DEK 实时解密敏感字段
   Future<List<VaultEntry>> entries(Uint8List dek, {String query = ''}) async {
     final db = await _database.database;
     final normalized = _normalize(query);
@@ -227,6 +237,7 @@ class VaultRepository {
     return _entryFromRow(rows.single, dek);
   }
 
+  /// 保存密码条目：将敏感字段 (username/password/website/notes) 用 DEK 加密后落库
   Future<void> saveEntry(VaultEntry entry, Uint8List dek) async {
     final db = await _database.database;
     final encrypted = await _crypto.encryptJson({
@@ -307,6 +318,8 @@ class VaultRepository {
     }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
+  /// 导出保险库：将所有加密数据（含元数据）序列化为 JSON
+  /// 导出的数据仍是加密状态，需要主密码才能解密
   Future<String> exportVault() async {
     final db = await _database.database;
     final data = {
@@ -319,6 +332,7 @@ class VaultRepository {
     return const JsonEncoder.withIndent('  ').convert(data);
   }
 
+  /// 导入保险库：从 JSON 恢复加密数据，导入后需重新用主密码解锁
   Future<void> importVault(String rawJson) async {
     final data = (jsonDecode(rawJson) as Map).cast<String, Object?>();
     if (data['format'] != 'secure-vault-export-v1') {
@@ -348,6 +362,7 @@ class VaultRepository {
     await setSetting('biometric_enabled', 'false');
   }
 
+  /// 重置保险库（需生物识别确认）：清除所有数据和安全存储中的密钥
   Future<void> resetVaultWithBiometrics({
     required String localizedReason,
   }) async {
@@ -383,6 +398,7 @@ class VaultRepository {
     await batch.commit(noResult: true);
   }
 
+  /// 从数据库行解密出完整的 VaultEntry
   Future<VaultEntry> _entryFromRow(
     Map<String, Object?> row,
     Uint8List dek,

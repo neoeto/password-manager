@@ -7,13 +7,14 @@ import '../../../core/security/vault_error_code.dart';
 import '../../entries/data/vault_repository.dart';
 import '../../entries/domain/vault_entry.dart';
 
+/// 保险库状态控制器：管理解锁状态、自动锁定、密码条目列表、密码生成器
 class VaultController extends ChangeNotifier {
   VaultController(this._repository);
 
   final VaultRepository _repository;
-  Uint8List? _dek;
+  Uint8List? _dek; // 解锁后的 DEK 保存在内存中
   Timer? _autoLockTimer;
-  bool _biometricAutoPromptEligible = false;
+  bool _biometricAutoPromptEligible = false; // 是否在解锁页自动弹出生物识别
 
   bool initialized = false;
   bool hasVault = false;
@@ -87,6 +88,7 @@ class VaultController extends ChangeNotifier {
     });
   }
 
+  /// 锁定保险库：清除内存中的 DEK，重置条目列表
   void lock({bool allowBiometricAutoPrompt = false}) {
     _dek = null;
     unlocked = false;
@@ -97,6 +99,7 @@ class VaultController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// 用户操作后重置自动锁定计时器
   void registerActivity() {
     if (!unlocked) return;
     _scheduleAutoLock();
@@ -246,6 +249,7 @@ class VaultController extends ChangeNotifier {
     });
   }
 
+  /// 定时自动锁定：超过指定秒数无操作后自动清除 DEK 并锁定
   void _scheduleAutoLock() {
     _autoLockTimer?.cancel();
     if (!unlocked || autoLockSeconds <= 0) return;
@@ -257,12 +261,14 @@ class VaultController extends ChangeNotifier {
     return int.tryParse(value ?? '') ?? 300;
   }
 
+  /// 确保 DEK 可用，保险库未解锁时抛出 vaultLocked 异常
   Uint8List _requireDek() {
     final dek = _dek;
     if (dek == null) throw const VaultAuthException(VaultErrorCode.vaultLocked);
     return dek;
   }
 
+  /// 统一异常处理：设置 loading 状态，捕获异常并转为错误码
   Future<void> _guard(Future<void> Function() action) async {
     loading = true;
     error = null;

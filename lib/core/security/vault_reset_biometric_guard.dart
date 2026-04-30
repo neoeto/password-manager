@@ -15,6 +15,7 @@ abstract interface class VaultResetBiometricAuthenticator {
   Future<bool> authenticateForReset({required String localizedReason});
 }
 
+/// 保险库重置生物识别守卫：重置操作前必须通过生物识别验证
 class VaultResetBiometricGuard {
   const VaultResetBiometricGuard(this._authenticator);
 

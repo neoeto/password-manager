@@ -5,6 +5,8 @@ import 'package:sqflite_sqlcipher/sqflite.dart';
 
 import '../security/biometric_key_store.dart';
 
+/// 保险库数据库：使用 SQLCipher 加密的 SQLite 数据库
+/// 数据库加密密钥由系统安全存储管理（iOS Keychain / Android EncryptedSharedPreferences）
 class VaultDatabase {
   VaultDatabase({Database? database, VaultSecretStorage? secretStorage})
     : _injected = database,
@@ -14,8 +16,10 @@ class VaultDatabase {
   final VaultSecretStorage? _secretStorage;
   Database? _db;
 
+  /// 数据库加密密钥在安全存储中的标识
   static const _dbEncryptionKeyId = 'vault_db_encryption_key';
 
+  /// 获取数据库实例，首次调用时初始化 SQLCipher 加密
   Future<Database> get database async {
     if (_injected != null) return _injected;
     if (_db != null) return _db!;
@@ -23,6 +27,7 @@ class VaultDatabase {
     final dbPath = p.join(await getDatabasesPath(), 'secure_vault.db');
     final storage = _secretStorage;
 
+    // 无安全存储（测试环境）时不加密
     if (storage == null) {
       _db = await openDatabase(dbPath, version: 1, onCreate: _create);
       return _db!;
@@ -33,6 +38,7 @@ class VaultDatabase {
       scope: VaultSecretScope.standard,
     );
 
+    // 首次启动时生成随机数据库加密密钥并存入安全存储
     if (dbKey == null) {
       dbKey = _generateHexKey();
       await storage.write(
@@ -51,6 +57,7 @@ class VaultDatabase {
     return _db!;
   }
 
+  /// 生成 256-bit 随机十六进制密钥，用于 SQLCipher 数据库加密
   static String _generateHexKey() {
     final random = Random.secure();
     final bytes = List<int>.generate(32, (_) => random.nextInt(256));

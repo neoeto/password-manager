@@ -12,6 +12,7 @@ import 'features/generator/presentation/generator_screen.dart';
 import 'features/settings/presentation/settings_screen.dart';
 import 'l10n/app_localizations.dart';
 
+/// 全局保险库状态 Provider
 final vaultProvider = ChangeNotifierProvider<VaultController>((ref) {
   final controller = VaultController(VaultRepository());
   controller.initialize();
@@ -37,6 +38,7 @@ class SecureVaultApp extends ConsumerWidget {
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       theme: AppTheme.dark(),
+      // 全局手势监听：用户任何触摸或滚动操作都重置自动锁定计时器
       builder: (context, child) {
         final content = child ?? const SizedBox.shrink();
         if (!vault.unlocked) return content;
@@ -47,6 +49,7 @@ class SecureVaultApp extends ConsumerWidget {
           child: content,
         );
       },
+      // 根据保险库状态决定显示哪个页面：加载中 → 创建密码 → 解锁 → 主界面
       home: switch ((vault.initialized, vault.hasVault, vault.unlocked)) {
         (false, _, _) => const LoadingScreen(),
         (true, false, _) => const SetMasterPasswordScreen(),

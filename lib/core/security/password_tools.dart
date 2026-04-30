@@ -6,6 +6,7 @@ import 'package:cryptography/cryptography.dart';
 
 enum PasswordStrength { weak, fair, strong, excellent }
 
+/// 密码强度评估结果
 class PasswordStrengthResult {
   const PasswordStrengthResult(this.score, this.label, this.issues);
 
@@ -13,9 +14,11 @@ class PasswordStrengthResult {
   final String label;
   final List<String> issues;
 
+  /// 评分 >= 3 时认为密码强度可接受，允许创建保险库
   bool get isAcceptable => score >= 3;
 }
 
+/// 评估密码强度，返回 0-5 分及改进建议
 PasswordStrengthResult evaluatePassword(String password) {
   final issues = <String>[];
   var score = 0;
@@ -77,15 +80,18 @@ class PasswordGeneratorOptions {
   }
 }
 
+/// 密码生成器：使用加密安全随机数生成指定规则的随机密码
 class PasswordGenerator {
   PasswordGenerator({Random? random}) : _random = random ?? Random.secure();
 
   final Random _random;
+  // 移除了易混淆字符（I/l/O/0/1）
   static const _upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
   static const _lower = 'abcdefghijkmnopqrstuvwxyz';
   static const _numbers = '23456789';
   static const _symbols = r'!@#$%^&*()-_=+[]{};:,.?';
 
+  /// 生成密码：先确保每个启用的字符类至少出现一次，再随机填充
   String generate(PasswordGeneratorOptions options) {
     final groups = <String>[
       if (options.uppercase) _upper,
@@ -109,6 +115,7 @@ class PasswordGenerator {
   }
 }
 
+/// 加密载荷：包含 AES-GCM 加密后的 nonce、密文和 MAC（均为 base64）
 class EncryptedPayload {
   const EncryptedPayload({
     required this.nonce,
@@ -127,9 +134,11 @@ class EncryptedPayload {
   };
 }
 
+/// 保险库加密服务：负责密钥派生 (KDF)、AES-GCM 加解密、DEK 包裹/解包
 class VaultCryptoService {
   VaultCryptoService();
 
+  /// PBKDF2 迭代次数，符合 OWASP 2023 对 SHA-256 的推荐值
   static const kdfIterations = 600000;
   final _aes = AesGcm.with256bits();
   final _kdf = Pbkdf2(
@@ -139,12 +148,14 @@ class VaultCryptoService {
   );
   final _random = Random.secure();
 
+  /// 生成指定长度的加密安全随机字节
   Uint8List randomBytes(int count) {
     return Uint8List.fromList(
       List<int>.generate(count, (_) => _random.nextInt(256)),
     );
   }
 
+  /// 使用 PBKDF2-HMAC-SHA256 从主密码和盐值派生 256-bit KEK
   Future<Uint8List> deriveKey(String password, Uint8List salt) async {
     final key = await _kdf.deriveKey(
       secretKey: SecretKey(utf8.encode(password)),
@@ -153,6 +164,7 @@ class VaultCryptoService {
     return Uint8List.fromList(await key.extractBytes());
   }
 
+  /// 将 JSON 数据加密：序列化 → AES-256-GCM 加密，每次生成随机 12 字节 nonce
   Future<EncryptedPayload> encryptJson(
     Map<String, Object?> data,
     Uint8List key,
@@ -170,6 +182,7 @@ class VaultCryptoService {
     );
   }
 
+  /// 将加密载荷解密为 JSON：AES-256-GCM 解密 → 反序列化，MAC 校验失败会抛异常
   Future<Map<String, Object?>> decryptJson(
     EncryptedPayload payload,
     Uint8List key,
@@ -185,10 +198,12 @@ class VaultCryptoService {
     return (jsonDecode(utf8.decode(clear)) as Map).cast<String, Object?>();
   }
 
+  /// 用 KEK 包裹 DEK：将 DEK 作为 JSON 值加密存储
   Future<EncryptedPayload> wrapDek(Uint8List dek, Uint8List kek) {
     return encryptJson({'dek': base64Encode(dek)}, kek);
   }
 
+  /// 用 KEK 解包 DEK：解密并提取 DEK 明文，密码错误时 MAC 校验失败
   Future<Uint8List> unwrapDek(EncryptedPayload payload, Uint8List kek) async {
     final data = await decryptJson(payload, kek);
     return Uint8List.fromList(base64Decode(data['dek'] as String));
