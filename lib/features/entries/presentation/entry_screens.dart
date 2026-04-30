@@ -42,39 +42,42 @@ class EntryListScreen extends ConsumerWidget {
           Expanded(
             child: vault.entries.isEmpty
                 ? Center(child: Text(l.noPasswordsSaved))
-                : ListView.builder(
-                    itemCount: vault.entries.length,
-                    itemBuilder: (context, index) {
-                      final entry = vault.entries[index];
-                      return Card(
-                        child: ListTile(
-                          leading: CircleAvatar(
-                            child: Text(
-                              entry.siteName.characters.first.toUpperCase(),
+                : RefreshIndicator(
+                    onRefresh: () => ref.read(vaultProvider).refreshEntries(),
+                    child: ListView.builder(
+                      itemCount: vault.entries.length,
+                      itemBuilder: (context, index) {
+                        final entry = vault.entries[index];
+                        return Card(
+                          child: ListTile(
+                            leading: CircleAvatar(
+                              child: Text(
+                                entry.siteName.characters.first.toUpperCase(),
+                              ),
                             ),
-                          ),
-                          title: Text(entry.siteName),
-                          subtitle: Text(
-                            '${entry.username} • ${entry.category}',
-                          ),
-                          trailing: Icon(
-                            entry.isFavorite ? Icons.star : Icons.chevron_right,
-                          ),
-                          onTap: () => Navigator.of(context).push(
-                            MaterialPageRoute<void>(
-                              builder: (_) =>
-                                  EntryDetailScreen(entryId: entry.id),
+                            title: Text(entry.siteName),
+                            subtitle: Text(
+                              '${entry.username} • ${entry.category}',
                             ),
+                            trailing: Icon(
+                              entry.isFavorite ? Icons.star : Icons.chevron_right,
+                            ),
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) =>
+                                    EntryDetailScreen(entryId: entry.id),
+                              ),
+                            ),
+                            onLongPress: () {
+                              Clipboard.setData(
+                                ClipboardData(text: entry.password),
+                              );
+                              _showTopToast(context, l.passwordCopied);
+                            },
                           ),
-                          onLongPress: () {
-                            Clipboard.setData(
-                              ClipboardData(text: entry.password),
-                            );
-                            _showTopToast(context, l.passwordCopied);
-                          },
-                        ),
-                      );
-                    },
+                        );
+                      },
+                    ),
                   ),
           ),
         ],
