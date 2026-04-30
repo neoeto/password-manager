@@ -36,7 +36,6 @@ class VaultRepository {
            BiometricVaultKeyStore(
              secretStorage ??
                  const FlutterVaultSecretStorage(FlutterSecureStorage()),
-             crypto: crypto,
            ),
        _localAuth = localAuth ?? LocalAuthentication(),
        _resetBiometricAuthenticator = resetBiometricAuthenticator;
@@ -192,11 +191,6 @@ class VaultRepository {
         ),
       );
     }
-
-    final dek = await _migrateLegacyBiometricUnlock(
-      localizedReason: localizedReason,
-    );
-    if (dek != null) return dek;
 
     await setSetting('biometric_enabled', 'false');
     return null;
@@ -431,34 +425,6 @@ class VaultRepository {
           unavailableCode: unavailableCode,
           canceledCode: canceledCode,
           defaultCode: defaultCode,
-        ),
-      );
-    }
-  }
-
-  Future<Uint8List?> _migrateLegacyBiometricUnlock({
-    required String localizedReason,
-  }) async {
-    final hasLegacyMaterial = await _biometricKeyStore.hasLegacyMaterial();
-    if (!hasLegacyMaterial) return null;
-    final ok = await _authenticateWithBiometrics(
-      localizedReason: localizedReason,
-      unavailableCode: VaultErrorCode.biometricUnavailableUnlock,
-      canceledCode: VaultErrorCode.biometricCanceledUnlock,
-      defaultCode: VaultErrorCode.biometricFailedUnlock,
-    );
-    if (!ok) return null;
-    try {
-      return await _biometricKeyStore.migrateLegacyDek(
-        promptTitle: localizedReason,
-      );
-    } on PlatformException catch (err) {
-      throw VaultAuthException(
-        _mapProtectedStorageErrorCode(
-          err,
-          unavailableCode: VaultErrorCode.biometricUnavailableUnlock,
-          canceledCode: VaultErrorCode.biometricCanceledUnlock,
-          defaultCode: VaultErrorCode.biometricFailedUnlock,
         ),
       );
     }

@@ -3,8 +3,6 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-import 'password_tools.dart';
-
 enum VaultSecretScope { standard, biometricProtected }
 
 abstract class VaultSecretStorage {
@@ -94,15 +92,11 @@ class FlutterVaultSecretStorage implements VaultSecretStorage {
 }
 
 class BiometricVaultKeyStore {
-  BiometricVaultKeyStore(this._storage, {VaultCryptoService? crypto})
-    : _crypto = crypto ?? VaultCryptoService();
+  BiometricVaultKeyStore(this._storage);
 
   static const protectedDekKey = 'biometric_protected_dek';
-  static const legacyWrappingKey = 'biometric_wrapping_key';
-  static const legacyWrappedDek = 'biometric_wrapped_dek';
 
   final VaultSecretStorage _storage;
-  final VaultCryptoService _crypto;
 
   Future<void> storeDek(Uint8List dek, {required String promptTitle}) {
     return _storage.write(
@@ -123,59 +117,10 @@ class BiometricVaultKeyStore {
     return Uint8List.fromList(base64Decode(encoded));
   }
 
-  Future<bool> hasLegacyMaterial() async {
-    final key = await _storage.read(
-      key: legacyWrappingKey,
-      scope: VaultSecretScope.standard,
-    );
-    final wrapped = await _storage.read(
-      key: legacyWrappedDek,
-      scope: VaultSecretScope.standard,
-    );
-    return key != null && wrapped != null;
-  }
-
-  Future<Uint8List?> migrateLegacyDek({required String promptTitle}) async {
-    final wrappingKey = await _storage.read(
-      key: legacyWrappingKey,
-      scope: VaultSecretScope.standard,
-    );
-    final wrappedJson = await _storage.read(
-      key: legacyWrappedDek,
-      scope: VaultSecretScope.standard,
-    );
-    if (wrappingKey == null || wrappedJson == null) return null;
-
-    final wrapped = (jsonDecode(wrappedJson) as Map).cast<String, Object?>();
-    final dek = await _crypto.unwrapDek(
-      EncryptedPayload(
-        nonce: wrapped['nonce'] as String,
-        cipherText: wrapped['cipherText'] as String,
-        mac: wrapped['mac'] as String,
-      ),
-      Uint8List.fromList(base64Decode(wrappingKey)),
-    );
-    await storeDek(dek, promptTitle: promptTitle);
-    await _deleteLegacyMaterial();
-    return dek;
-  }
-
   Future<void> clear() async {
     await _storage.delete(
       key: protectedDekKey,
       scope: VaultSecretScope.biometricProtected,
-    );
-    await _deleteLegacyMaterial();
-  }
-
-  Future<void> _deleteLegacyMaterial() async {
-    await _storage.delete(
-      key: legacyWrappingKey,
-      scope: VaultSecretScope.standard,
-    );
-    await _storage.delete(
-      key: legacyWrappedDek,
-      scope: VaultSecretScope.standard,
     );
   }
 }

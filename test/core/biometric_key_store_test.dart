@@ -3,7 +3,6 @@ import 'dart:typed_data';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:password_manager/core/security/biometric_key_store.dart';
-import 'package:password_manager/core/security/password_tools.dart';
 import 'package:test/test.dart';
 
 void main() {
@@ -40,41 +39,13 @@ void main() {
     );
   });
 
-  test('migrates legacy wrapped DEK into protected storage', () async {
-    final storage = _FakeVaultSecretStorage();
-    final crypto = VaultCryptoService();
-    final keyStore = BiometricVaultKeyStore(storage, crypto: crypto);
-    final dek = crypto.randomBytes(32);
-    final wrappingKey = crypto.randomBytes(32);
-    final wrapped = await crypto.wrapDek(dek, wrappingKey);
-
-    storage.standardValues[BiometricVaultKeyStore.legacyWrappingKey] =
-        base64Encode(wrappingKey);
-    storage.standardValues[BiometricVaultKeyStore.legacyWrappedDek] =
-        jsonEncode(wrapped.toJson());
-
-    final migrated = await keyStore.migrateLegacyDek(
-      promptTitle: 'Unlock NeoPass',
-    );
-
-    expect(migrated, dek);
-    expect(storage.standardValues, isEmpty);
-    expect(
-      storage.protectedValues[BiometricVaultKeyStore.protectedDekKey],
-      base64Encode(dek),
-    );
-  });
-
-  test('clear removes protected and legacy biometric material', () async {
+  test('clear removes protected biometric material', () async {
     final storage = _FakeVaultSecretStorage()
-      ..protectedValues[BiometricVaultKeyStore.protectedDekKey] = 'dek'
-      ..standardValues[BiometricVaultKeyStore.legacyWrappingKey] = 'key'
-      ..standardValues[BiometricVaultKeyStore.legacyWrappedDek] = 'wrapped';
+      ..protectedValues[BiometricVaultKeyStore.protectedDekKey] = 'dek';
 
     await BiometricVaultKeyStore(storage).clear();
 
     expect(storage.protectedValues, isEmpty);
-    expect(storage.standardValues, isEmpty);
   });
 }
 
