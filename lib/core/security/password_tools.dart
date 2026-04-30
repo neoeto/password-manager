@@ -145,20 +145,8 @@ class VaultCryptoService {
     );
   }
 
-  Future<Uint8List> deriveKey(
-    String password,
-    Uint8List salt, {
-    int? iterations,
-  }) async {
-    final kdf =
-        iterations != null && iterations != kdfIterations
-            ? Pbkdf2(
-              macAlgorithm: Hmac.sha256(),
-              iterations: iterations,
-              bits: 256,
-            )
-            : _kdf;
-    final key = await kdf.deriveKey(
+  Future<Uint8List> deriveKey(String password, Uint8List salt) async {
+    final key = await _kdf.deriveKey(
       secretKey: SecretKey(utf8.encode(password)),
       nonce: salt,
     );

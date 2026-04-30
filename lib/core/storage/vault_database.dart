@@ -1,4 +1,3 @@
-import 'dart:io';
 import 'dart:math';
 
 import 'package:path/path.dart' as p;
@@ -36,9 +35,6 @@ class VaultDatabase {
 
     if (dbKey == null) {
       dbKey = _generateHexKey();
-      if (File(dbPath).existsSync()) {
-        await _migrateToEncrypted(dbPath, dbKey);
-      }
       await storage.write(
         key: _dbEncryptionKeyId,
         value: dbKey,
@@ -59,43 +55,6 @@ class VaultDatabase {
     final random = Random.secure();
     final bytes = List<int>.generate(32, (_) => random.nextInt(256));
     return bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
-  }
-
-  Future<void> _migrateToEncrypted(String dbPath, String password) async {
-    final oldDb = await openDatabase(dbPath);
-    final tables = await oldDb.rawQuery(
-      "SELECT name FROM sqlite_master WHERE type='table' "
-      "AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'android_%'",
-    );
-
-    if (tables.isEmpty) {
-      await oldDb.close();
-      await deleteDatabase(dbPath);
-      return;
-    }
-
-    final data = <String, List<Map<String, Object?>>>{};
-    for (final table in tables) {
-      final name = table['name'] as String;
-      data[name] = await oldDb.query(name);
-    }
-    await oldDb.close();
-    await deleteDatabase(dbPath);
-
-    final newDb = await openDatabase(
-      dbPath,
-      password: password,
-      version: 1,
-      onCreate: _create,
-    );
-    final batch = newDb.batch();
-    for (final entry in data.entries) {
-      for (final row in entry.value) {
-        batch.insert(entry.key, row);
-      }
-    }
-    await batch.commit(noResult: true);
-    await newDb.close();
   }
 
   Future<void> _create(Database db, int version) async {

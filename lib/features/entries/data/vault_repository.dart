@@ -100,16 +100,12 @@ class VaultRepository {
       throw const VaultAuthException(VaultErrorCode.vaultNotFound);
     }
     final salt = base64Decode(vaultMetadata['kdf_salt']!);
-    final storedIterations =
-        int.tryParse(vaultMetadata['kdf_iterations'] ?? '') ??
-        VaultCryptoService.kdfIterations;
     final kek = await _crypto.deriveKey(
       masterPassword,
       Uint8List.fromList(salt),
-      iterations: storedIterations,
     );
     try {
-      final dek = await _crypto.unwrapDek(
+      return await _crypto.unwrapDek(
         EncryptedPayload(
           nonce: vaultMetadata['wrapped_dek_nonce']!,
           cipherText: vaultMetadata['wrapped_dek_cipher_text']!,
@@ -117,10 +113,6 @@ class VaultRepository {
         ),
         kek,
       );
-      if (storedIterations < VaultCryptoService.kdfIterations) {
-        await _upgradeKdfIterations(masterPassword, dek);
-      }
-      return dek;
     } on SecretBoxAuthenticationError {
       throw const VaultAuthException(VaultErrorCode.incorrectPassword);
     }
@@ -389,22 +381,6 @@ class VaultRepository {
       }, conflictAlgorithm: ConflictAlgorithm.replace);
     }
     await batch.commit(noResult: true);
-  }
-
-  Future<void> _upgradeKdfIterations(
-    String masterPassword,
-    Uint8List dek,
-  ) async {
-    final salt = _crypto.randomBytes(16);
-    final kek = await _crypto.deriveKey(masterPassword, salt);
-    final wrapped = await _crypto.wrapDek(dek, kek);
-    await _setMetadata({
-      'kdf_iterations': VaultCryptoService.kdfIterations.toString(),
-      'kdf_salt': base64Encode(salt),
-      'wrapped_dek_nonce': wrapped.nonce,
-      'wrapped_dek_cipher_text': wrapped.cipherText,
-      'wrapped_dek_mac': wrapped.mac,
-    });
   }
 
   Future<VaultEntry> _entryFromRow(
