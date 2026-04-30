@@ -3,13 +3,12 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../core/i18n/locale_provider.dart';
 import '../../../core/i18n/localize_helpers.dart';
-import '../../../core/security/biometric_key_store.dart';
+import '../../../core/security/platform_secret_storage.dart';
 import '../../../core/webdav/webdav_service.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../main.dart';
@@ -27,18 +26,19 @@ class SettingsScreen extends ConsumerWidget {
       appBar: AppBar(title: Text(l.settings)),
       body: ListView(
         children: [
-          SwitchListTile(
-            value: vault.biometricsEnabled,
-            onChanged: (enabled) => enabled
-                ? ref
-                      .read(vaultProvider)
-                      .enableBiometrics(
-                        localizedReason: l.biometricEnableReason,
-                      )
-                : ref.read(vaultProvider).disableBiometrics(),
-            title: Text(l.enableBiometricUnlock),
-            subtitle: Text(l.biometricSubtitle),
-          ),
+          if (vault.biometricAvailable)
+            SwitchListTile(
+              value: vault.biometricsEnabled,
+              onChanged: (enabled) => enabled
+                  ? ref
+                        .read(vaultProvider)
+                        .enableBiometrics(
+                          localizedReason: l.biometricEnableReason,
+                        )
+                  : ref.read(vaultProvider).disableBiometrics(),
+              title: Text(l.enableBiometricUnlock),
+              subtitle: Text(l.biometricSubtitle),
+            ),
           ListTile(
             title: Text(l.autoLock),
             subtitle: Text(l.autoLockSubtitle),
@@ -104,7 +104,7 @@ class SettingsScreen extends ConsumerWidget {
             title: Text(l.webdavSettings),
             onTap: () => showDialog<void>(
               context: context,
-              builder: (_) => const _WebDavConfigDialog(),
+              builder: (_) => _WebDavConfigDialog(ref: ref),
             ),
           ),
           ListTile(
@@ -340,10 +340,7 @@ class SettingsScreen extends ConsumerWidget {
   /// 导出密码库到 WebDAV
   Future<void> _webdavExport(BuildContext context, WidgetRef ref) async {
     final l = AppLocalizations.of(context)!;
-    final service = WebDavService(
-      const FlutterVaultSecretStorage(FlutterSecureStorage()),
-    );
-    final config = await service.loadConfig();
+    final config = await ref.read(vaultProvider).loadWebDavConfig();
     if (config == null || !config.isValid) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -362,6 +359,7 @@ class SettingsScreen extends ConsumerWidget {
 
     try {
       final raw = await ref.read(vaultProvider).exportVault();
+      final service = WebDavService(createPlatformSecretStorage());
       final fileName = await service.uploadBackup(config, raw);
       if (!context.mounted) return;
       Navigator.pop(context); // 关闭 loading
@@ -380,10 +378,7 @@ class SettingsScreen extends ConsumerWidget {
   /// 从 WebDAV 选择并导入备份文件
   Future<void> _webdavImport(BuildContext context, WidgetRef ref) async {
     final l = AppLocalizations.of(context)!;
-    final service = WebDavService(
-      const FlutterVaultSecretStorage(FlutterSecureStorage()),
-    );
-    final config = await service.loadConfig();
+    final config = await ref.read(vaultProvider).loadWebDavConfig();
     if (config == null || !config.isValid) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -393,6 +388,8 @@ class SettingsScreen extends ConsumerWidget {
     }
 
     if (!context.mounted) return;
+
+    final service = WebDavService(createPlatformSecretStorage());
 
     // 弹出 WebDAV 备份文件选择对话框
     final selectedPath = await showDialog<String>(
@@ -569,8 +566,11 @@ class _ChangePasswordDialogState extends ConsumerState<_ChangePasswordDialog> {
 }
 
 /// WebDAV 配置对话框：服务器地址、用户名、密码、远程路径
+/// Config is encrypted with DEK and stored in the vault database
 class _WebDavConfigDialog extends StatefulWidget {
-  const _WebDavConfigDialog();
+  const _WebDavConfigDialog({required this.ref});
+
+  final WidgetRef ref;
 
   @override
   State<_WebDavConfigDialog> createState() => _WebDavConfigDialogState();
@@ -581,9 +581,6 @@ class _WebDavConfigDialogState extends State<_WebDavConfigDialog> {
   final _userController = TextEditingController();
   final _passController = TextEditingController();
   final _pathController = TextEditingController(text: '/NeoPass/');
-  final _service = WebDavService(
-    const FlutterVaultSecretStorage(FlutterSecureStorage()),
-  );
   bool _loading = false;
   String? _status;
 
@@ -594,7 +591,7 @@ class _WebDavConfigDialogState extends State<_WebDavConfigDialog> {
   }
 
   Future<void> _loadExisting() async {
-    final config = await _service.loadConfig();
+    final config = await widget.ref.read(vaultProvider).loadWebDavConfig();
     if (config != null && mounted) {
       setState(() {
         _urlController.text = config.serverUrl;
@@ -678,7 +675,7 @@ class _WebDavConfigDialogState extends State<_WebDavConfigDialog> {
           onPressed: _loading
               ? null
               : () async {
-                  await _service.clearConfig();
+                  await widget.ref.read(vaultProvider).clearWebDavConfig();
                   if (!context.mounted) return;
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text(l.webdavConfigCleared)),
@@ -696,7 +693,8 @@ class _WebDavConfigDialogState extends State<_WebDavConfigDialog> {
                     _status = null;
                   });
                   try {
-                    await _service.testConnection(_config);
+                    final service = WebDavService(createPlatformSecretStorage());
+                    await service.testConnection(_config);
                     if (mounted) {
                       setState(() => _status = l.webdavConnectionSuccess);
                     }
@@ -723,7 +721,7 @@ class _WebDavConfigDialogState extends State<_WebDavConfigDialog> {
           onPressed: _loading
               ? null
               : () async {
-                  await _service.saveConfig(_config);
+                  await widget.ref.read(vaultProvider).saveWebDavConfig(_config);
                   if (context.mounted) Navigator.pop(context);
                 },
           child: Text(l.save),

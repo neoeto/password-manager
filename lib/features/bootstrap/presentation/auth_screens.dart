@@ -87,10 +87,11 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
     });
   }
 
-  /// 解锁页进入时，若生物识别已开启则自动弹出认证
+  /// 解锁页进入时，若生物识别已开启且平台支持则自动弹出认证
   void _maybeAutoPromptBiometrics() {
     if (!mounted) return;
     final vault = ref.read(vaultProvider);
+    if (!vault.biometricAvailable) return;
     if (!vault.biometricsEnabled || vault.loading || vault.unlocked) return;
     if (!vault.takeBiometricAutoPromptEligibility()) return;
     final l = AppLocalizations.of(context)!;
@@ -130,13 +131,14 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
               ? const CircularProgressIndicator()
               : Text(l.unlock),
         ),
-        TextButton.icon(
-          onPressed: () => ref
-              .read(vaultProvider)
-              .unlockWithBiometrics(localizedReason: l.biometricUnlockReason),
-          icon: const Icon(Icons.fingerprint),
-          label: Text(l.useBiometricUnlock),
-        ),
+        if (vault.biometricAvailable)
+          TextButton.icon(
+            onPressed: () => ref
+                .read(vaultProvider)
+                .unlockWithBiometrics(localizedReason: l.biometricUnlockReason),
+            icon: const Icon(Icons.fingerprint),
+            label: Text(l.useBiometricUnlock),
+          ),
         TextButton(
           onPressed: () => showDialog<void>(
             context: context,

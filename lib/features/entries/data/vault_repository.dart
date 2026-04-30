@@ -2,16 +2,17 @@ import 'dart:convert';
 
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:sqflite_sqlcipher/sqflite.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/security/biometric_key_store.dart';
 import '../../../core/security/password_tools.dart';
+import '../../../core/security/platform_secret_storage.dart';
 import '../../../core/security/vault_error_code.dart';
 import '../../../core/security/vault_reset_biometric_guard.dart';
 import '../../../core/storage/vault_database.dart';
+import '../../../core/webdav/webdav_service.dart';
 import '../domain/vault_entry.dart';
 
 class VaultAuthException implements Exception {
@@ -34,15 +35,13 @@ class VaultRepository {
   }) : _database = database ??
            VaultDatabase(
              secretStorage:
-                 secretStorage ??
-                 const FlutterVaultSecretStorage(FlutterSecureStorage()),
+                 secretStorage ?? createPlatformSecretStorage(),
            ),
        _crypto = crypto ?? VaultCryptoService(),
        _biometricKeyStore =
            biometricKeyStore ??
            BiometricVaultKeyStore(
-             secretStorage ??
-                 const FlutterVaultSecretStorage(FlutterSecureStorage()),
+             secretStorage ?? createPlatformSecretStorage(),
            ),
        _localAuth = localAuth ?? LocalAuthentication(),
        _resetBiometricAuthenticator = resetBiometricAuthenticator;
@@ -146,10 +145,14 @@ class VaultRepository {
   }
 
   /// 开启生物识别解锁：认证通过后将 DEK 存入生物识别保护的安全存储
+  /// macOS 未签名构建使用文件级存储，无法提供硬件级生物识别保护，因此禁止开启
   Future<bool> enableBiometrics(
     Uint8List dek, {
     required String localizedReason,
   }) async {
+    if (!isBiometricSecurelySupported()) {
+      throw const VaultAuthException(VaultErrorCode.biometricNotAvailable);
+    }
     final canAuth =
         await _localAuth.canCheckBiometrics ||
         await _localAuth.isDeviceSupported();
@@ -316,6 +319,39 @@ class VaultRepository {
       'key': key,
       'value': value,
     }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  /// Save WebDAV config encrypted with DEK into app_settings
+  Future<void> saveWebDavConfig(WebDavConfig config, Uint8List dek) async {
+    final encrypted = await _crypto.encryptJson(
+      config.toMap().cast<String, Object?>(),
+      dek,
+    );
+    await setSetting('webdav_config', jsonEncode(encrypted.toJson()));
+  }
+
+  /// Load WebDAV config from app_settings, decrypting with DEK
+  Future<WebDavConfig?> loadWebDavConfig(Uint8List dek) async {
+    final raw = await setting('webdav_config');
+    if (raw == null) return null;
+    try {
+      final json = jsonDecode(raw) as Map<String, Object?>;
+      final payload = EncryptedPayload(
+        nonce: json['nonce'] as String,
+        cipherText: json['cipherText'] as String,
+        mac: json['mac'] as String,
+      );
+      final data = await _crypto.decryptJson(payload, dek);
+      return WebDavConfig.fromMap(data.cast<String, String>());
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Clear WebDAV config from app_settings
+  Future<void> clearWebDavConfig() async {
+    final db = await _database.database;
+    await db.delete('app_settings', where: 'key = ?', whereArgs: ['webdav_config']);
   }
 
   /// 导出保险库（v2 加密格式）：解密所有条目 → 整体加密为单一密文

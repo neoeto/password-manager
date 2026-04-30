@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 
 import '../../../core/security/password_tools.dart';
+import '../../../core/security/platform_secret_storage.dart';
 import '../../../core/security/vault_error_code.dart';
+import '../../../core/webdav/webdav_service.dart';
 import '../../entries/data/vault_repository.dart';
 import '../../entries/domain/vault_entry.dart';
 
@@ -20,6 +22,7 @@ class VaultController extends ChangeNotifier {
   bool hasVault = false;
   bool unlocked = false;
   bool biometricsEnabled = false;
+  bool biometricAvailable = isBiometricSecurelySupported();
   int autoLockSeconds = 300;
   bool loading = false;
   VaultErrorCode? error;
@@ -33,11 +36,16 @@ class VaultController extends ChangeNotifier {
   Future<void> initialize() async {
     loading = true;
     notifyListeners();
-    hasVault = await _repository.hasVault();
-    biometricsEnabled =
-        hasVault && await _repository.setting('biometric_enabled') == 'true';
-    autoLockSeconds = hasVault ? await _readAutoLockSeconds() : 300;
-    _biometricAutoPromptEligible = hasVault && biometricsEnabled;
+    try {
+      hasVault = await _repository.hasVault();
+      biometricsEnabled =
+          hasVault && await _repository.setting('biometric_enabled') == 'true';
+      autoLockSeconds = hasVault ? await _readAutoLockSeconds() : 300;
+      _biometricAutoPromptEligible = hasVault && biometricsEnabled;
+    } catch (e) {
+      debugPrint('VaultController.initialize failed: $e');
+      hasVault = false;
+    }
     initialized = true;
     loading = false;
     notifyListeners();
@@ -248,6 +256,21 @@ class VaultController extends ChangeNotifier {
       );
     });
     return result;
+  }
+
+  /// Load WebDAV config (decrypted with DEK); requires vault to be unlocked
+  Future<WebDavConfig?> loadWebDavConfig() async {
+    return _repository.loadWebDavConfig(_requireDek());
+  }
+
+  /// Save WebDAV config (encrypted with DEK); requires vault to be unlocked
+  Future<void> saveWebDavConfig(WebDavConfig config) async {
+    await _repository.saveWebDavConfig(config, _requireDek());
+  }
+
+  /// Clear stored WebDAV config
+  Future<void> clearWebDavConfig() async {
+    await _repository.clearWebDavConfig();
   }
 
   Future<void> resetVault({required String localizedReason}) async {
