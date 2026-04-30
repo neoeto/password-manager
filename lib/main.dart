@@ -37,6 +37,16 @@ class SecureVaultApp extends ConsumerWidget {
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       theme: AppTheme.dark(),
+      builder: (context, child) {
+        final content = child ?? const SizedBox.shrink();
+        if (!vault.unlocked) return content;
+        return Listener(
+          behavior: HitTestBehavior.translucent,
+          onPointerDown: (_) => ref.read(vaultProvider).registerActivity(),
+          onPointerSignal: (_) => ref.read(vaultProvider).registerActivity(),
+          child: content,
+        );
+      },
       home: switch ((vault.initialized, vault.hasVault, vault.unlocked)) {
         (false, _, _) => const LoadingScreen(),
         (true, false, _) => const SetMasterPasswordScreen(),

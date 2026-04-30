@@ -170,6 +170,13 @@ class VaultRepository {
     required String localizedReason,
   }) async {
     if (await setting('biometric_enabled') != 'true') return null;
+    final ok = await _authenticateWithBiometrics(
+      localizedReason: localizedReason,
+      unavailableCode: VaultErrorCode.biometricUnavailableUnlock,
+      canceledCode: VaultErrorCode.biometricCanceledUnlock,
+      defaultCode: VaultErrorCode.biometricFailedUnlock,
+    );
+    if (!ok) return null;
     try {
       final dek = await _biometricKeyStore.readDek(
         promptTitle: localizedReason,

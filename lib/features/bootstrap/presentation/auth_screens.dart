@@ -78,7 +78,6 @@ class UnlockScreen extends ConsumerStatefulWidget {
 class _UnlockScreenState extends ConsumerState<UnlockScreen> {
   final _password = TextEditingController();
   var _visible = false;
-  var _autoPromptedBiometrics = false;
 
   @override
   void initState() {
@@ -89,10 +88,10 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
   }
 
   void _maybeAutoPromptBiometrics() {
-    if (!mounted || _autoPromptedBiometrics) return;
+    if (!mounted) return;
     final vault = ref.read(vaultProvider);
     if (!vault.biometricsEnabled || vault.loading || vault.unlocked) return;
-    _autoPromptedBiometrics = true;
+    if (!vault.takeBiometricAutoPromptEligibility()) return;
     final l = AppLocalizations.of(context)!;
     ref
         .read(vaultProvider)

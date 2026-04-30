@@ -13,6 +13,7 @@ class VaultController extends ChangeNotifier {
   final VaultRepository _repository;
   Uint8List? _dek;
   Timer? _autoLockTimer;
+  bool _biometricAutoPromptEligible = false;
 
   bool initialized = false;
   bool hasVault = false;
@@ -35,6 +36,7 @@ class VaultController extends ChangeNotifier {
     biometricsEnabled =
         hasVault && await _repository.setting('biometric_enabled') == 'true';
     autoLockSeconds = hasVault ? await _readAutoLockSeconds() : 300;
+    _biometricAutoPromptEligible = hasVault && biometricsEnabled;
     initialized = true;
     loading = false;
     notifyListeners();
@@ -45,11 +47,12 @@ class VaultController extends ChangeNotifier {
       _dek = await _repository.createVault(password);
       hasVault = true;
       unlocked = true;
+      _biometricAutoPromptEligible = false;
       biometricsEnabled =
           await _repository.setting('biometric_enabled') == 'true';
       autoLockSeconds = await _readAutoLockSeconds();
       await refreshEntries();
-      await _scheduleAutoLock();
+      _scheduleAutoLock();
     });
   }
 
@@ -57,11 +60,12 @@ class VaultController extends ChangeNotifier {
     await _guard(() async {
       _dek = await _repository.unlockWithMasterPassword(password);
       unlocked = true;
+      _biometricAutoPromptEligible = false;
       biometricsEnabled =
           await _repository.setting('biometric_enabled') == 'true';
       autoLockSeconds = await _readAutoLockSeconds();
       await refreshEntries();
-      await _scheduleAutoLock();
+      _scheduleAutoLock();
     });
   }
 
@@ -75,19 +79,33 @@ class VaultController extends ChangeNotifier {
       }
       _dek = dek;
       unlocked = true;
+      _biometricAutoPromptEligible = false;
       biometricsEnabled = true;
       autoLockSeconds = await _readAutoLockSeconds();
       await refreshEntries();
-      await _scheduleAutoLock();
+      _scheduleAutoLock();
     });
   }
 
-  void lock() {
+  void lock({bool allowBiometricAutoPrompt = false}) {
     _dek = null;
     unlocked = false;
     entries = const [];
+    _biometricAutoPromptEligible =
+        allowBiometricAutoPrompt && biometricsEnabled;
     _autoLockTimer?.cancel();
     notifyListeners();
+  }
+
+  void registerActivity() {
+    if (!unlocked) return;
+    _scheduleAutoLock();
+  }
+
+  bool takeBiometricAutoPromptEligibility() {
+    if (!_biometricAutoPromptEligible) return false;
+    _biometricAutoPromptEligible = false;
+    return true;
   }
 
   Future<void> refreshEntries() async {
@@ -98,6 +116,7 @@ class VaultController extends ChangeNotifier {
 
   Future<void> setSearchQuery(String query) async {
     searchQuery = query;
+    registerActivity();
     await refreshEntries();
   }
 
@@ -184,7 +203,12 @@ class VaultController extends ChangeNotifier {
 
   Future<void> setAutoLockSeconds(int seconds) async {
     await _repository.setSetting('auto_lock_seconds', seconds.toString());
-    await _scheduleAutoLock();
+    autoLockSeconds = seconds;
+    if (unlocked) {
+      _scheduleAutoLock();
+    } else {
+      _autoLockTimer?.cancel();
+    }
     notifyListeners();
   }
 
@@ -222,12 +246,10 @@ class VaultController extends ChangeNotifier {
     });
   }
 
-  Future<void> _scheduleAutoLock() async {
+  void _scheduleAutoLock() {
     _autoLockTimer?.cancel();
-    final seconds = await _readAutoLockSeconds();
-    autoLockSeconds = seconds;
-    if (seconds <= 0) return;
-    _autoLockTimer = Timer(Duration(seconds: seconds), lock);
+    if (!unlocked || autoLockSeconds <= 0) return;
+    _autoLockTimer = Timer(Duration(seconds: autoLockSeconds), () => lock());
   }
 
   Future<int> _readAutoLockSeconds() async {
