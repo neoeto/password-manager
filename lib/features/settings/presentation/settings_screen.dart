@@ -130,22 +130,41 @@ class SettingsScreen extends ConsumerWidget {
 
   Future<void> _import(BuildContext context, WidgetRef ref) async {
     final l = AppLocalizations.of(context)!;
-    final controller = TextEditingController();
-    final raw = await showDialog<String>(
+    final jsonController = TextEditingController();
+    final passwordController = TextEditingController();
+    final result = await showDialog<({String json, String password})>(
       context: context,
       builder: (_) => AlertDialog(
         title: Text(l.importBackup),
-        content: TextField(
-          controller: controller,
-          minLines: 6,
-          maxLines: 12,
-          decoration: InputDecoration(hintText: l.importBackupHint),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+        content: SizedBox(
+          width: 400,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: jsonController,
+                minLines: 6,
+                maxLines: 12,
+                decoration: InputDecoration(hintText: l.importBackupHint),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: passwordController,
+                obscureText: true,
+                decoration: InputDecoration(
+                  labelText: l.importPasswordLabel,
+                  hintText: l.importPasswordHint,
+                ),
+              ),
+            ],
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () async {
               final clipboard = await Clipboard.getData(Clipboard.kTextPlain);
-              controller.text = clipboard?.text ?? controller.text;
+              jsonController.text = clipboard?.text ?? jsonController.text;
             },
             child: Text(l.paste),
           ),
@@ -154,14 +173,21 @@ class SettingsScreen extends ConsumerWidget {
             child: Text(l.cancel),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text),
+            onPressed: () => Navigator.pop(
+              context,
+              (json: jsonController.text, password: passwordController.text),
+            ),
             child: Text(l.import),
           ),
         ],
       ),
     );
-    if (raw != null && raw.trim().isNotEmpty) {
-      await ref.read(vaultProvider).importVault(raw);
+    if (result != null &&
+        result.json.trim().isNotEmpty &&
+        result.password.isNotEmpty) {
+      await ref
+          .read(vaultProvider)
+          .importVault(result.json, result.password);
     }
   }
 

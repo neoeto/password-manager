@@ -189,6 +189,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Paste the encrypted NeoPass backup JSON here.';
 
   @override
+  String get importPasswordLabel => 'Export master password';
+
+  @override
+  String get importPasswordHint =>
+      'Enter the master password used when exporting';
+
+  @override
   String get paste => 'Paste';
 
   @override

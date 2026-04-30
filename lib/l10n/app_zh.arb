@@ -58,6 +58,8 @@
   "resetLocalVault": "重置本地密码库",
   "resetLocalVaultSubtitle": "通过生物识别验证后清除本地密码库数据，此操作不可恢复。",
   "importBackupHint": "请在此处粘贴加密的 NeoPass 备份 JSON。",
+  "importPasswordLabel": "导出时的主密码",
+  "importPasswordHint": "请输入导出备份时使用的主密码",
   "paste": "粘贴",
   "import": "导入",
   "resetLocalVaultQuestion": "重置本地密码库？",

@@ -183,6 +183,12 @@ class AppLocalizationsZh extends AppLocalizations {
   String get importBackupHint => '请在此处粘贴加密的 NeoPass 备份 JSON。';
 
   @override
+  String get importPasswordLabel => '导出时的主密码';
+
+  @override
+  String get importPasswordHint => '请输入导出备份时使用的主密码';
+
+  @override
   String get paste => '粘贴';
 
   @override

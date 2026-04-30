@@ -224,11 +224,11 @@ class VaultController extends ChangeNotifier {
     );
   }
 
-  Future<String> exportVault() => _repository.exportVault();
+  Future<String> exportVault() => _repository.exportVault(_requireDek());
 
-  Future<void> importVault(String rawJson) async {
+  Future<void> importVault(String rawJson, String masterPassword) async {
     await _guard(() async {
-      await _repository.importVault(rawJson);
+      await _repository.importVault(rawJson, masterPassword);
       hasVault = true;
       biometricsEnabled =
           await _repository.setting('biometric_enabled') == 'true';

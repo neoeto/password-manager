@@ -440,6 +440,18 @@ abstract class AppLocalizations {
   /// **'Paste the encrypted NeoPass backup JSON here.'**
   String get importBackupHint;
 
+  /// Label for master password field in import dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Export master password'**
+  String get importPasswordLabel;
+
+  /// Hint for master password field in import dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the master password used when exporting'**
+  String get importPasswordHint;
+
   /// Paste button label
   ///
   /// In en, this message translates to:

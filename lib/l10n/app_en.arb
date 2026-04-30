@@ -173,6 +173,12 @@
   "importBackupHint": "Paste the encrypted NeoPass backup JSON here.",
   "@importBackupHint": { "description": "Import backup text field hint" },
 
+  "importPasswordLabel": "Export master password",
+  "@importPasswordLabel": { "description": "Label for master password field in import dialog" },
+
+  "importPasswordHint": "Enter the master password used when exporting",
+  "@importPasswordHint": { "description": "Hint for master password field in import dialog" },
+
   "paste": "Paste",
   "@paste": { "description": "Paste button label" },
 
