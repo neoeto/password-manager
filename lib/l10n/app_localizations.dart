@@ -697,6 +697,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Secure Vault encrypted backup'**
   String get exportShareText;
+
+  /// Toast shown after password is copied to clipboard
+  ///
+  /// In en, this message translates to:
+  /// **'Password copied'**
+  String get passwordCopied;
 }
 
 class _AppLocalizationsDelegate

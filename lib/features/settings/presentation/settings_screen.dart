@@ -229,46 +229,50 @@ class _ChangePasswordDialogState extends ConsumerState<_ChangePasswordDialog> {
 
     return AlertDialog(
       title: Text(l.changeMasterPassword),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextField(
-            controller: _current,
-            obscureText: true,
-            onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(labelText: l.currentPassword),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _next,
-            obscureText: true,
-            onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(labelText: l.newPassword),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _confirm,
-            obscureText: true,
-            onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(labelText: l.confirmPassword),
-          ),
-          if (_showMismatch)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Text(
-                l.passwordsDoNotMatch,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+      content: SizedBox(
+        width: 400,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: _current,
+              obscureText: true,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(labelText: l.currentPassword),
             ),
-          if (vault.error != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Text(
-                localizeVaultError(l, vault.error!),
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _next,
+              obscureText: true,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(labelText: l.newPassword),
             ),
-        ],
+            const SizedBox(height: 12),
+            TextField(
+              controller: _confirm,
+              obscureText: true,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(labelText: l.confirmPassword),
+            ),
+            if (_showMismatch)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text(
+                  l.passwordsDoNotMatch,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ),
+            if (vault.error != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text(
+                  localizeVaultError(l, vault.error!),
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ),
+          ],
+        ),
       ),
       actions: [
         TextButton(onPressed: Navigator.of(context).pop, child: Text(l.cancel)),

@@ -101,5 +101,6 @@
   "errorBiometricFailedReset": "生物识别验证未能完成，请重试以重置密码库。",
   "hintMinLength": "请至少使用 12 个字符。",
   "hintCharacterVariety": "请使用大写字母、小写字母、数字和符号。",
-  "exportShareText": "安全密码库加密备份"
+  "exportShareText": "安全密码库加密备份",
+  "passwordCopied": "密码已复制"
 }

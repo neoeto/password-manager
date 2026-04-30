@@ -302,5 +302,8 @@
   "@hintCharacterVariety": { "description": "Password strength hint for character variety" },
 
   "exportShareText": "Secure Vault encrypted backup",
-  "@exportShareText": { "description": "Share text for vault backup export" }
+  "@exportShareText": { "description": "Share text for vault backup export" },
+
+  "passwordCopied": "Password copied",
+  "@passwordCopied": { "description": "Toast shown after password is copied to clipboard" }
 }

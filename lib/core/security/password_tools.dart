@@ -130,7 +130,7 @@ class EncryptedPayload {
 class VaultCryptoService {
   VaultCryptoService();
 
-  static const kdfIterations = 210000;
+  static const kdfIterations = 600000;
   final _aes = AesGcm.with256bits();
   final _kdf = Pbkdf2(
     macAlgorithm: Hmac.sha256(),
@@ -145,8 +145,20 @@ class VaultCryptoService {
     );
   }
 
-  Future<Uint8List> deriveKey(String password, Uint8List salt) async {
-    final key = await _kdf.deriveKey(
+  Future<Uint8List> deriveKey(
+    String password,
+    Uint8List salt, {
+    int? iterations,
+  }) async {
+    final kdf =
+        iterations != null && iterations != kdfIterations
+            ? Pbkdf2(
+              macAlgorithm: Hmac.sha256(),
+              iterations: iterations,
+              bits: 256,
+            )
+            : _kdf;
+    final key = await kdf.deriveKey(
       secretKey: SecretKey(utf8.encode(password)),
       nonce: salt,
     );

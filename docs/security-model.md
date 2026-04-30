@@ -105,9 +105,7 @@ sequenceDiagram
     participant VC as VaultController
     participant VR as VaultRepository
     participant VCS as VaultCryptoService
-    participant DB as SQLite Database
-
-    Note over VC: DEK 已在内存中（解锁后）
+    participant DB as SQLCipher Database
 
     User->>UI: 填写并保存站点密码
     UI->>VC: saveEntry(entry)
@@ -157,7 +155,7 @@ sequenceDiagram
     participant VC as VaultController
     participant VR as VaultRepository
     participant VCS as VaultCryptoService
-    participant DB as SQLite Database
+    participant DB as SQLCipher Database
 
     User->>UI: 输入主密码
     UI->>VC: unlock(masterPassword)
@@ -332,7 +330,7 @@ flowchart TD
 |-----|-------|---------|
 | `schema_version` | `"1"` | 明文 |
 | `kdf` | `"PBKDF2-HMAC-SHA256"` | 明文 |
-| `kdf_iterations` | `"210000"` | 明文 |
+| `kdf_iterations` | `"600000"` | 明文 |
 | `kdf_salt` | base64(16字节随机Salt) | 明文 |
 | `wrapped_dek_nonce` | base64(12字节GCM Nonce) | 密文载体 |
 | `wrapped_dek_cipher_text` | base64(AES-GCM密文) | **密文** |
@@ -424,15 +422,17 @@ flowchart TD
 
 **攻击路径**：攻击者获取 `secure_vault.db` 文件
 
-**可获取的信息：**
+> 注意：数据库文件本身已使用 SQLCipher 全库加密，加密密钥存储在系统安全存储中。攻击者需要同时获取数据库文件和设备安全存储中的数据库密钥才能读取内容。
+
+**可获取的信息（假设攻击者已突破 SQLCipher）：**
 
 | 信息类型 | 是否泄露 | 风险 |
 |---------|---------|------|
 | 站点密码（username / password / website / notes） | **不直接泄露**（AES-256-GCM 加密） | 低 |
-| 站点名称列表 | **直接泄露**（明文存储） | **中等** |
-| 站点分类 | **直接泄露**（明文存储） | **中等** |
-| 密码强度评分 | **直接泄露**（明文存储） | 低 |
-| 加密参数（KDF、迭代次数、Salt） | **直接泄露**（明文存储） | 中等（辅助攻击） |
+| 站点名称列表 | 可见（SQLite 表内明文） | 中等 |
+| 站点分类 | 可见（SQLite 表内明文） | 中等 |
+| 密码强度评分 | 可见（SQLite 表内明文） | 低 |
+| 加密参数（KDF、迭代次数、Salt） | 可见（SQLite 表内明文） | 中等（辅助攻击） |
 
 **进一步破解可能性：**
 

@@ -4,7 +4,7 @@
 
 ## 结论
 
-当前实现中，**站点账号密码不是明文存储**。业务密码数据会先使用 `AES-GCM-256` 加密，再写入 SQLite。
+当前实现中，**站点账号密码不是明文存储**。业务密码数据会先使用 `AES-GCM-256` 加密，再写入 SQLite。数据库文件本身使用 **SQLCipher** 进行全库加密，加密密钥由系统安全存储管理。
 
 同时，**主密码本身也不会被直接保存**。系统只使用主密码通过 `PBKDF2-HMAC-SHA256` 派生出密钥加密数据密钥（DEK），数据库中保存的是被包裹后的 DEK 和派生参数。
 
@@ -14,7 +14,7 @@
 | --- | --- | --- |
 | `VaultCryptoService` | `lib/core/security/password_tools.dart` | 负责密钥派生、AES-GCM 加解密、DEK 包裹与解包 |
 | `VaultRepository` | `lib/features/entries/data/vault_repository.dart` | 负责保险库创建、解锁、条目加密落库、主密码轮换、生物识别解锁 |
-| `VaultDatabase` | `lib/core/storage/vault_database.dart` | 定义 SQLite 表结构 |
+| `VaultDatabase` | `lib/core/storage/vault_database.dart` | 定义 SQLite 表结构，使用 SQLCipher 全库加密 |
 
 ## 存储结构
 
@@ -23,7 +23,7 @@
 用于保存保险库元数据，包括：
 
 - `kdf = PBKDF2-HMAC-SHA256`
-- `kdf_iterations = 210000`
+- `kdf_iterations = 600000`
 - `kdf_salt`
 - `wrapped_dek_nonce`
 - `wrapped_dek_cipher_text`
@@ -154,9 +154,11 @@
 | 条目加密算法 | `AES-GCM-256` |
 | DEK 长度 | 32 字节 |
 | KEK 派生算法 | `PBKDF2-HMAC-SHA256` |
-| PBKDF2 迭代次数 | `210000` |
+| PBKDF2 迭代次数 | `600000` |
 | KDF 盐值长度 | 16 字节 |
 | AES-GCM nonce 长度 | 12 字节 |
+| 数据库加密 | SQLCipher (256-bit AES) |
+| 数据库密钥存储 | 系统安全存储 (Keychain / EncryptedSharedPreferences) |
 
 ## 当前安全边界
 
@@ -169,7 +171,7 @@
 
 ### 仍然是明文的字段
 
-以下字段为了列表展示、搜索和排序仍然明文保存在 SQLite：
+以下字段为了列表展示、搜索和排序仍然明文保存在 SQLite 表中（但由于数据库文件本身已使用 SQLCipher 加密，攻击者无法在不获取设备安全存储的情况下读取这些字段）：
 
 - `site_name`
 - `normalized_site_name`
@@ -247,4 +249,4 @@
 
 - **站点账号密码：是，已加密存储。**
 - **主密码：不直接存储，也不明文落盘。**
-- **部分检索元数据：否，仍为明文存储。**
+- **部分检索元数据：SQLite 表内为明文，但数据库文件已由 SQLCipher 全库加密。**

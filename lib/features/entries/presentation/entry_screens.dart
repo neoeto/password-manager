@@ -66,6 +66,12 @@ class EntryListScreen extends ConsumerWidget {
                                   EntryDetailScreen(entryId: entry.id),
                             ),
                           ),
+                          onLongPress: () {
+                            Clipboard.setData(
+                              ClipboardData(text: entry.password),
+                            );
+                            _showTopToast(context, l.passwordCopied);
+                          },
                         ),
                       );
                     },
@@ -337,5 +343,33 @@ class _CopyTileState extends State<_CopyTile> {
       ),
     );
   }
+}
+
+void _showTopToast(BuildContext context, String message) {
+  final overlay = Overlay.of(context);
+  late final OverlayEntry entry;
+  entry = OverlayEntry(
+    builder: (ctx) => Positioned(
+      top: MediaQuery.of(ctx).padding.top + 16,
+      left: 24,
+      right: 24,
+      child: Material(
+        elevation: 6,
+        borderRadius: BorderRadius.circular(12),
+        color: Theme.of(ctx).colorScheme.inverseSurface,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Text(
+            message,
+            style: TextStyle(
+              color: Theme.of(ctx).colorScheme.onInverseSurface,
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  overlay.insert(entry);
+  Future.delayed(const Duration(seconds: 2), entry.remove);
 }
 

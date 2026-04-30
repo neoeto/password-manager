@@ -333,4 +333,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get exportShareText => 'Secure Vault encrypted backup';
+
+  @override
+  String get passwordCopied => 'Password copied';
 }

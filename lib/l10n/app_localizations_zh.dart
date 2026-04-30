@@ -312,4 +312,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get exportShareText => '安全密码库加密备份';
+
+  @override
+  String get passwordCopied => '密码已复制';
 }
