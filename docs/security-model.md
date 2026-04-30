@@ -10,6 +10,8 @@
 - [6. 数据库存储结构](#6-数据库存储结构)
 - [7. 安全性保障说明](#7-安全性保障说明)
 - [8. 攻击面分析](#8-攻击面分析)
+- [9. 导出与备份安全](#9-导出与备份安全)
+- [10. 改进建议](#10-改进建议)
 
 ---
 
@@ -41,7 +43,7 @@ graph TD
         PLAIN[站点密码明文<br/>username / password / website / notes]
     end
 
-    MP -->|"PBKDF2-HMAC-SHA256<br/>210,000 轮迭代"| KEK[KEK<br/>256位派生密钥]
+    MP -->|"PBKDF2-HMAC-SHA256<br/>600,000 轮迭代"| KEK[KEK<br/>256位派生密钥]
     SALT --> KEK
 
     KEK -->|"AES-256-GCM 解密"| DEK
@@ -69,7 +71,7 @@ graph TD
 │   ┌─────────────────────────────────────────────────────┐    │
 │   │ KEK (Key Encryption Key)                             │    │
 │   │ ├─ 256 位                                              │    │
-│   │ ├─ PBKDF2 参数: 210,000 轮 / HMAC-SHA256 / 16字节Salt │    │
+│   │ ├─ PBKDF2 参数: 600,000 轮 / HMAC-SHA256 / 16字节Salt │    │
 │   │ └─ 用于包装/解包 DEK                                   │    │
 │   │                                                       │    │
 │   │   ┌─────────────────────────────────────────────┐    │    │
@@ -170,7 +172,7 @@ sequenceDiagram
     rect rgb(40, 50, 60)
         Note over VR,VCS: 第2步: 派生 KEK
         VR->>VCS: deriveKey(masterPassword, salt)
-        Note over VCS: PBKDF2-HMAC-SHA256<br/>210,000 轮迭代<br/>salt 来自数据库
+        Note over VCS: PBKDF2-HMAC-SHA256<br/>600,000 轮迭代<br/>salt 来自数据库
         VCS-->>VR: KEK (256位)
     end
 
@@ -383,7 +385,7 @@ flowchart TD
 | 算法 | 参数 | 安全评级 | 说明 |
 |------|------|---------|------|
 | AES-256-GCM | 256位密钥 / 12字节Nonce / 16字节MAC | 高 | 无已知实用攻击，提供认证加密 |
-| PBKDF2-HMAC-SHA256 | 210,000 轮迭代 / 256位输出 / 16字节Salt | 中等 | OWASP 2023 推荐 ≥600,000 轮，当前 210K 为移动端性能权衡 |
+| PBKDF2-HMAC-SHA256 | 600,000 轮迭代 / 256位输出 / 16字节Salt | 高 | 达到 OWASP 2023 推荐值，显著提高离线暴力破解成本 |
 | 随机数生成 | `Random.secure()` | 高 | 使用平台加密安全随机源 |
 
 ### 7.2 设计保障
@@ -465,10 +467,66 @@ flowchart TD
 
 ---
 
-## 9. 改进建议
+## 9. 导出与备份安全
 
-1. **元数据加密**：`site_name` 和 `category` 当前为明文，应加密存储，搜索功能改用盲索引或可搜索加密方案
-2. **提高 PBKDF2 迭代次数**：当前 210K 轮低于 OWASP 2023 推荐值 600K（或考虑迁移至 Argon2id）
+### 9.1 导出格式（v2 加密格式）
+
+导出文件采用全加密 payload 设计，不暴露任何明文用户数据：
+
+```json
+{
+  "format": "secure-vault-export-v2",
+  "kdf": "PBKDF2-HMAC-SHA256",
+  "kdf_iterations": 600000,
+  "kdf_salt": "<base64>",
+  "wrapped_dek_nonce": "<base64>",
+  "wrapped_dek_cipher_text": "<base64>",
+  "wrapped_dek_mac": "<base64>",
+  "payload": {
+    "nonce": "<base64>",
+    "cipherText": "<base64>",
+    "mac": "<base64>"
+  }
+}
+```
+
+**可见信息**（公开参数，不含用户数据）：
+- KDF 算法名称和迭代次数
+- KDF 盐值（随机值）
+- 被 KEK 包裹的 DEK 密文
+
+**加密保护的 payload 内容**（需主密码解密）：
+- 所有条目完整数据（站点名称、用户名、密码、网址、备注、分类等）
+- 用户偏好设置（自动锁定时间等）
+- 导出时间戳
+
+### 9.2 导入流程
+
+导入时需提供导出文件对应的主密码：
+
+1. 解析导出 JSON，提取 KDF 参数和密钥包裹材料
+2. 用主密码 + Salt 通过 PBKDF2 派生 KEK
+3. 用 KEK 解包 DEK（密码错误时 MAC 校验失败）
+4. 用 DEK 解密 payload，获取明文条目和设置
+5. 清空当前数据库，恢复元数据和加密条目
+6. 自动关闭生物识别（设备相关，不可迁移）
+
+### 9.3 安全保障
+
+| 保障措施 | 说明 |
+|---------|------|
+| **无明文用户数据** | 导出 JSON 中不含任何站点名称、分类、时间戳等明文信息 |
+| **AES-256-GCM 加密** | 整个 payload 使用 DEK 加密，提供机密性 + 完整性 |
+| **主密码保护** | 导入必须提供正确的主密码才能解密 payload |
+| **排除设备数据** | 不导出生物识别设置、密码生成器偏好等设备相关数据 |
+| **Android 备份排除** | 自动备份已显式排除数据库与安全存储文件 |
+
+---
+
+## 10. 改进建议
+
+1. **元数据加密**：`site_name` 和 `category` 在数据库中仍为明文（用于搜索排序），可考虑盲索引或可搜索加密方案
+2. **迁移至 Argon2id**：虽然 PBKDF2 迭代已达 OWASP 推荐值，Argon2id 提供更强的 GPU/ASIC 抗性
 3. **主密码黑名单检查**：当前强度评估仅检查长度和字符类型，不防字典攻击（如 `Password1234!` 可通过校验）
 4. **iOS 文件保护**：配置 `NSFileProtectionComplete`，确保数据库文件在锁屏状态下不可访问
 5. **内存中 DEK 保护**：考虑使用 `dart:ffi` 调用平台加密 API，将 DEK 置于不可交换的内存区域

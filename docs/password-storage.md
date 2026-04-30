@@ -226,20 +226,62 @@
 
 入口：`VaultRepository.exportVault`
 
-导出内容包括：
+### 导出格式（v2 加密格式）
 
-- `vault_metadata`
-- `encrypted_entries`
-- `app_settings`
-- `generator_preferences`
+导出时，应用会将所有条目解密为明文，连同用户设置一起打包，然后使用 DEK 整体加密。导出 JSON 中**不包含任何明文用户数据**。
 
-其中条目数据导出后仍保持密文形式；但导出文件会包含可用于恢复保险库所需的元数据，因此备份文件本身也应按敏感文件管理。
+导出 JSON 结构：
+
+```json
+{
+  "format": "secure-vault-export-v2",
+  "kdf": "PBKDF2-HMAC-SHA256",
+  "kdf_iterations": 600000,
+  "kdf_salt": "<base64 盐值>",
+  "wrapped_dek_nonce": "<base64>",
+  "wrapped_dek_cipher_text": "<base64>",
+  "wrapped_dek_mac": "<base64>",
+  "payload": {
+    "nonce": "<base64>",
+    "cipherText": "<base64 全部条目+设置的密文>",
+    "mac": "<base64>"
+  }
+}
+```
+
+可见部分仅为 KDF 参数和被 KEK 包裹的 DEK 密文——与数据库中 `vault_metadata` 表存储的信息一致。
+
+payload 解密后包含：
+- 所有条目的完整数据（站点名称、用户名、密码、网址、备注、分类、收藏状态、强度评分、时间戳）
+- 用户偏好设置（自动锁定时间）
+- 导出时间戳
+
+### 导入流程
+
+入口：`VaultRepository.importVault`
+
+导入时需要提供导出文件**对应的主密码**：
+
+1. 解析导出 JSON，验证格式为 `secure-vault-export-v2`
+2. 提取 KDF 参数（Salt、迭代次数）和密钥包裹材料
+3. 用主密码 + Salt 派生 KEK
+4. 用 KEK 解包 DEK（密码错误时 GCM MAC 校验失败，拒绝导入）
+5. 用 DEK 解密 payload，获取明文条目和设置
+6. 清空当前数据库，恢复元数据
+7. 将每条明文条目重新加密后存入数据库
+8. 恢复用户设置，关闭生物识别（设备相关，不可迁移）
+
+### 导出排除的内容
+
+- **生物识别材料**：不导出平台安全存储中的 DEK 或生物识别设置
+- **密码生成器偏好**：设备个性化设置，非用户核心数据
+- **数据库加密密钥**：SQLCipher 密钥存储在设备安全存储中，不导出
 
 需要注意：
 
-- 导出文件**不包含**平台安全存储中的生物识别材料
 - 导入备份后，应用会自动关闭生物识别解锁，需要用户重新启用
 - Android 自动备份已显式排除数据库与 secure storage 相关文件，避免敏感材料被系统级云备份带走
+- 导出文件本身虽然全加密，仍应作为敏感文件妥善管理（包含可用于离线猜解主密码的材料）
 
 ## 对当前实现的判断
 
