@@ -61,6 +61,9 @@ ios/Flutter/Flutter.podspec
 macos/Pods/
 macos/.symlinks/
 
+# Claude Code
+.claude/settings.local.json
+
 # Environment / secrets
 .env
 .env.*

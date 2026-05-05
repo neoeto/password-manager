@@ -53,6 +53,10 @@ class FlutterVaultSecretStorage implements VaultSecretStorage {
     accessControlFlags: [AccessControlFlag.biometryCurrentSet],
   );
 
+  @visibleForTesting
+  static WindowsOptions windowsBiometricOptions() =>
+      WindowsOptions.defaultOptions;
+
   @override
   Future<void> write({
     required String key,
@@ -66,6 +70,7 @@ class FlutterVaultSecretStorage implements VaultSecretStorage {
       aOptions: _androidOptions(scope, promptTitle),
       iOptions: _iosOptions(scope),
       mOptions: _macOSOptions(scope),
+      wOptions: _windowsOptions(scope),
     );
   }
 
@@ -80,6 +85,7 @@ class FlutterVaultSecretStorage implements VaultSecretStorage {
       aOptions: _androidOptions(scope, promptTitle),
       iOptions: _iosOptions(scope),
       mOptions: _macOSOptions(scope),
+      wOptions: _windowsOptions(scope),
     );
   }
 
@@ -90,6 +96,7 @@ class FlutterVaultSecretStorage implements VaultSecretStorage {
       aOptions: _androidOptions(scope, null),
       iOptions: _iosOptions(scope),
       mOptions: _macOSOptions(scope),
+      wOptions: _windowsOptions(scope),
     );
   }
 
@@ -106,6 +113,11 @@ class FlutterVaultSecretStorage implements VaultSecretStorage {
   MacOsOptions? _macOSOptions(VaultSecretScope scope) {
     if (scope != VaultSecretScope.biometricProtected) return null;
     return macOSBiometricOptions();
+  }
+
+  WindowsOptions? _windowsOptions(VaultSecretScope scope) {
+    if (scope != VaultSecretScope.biometricProtected) return null;
+    return windowsBiometricOptions();
   }
 }
 

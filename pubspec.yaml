@@ -49,6 +49,9 @@ dependencies:
   uuid: ^4.5.3
   url_launcher: ^6.3.2
   webdav_client: ^1.2.2
+  sqflite_common_ffi: ^2.3.4
+  sqlite3: ^2.7.6
+  sqlcipher_library_windows: ^1.0.2
 
 dev_dependencies:
   flutter_test:
@@ -66,6 +69,10 @@ dev_dependencies:
 flutter_launcher_icons:
   android: true
   ios: true
+  macos:
+    generate: true
+  windows:
+    generate: true
   image_path: "assets/neopass.png"
   min_sdk_android: 21
   remove_alpha_ios: true

@@ -1,9 +1,10 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:cryptography/cryptography.dart';
 import 'package:flutter/services.dart';
 import 'package:local_auth/local_auth.dart';
-import 'package:sqflite_sqlcipher/sqflite.dart';
+import 'package:sqflite_common/sqflite.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/security/biometric_key_store.dart';
@@ -675,9 +676,10 @@ class VaultRepository {
     required VaultErrorCode defaultCode,
   }) async {
     try {
+      // Windows Hello does not support biometricOnly — PIN fallback is always allowed
       return await _localAuth.authenticate(
         localizedReason: localizedReason,
-        biometricOnly: true,
+        biometricOnly: !Platform.isWindows,
       );
     } on LocalAuthException catch (err) {
       throw VaultAuthException(
@@ -759,7 +761,7 @@ class _LocalVaultResetBiometricAuthenticator
   Future<bool> authenticateForReset({required String localizedReason}) {
     return _localAuth.authenticate(
       localizedReason: localizedReason,
-      biometricOnly: true,
+      biometricOnly: !Platform.isWindows,
     );
   }
 }

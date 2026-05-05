@@ -1,7 +1,9 @@
+import 'dart:io';
 import 'dart:math';
 
 import 'package:path/path.dart' as p;
-import 'package:sqflite_sqlcipher/sqflite.dart';
+import 'package:sqflite_common/sqflite.dart';
+import 'package:sqflite_sqlcipher/sqflite.dart' as sqlcipher;
 
 import '../security/biometric_key_store.dart';
 
@@ -48,12 +50,30 @@ class VaultDatabase {
       );
     }
 
-    _db = await openDatabase(
-      dbPath,
-      password: dbKey,
-      version: 1,
-      onCreate: _create,
-    );
+    if (Platform.isWindows) {
+      // On Windows, sqflite_sqlcipher's MethodChannel-based factory doesn't
+      // exist. We use the global databaseFactory (set to FFI in main.dart)
+      // and handle SQLCipher encryption via onConfigure + PRAGMA key.
+      _db = await databaseFactory.openDatabase(
+        dbPath,
+        options: sqlcipher.SqlCipherOpenDatabaseOptions(
+          version: 1,
+          onCreate: _create,
+          onConfigure: (db) async {
+            await db.execute("PRAGMA key = '$dbKey'");
+          },
+          readOnly: false,
+          singleInstance: true,
+        ),
+      );
+    } else {
+      _db = await sqlcipher.openDatabase(
+        dbPath,
+        password: dbKey,
+        version: 1,
+        onCreate: _create,
+      );
+    }
     return _db!;
   }
 

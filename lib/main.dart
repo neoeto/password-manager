@@ -1,6 +1,12 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+import 'package:sqflite_sqlcipher/sqflite.dart' as sqlcipher;
+import 'package:sqlcipher_library_windows/sqlcipher_library_windows.dart';
+import 'package:sqlite3/open.dart' as sqlite3_open;
 
 import 'core/i18n/locale_provider.dart';
 import 'core/theme/app_theme.dart';
@@ -19,8 +25,33 @@ final vaultProvider = ChangeNotifierProvider<VaultController>((ref) {
   return controller;
 });
 
-void main() {
+/// Initialize the database factory for the current platform.
+///
+/// On Windows, `sqflite_sqlcipher` does not work because it relies on platform
+/// channels. We switch to `sqflite_common_ffi` with a SQLCipher DLL loaded
+/// via `dart:ffi`. On other platforms (iOS, Android, macOS), we use
+/// sqflite_sqlcipher's MethodChannel-based factory for native SQLCipher.
+Future<void> _initializeDatabaseFactory() async {
+  if (Platform.isWindows) {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+    // Override the SQLite library with SQLCipher DLL (bundled via
+    // sqlcipher_library_windows). This also copies OpenSSL dependency DLLs
+    // to the executable directory on first launch.
+    sqlite3_open.open.overrideFor(
+      sqlite3_open.OperatingSystem.windows,
+      openSQLCipherOnWindows,
+    );
+  } else {
+    // Use sqflite_sqlcipher's own MethodChannel-based factory for native
+    // SQLCipher support on iOS, Android, and macOS.
+    databaseFactory = sqlcipher.databaseFactory;
+  }
+}
+
+void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await _initializeDatabaseFactory();
   runApp(const ProviderScope(child: SecureVaultApp()));
 }
 
