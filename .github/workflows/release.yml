@@ -1,0 +1,329 @@
+name: Build and Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v1.0.0). Leave empty to derive from pubspec.yaml'
+        required: false
+        type: string
+        default: ''
+      draft:
+        description: 'Create release as draft'
+        required: false
+        type: boolean
+        default: false
+      prerelease:
+        description: 'Mark release as prerelease'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Prepare Release Metadata
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+      build_name: ${{ steps.meta.outputs.build_name }}
+      build_number: ${{ steps.meta.outputs.build_number }}
+      is_prerelease: ${{ steps.meta.outputs.is_prerelease }}
+      is_draft: ${{ steps.meta.outputs.is_draft }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve version and release metadata
+        id: meta
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_DRAFT: ${{ inputs.draft }}
+          INPUT_PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          set -euo pipefail
+
+          PUBSPEC_VERSION=$(grep -E '^version:' pubspec.yaml | head -n 1 | awk '{print $2}' | tr -d '\r')
+          PUBSPEC_NAME="${PUBSPEC_VERSION%%+*}"
+
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            TAG="$INPUT_TAG"
+            if [[ -z "$TAG" ]]; then
+              TAG="v${PUBSPEC_NAME}"
+            fi
+            IS_DRAFT="$INPUT_DRAFT"
+            if [[ "$INPUT_PRERELEASE" == "true" ]] || [[ "$TAG" == *-* ]]; then
+              IS_PRERELEASE="true"
+            else
+              IS_PRERELEASE="false"
+            fi
+          else
+            TAG="${GITHUB_REF_NAME}"
+            IS_DRAFT="false"
+            if [[ "$TAG" == *-* ]]; then
+              IS_PRERELEASE="true"
+            else
+              IS_PRERELEASE="false"
+            fi
+          fi
+
+          RAW_NAME="${TAG#v}"
+          BUILD_NAME="${RAW_NAME%%-*}"
+          if [[ ! "$BUILD_NAME" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]]; then
+            BUILD_NAME="${PUBSPEC_NAME%%-*}"
+          fi
+          BUILD_NUMBER="${GITHUB_RUN_NUMBER}"
+
+          {
+            echo "tag=${TAG}"
+            echo "version=${TAG}"
+            echo "build_name=${BUILD_NAME}"
+            echo "build_number=${BUILD_NUMBER}"
+            echo "is_prerelease=${IS_PRERELEASE}"
+            echo "is_draft=${IS_DRAFT}"
+          } >> "$GITHUB_OUTPUT"
+
+          echo "Resolved release metadata: tag=${TAG}, build_name=${BUILD_NAME}, build_number=${BUILD_NUMBER}, prerelease=${IS_PRERELEASE}, draft=${IS_DRAFT}"
+
+  build-android:
+    name: Build Android APK
+    needs: prepare
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Normalize Gradle wrapper distributionUrl for CI
+        shell: bash
+        run: |
+          set -euo pipefail
+          WRAPPER_FILE="android/gradle/wrapper/gradle-wrapper.properties"
+          if grep -q '^distributionUrl=file://' "$WRAPPER_FILE"; then
+            sed -i 's|^distributionUrl=file://.*/\(gradle-[^/]*\.zip\)$|distributionUrl=https\\://services.gradle.org/distributions/\1|' "$WRAPPER_FILE"
+            cat "$WRAPPER_FILE"
+          fi
+
+      - name: Install dependencies and generate localizations
+        run: |
+          flutter pub get
+          flutter gen-l10n
+
+      - name: Build Android release APK
+        env:
+          BUILD_NAME: ${{ needs.prepare.outputs.build_name }}
+          BUILD_NUMBER: ${{ needs.prepare.outputs.build_number }}
+        run: flutter build apk --release --build-name="$BUILD_NAME" --build-number="$BUILD_NUMBER"
+
+      - name: Package Android APK
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          mkdir -p dist
+          cp build/app/outputs/flutter-apk/app-release.apk "dist/neopass-${VERSION}-android.apk"
+
+      - name: Upload Android artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-release
+          path: dist/neopass-*-android.apk
+          if-no-files-found: error
+
+  build-ios:
+    name: Build iOS Unsigned IPA
+    needs: prepare
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies and generate localizations
+        run: |
+          flutter pub get
+          flutter gen-l10n
+
+      - name: Build iOS release (no codesign)
+        env:
+          BUILD_NAME: ${{ needs.prepare.outputs.build_name }}
+          BUILD_NUMBER: ${{ needs.prepare.outputs.build_number }}
+        run: flutter build ios --release --no-codesign --build-name="$BUILD_NAME" --build-number="$BUILD_NUMBER"
+
+      - name: Package unsigned IPA
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist build/ios/ipa/Payload
+          cp -R build/ios/iphoneos/Runner.app build/ios/ipa/Payload/
+          (cd build/ios/ipa && zip -r -y "$GITHUB_WORKSPACE/dist/neopass-${VERSION}-ios-unsigned.ipa" Payload)
+
+      - name: Upload iOS artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-release
+          path: dist/neopass-*-ios-unsigned.ipa
+          if-no-files-found: error
+
+  build-macos:
+    name: Build macOS Unsigned DMG
+    needs: prepare
+    runs-on: macos-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies and generate localizations
+        run: |
+          flutter pub get
+          flutter gen-l10n
+
+      - name: Build macOS release (ad-hoc signed)
+        env:
+          BUILD_NAME: ${{ needs.prepare.outputs.build_name }}
+          BUILD_NUMBER: ${{ needs.prepare.outputs.build_number }}
+        run: flutter build macos --release --build-name="$BUILD_NAME" --build-number="$BUILD_NUMBER"
+
+      - name: Package macOS DMG
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist build/macos/dmg_staging
+          cp -R build/macos/Build/Products/Release/password_manager.app build/macos/dmg_staging/
+          ln -s /Applications build/macos/dmg_staging/Applications
+          DMG_PATH="dist/neopass-${VERSION}-macos-unsigned.dmg"
+          for attempt in 1 2 3; do
+            if hdiutil create -volname "NeoPass" -srcfolder build/macos/dmg_staging -ov -format UDZO "$DMG_PATH"; then
+              break
+            fi
+            if [[ "$attempt" -eq 3 ]]; then
+              echo "hdiutil create failed after 3 attempts" >&2
+              exit 1
+            fi
+            sleep 5
+          done
+
+      - name: Upload macOS artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-release
+          path: dist/neopass-*-macos-unsigned.dmg
+          if-no-files-found: error
+
+  build-windows:
+    name: Build Windows Portable ZIP
+    needs: prepare
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies and generate localizations
+        shell: pwsh
+        run: |
+          flutter pub get
+          flutter gen-l10n
+
+      - name: Build Windows release
+        shell: pwsh
+        env:
+          BUILD_NAME: ${{ needs.prepare.outputs.build_name }}
+          BUILD_NUMBER: ${{ needs.prepare.outputs.build_number }}
+        run: flutter build windows --release --build-name="$env:BUILD_NAME" --build-number="$env:BUILD_NUMBER"
+
+      - name: Package Windows portable ZIP
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Compress-Archive -Path "build\windows\x64\runner\Release\*" -DestinationPath "dist\neopass-$env:VERSION-windows-x64.zip" -Force
+
+      - name: Upload Windows artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-release
+          path: dist/neopass-*-windows-x64.zip
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: [prepare, build-android, build-ios, build-macos, build-windows]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all platform artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: Generate SHA-256 checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd artifacts
+          sha256sum * > SHA256SUMS.txt
+          ls -lh
+          cat SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.prepare.outputs.tag }}
+          name: NeoPass ${{ needs.prepare.outputs.tag }}
+          draft: ${{ needs.prepare.outputs.is_draft == 'true' }}
+          prerelease: ${{ needs.prepare.outputs.is_prerelease == 'true' }}
+          generate_release_notes: true
+          body: |
+            ### 发行说明 / 安装提示（无开发者账号签名版本）
+
+            - **Android** (`neopass-${{ needs.prepare.outputs.version }}-android.apk`)：使用测试签名打包，下载后直接安装即可。
+            - **iOS** (`neopass-${{ needs.prepare.outputs.version }}-ios-unsigned.ipa`)：未签名 IPA，需使用 AltStore、Sideloadly、TrollStore 或其他自签名工具安装。
+            - **macOS** (`neopass-${{ needs.prepare.outputs.version }}-macos-unsigned.dmg`)：未经过 Apple 公证的自签名版本。将 `password_manager.app` 拖入「应用程序」后，如系统提示「已损坏」或「无法验证开发者」，请在终端执行：
+              ```bash
+              xattr -cr /Applications/password_manager.app
+              ```
+            - **Windows** (`neopass-${{ needs.prepare.outputs.version }}-windows-x64.zip`)：便携免安装版，解压后运行 `password_manager.exe`。如首次运行触发 SmartScreen 提示，点击「更多信息 → 仍要运行」。
+            - **完整性校验**：`SHA256SUMS.txt` 包含以上所有产物的 SHA-256 校验值。
+          files: artifacts/*
