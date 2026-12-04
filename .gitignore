@@ -68,3 +68,4 @@ macos/.symlinks/
 .env
 .env.*
 !.env.example
+.gitnexus
