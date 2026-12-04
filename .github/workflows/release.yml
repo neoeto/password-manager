@@ -11,6 +11,26 @@ on:
         required: false
         type: string
         default: ''
+      build_android:
+        description: 'Build Android APK'
+        required: false
+        type: boolean
+        default: true
+      build_ios:
+        description: 'Build iOS unsigned IPA'
+        required: false
+        type: boolean
+        default: true
+      build_macos:
+        description: 'Build macOS unsigned DMG'
+        required: false
+        type: boolean
+        default: true
+      build_windows:
+        description: 'Build Windows portable ZIP'
+        required: false
+        type: boolean
+        default: true
       draft:
         description: 'Create release as draft'
         required: false
@@ -43,6 +63,10 @@ jobs:
       build_number: ${{ steps.meta.outputs.build_number }}
       is_prerelease: ${{ steps.meta.outputs.is_prerelease }}
       is_draft: ${{ steps.meta.outputs.is_draft }}
+      build_android: ${{ steps.meta.outputs.build_android }}
+      build_ios: ${{ steps.meta.outputs.build_ios }}
+      build_macos: ${{ steps.meta.outputs.build_macos }}
+      build_windows: ${{ steps.meta.outputs.build_windows }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -55,6 +79,10 @@ jobs:
           INPUT_TAG: ${{ inputs.tag }}
           INPUT_DRAFT: ${{ inputs.draft }}
           INPUT_PRERELEASE: ${{ inputs.prerelease }}
+          INPUT_BUILD_ANDROID: ${{ inputs.build_android }}
+          INPUT_BUILD_IOS: ${{ inputs.build_ios }}
+          INPUT_BUILD_MACOS: ${{ inputs.build_macos }}
+          INPUT_BUILD_WINDOWS: ${{ inputs.build_windows }}
         run: |
           set -euo pipefail
 
@@ -72,6 +100,10 @@ jobs:
             else
               IS_PRERELEASE="false"
             fi
+            BUILD_ANDROID="${INPUT_BUILD_ANDROID:-true}"
+            BUILD_IOS="${INPUT_BUILD_IOS:-true}"
+            BUILD_MACOS="${INPUT_BUILD_MACOS:-true}"
+            BUILD_WINDOWS="${INPUT_BUILD_WINDOWS:-true}"
           else
             TAG="${GITHUB_REF_NAME}"
             IS_DRAFT="false"
@@ -80,6 +112,15 @@ jobs:
             else
               IS_PRERELEASE="false"
             fi
+            BUILD_ANDROID="true"
+            BUILD_IOS="true"
+            BUILD_MACOS="true"
+            BUILD_WINDOWS="true"
+          fi
+
+          if [[ "$BUILD_ANDROID" != "true" && "$BUILD_IOS" != "true" && "$BUILD_MACOS" != "true" && "$BUILD_WINDOWS" != "true" ]]; then
+            echo "::error::At least one platform must be selected."
+            exit 1
           fi
 
           RAW_NAME="${TAG#v}"
@@ -96,13 +137,18 @@ jobs:
             echo "build_number=${BUILD_NUMBER}"
             echo "is_prerelease=${IS_PRERELEASE}"
             echo "is_draft=${IS_DRAFT}"
+            echo "build_android=${BUILD_ANDROID}"
+            echo "build_ios=${BUILD_IOS}"
+            echo "build_macos=${BUILD_MACOS}"
+            echo "build_windows=${BUILD_WINDOWS}"
           } >> "$GITHUB_OUTPUT"
 
-          echo "Resolved release metadata: tag=${TAG}, build_name=${BUILD_NAME}, build_number=${BUILD_NUMBER}, prerelease=${IS_PRERELEASE}, draft=${IS_DRAFT}"
+          echo "Resolved release metadata: tag=${TAG}, build_name=${BUILD_NAME}, build_number=${BUILD_NUMBER}, prerelease=${IS_PRERELEASE}, draft=${IS_DRAFT}, platforms=(android=${BUILD_ANDROID}, ios=${BUILD_IOS}, macos=${BUILD_MACOS}, windows=${BUILD_WINDOWS})"
 
   build-android:
     name: Build Android APK
     needs: prepare
+    if: needs.prepare.outputs.build_android == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -159,6 +205,7 @@ jobs:
   build-ios:
     name: Build iOS Unsigned IPA
     needs: prepare
+    if: needs.prepare.outputs.build_ios == 'true'
     runs-on: macos-latest
     steps:
       - name: Checkout repository
@@ -201,6 +248,7 @@ jobs:
   build-macos:
     name: Build macOS Unsigned DMG
     needs: prepare
+    if: needs.prepare.outputs.build_macos == 'true'
     runs-on: macos-latest
     steps:
       - name: Checkout repository
@@ -254,6 +302,7 @@ jobs:
   build-windows:
     name: Build Windows Portable ZIP
     needs: prepare
+    if: needs.prepare.outputs.build_windows == 'true'
     runs-on: windows-latest
     steps:
       - name: Checkout repository
@@ -297,6 +346,19 @@ jobs:
   release:
     name: Publish GitHub Release
     needs: [prepare, build-android, build-ios, build-macos, build-windows]
+    if: >-
+      always() &&
+      needs.prepare.result == 'success' &&
+      contains(fromJSON('["success", "skipped"]'), needs.build-android.result) &&
+      contains(fromJSON('["success", "skipped"]'), needs.build-ios.result) &&
+      contains(fromJSON('["success", "skipped"]'), needs.build-macos.result) &&
+      contains(fromJSON('["success", "skipped"]'), needs.build-windows.result) &&
+      (
+        needs.build-android.result == 'success' ||
+        needs.build-ios.result == 'success' ||
+        needs.build-macos.result == 'success' ||
+        needs.build-windows.result == 'success'
+      )
     runs-on: ubuntu-latest
     steps:
       - name: Download all platform artifacts
@@ -310,9 +372,39 @@ jobs:
         run: |
           set -euo pipefail
           cd artifacts
+          rm -f SHA256SUMS.txt
           sha256sum * > SHA256SUMS.txt
           ls -lh
           cat SHA256SUMS.txt
+
+      - name: Generate release notes body
+        shell: bash
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          BUILD_ANDROID: ${{ needs.prepare.outputs.build_android }}
+          BUILD_IOS: ${{ needs.prepare.outputs.build_ios }}
+          BUILD_MACOS: ${{ needs.prepare.outputs.build_macos }}
+          BUILD_WINDOWS: ${{ needs.prepare.outputs.build_windows }}
+        run: |
+          set -euo pipefail
+          {
+            printf '%s\n\n' '### 发行说明 / 安装提示（无开发者账号签名版本）'
+            if [[ "$BUILD_ANDROID" == "true" ]]; then
+              printf -- '- **Android** (`neopass-%s-android.apk`)：使用测试签名打包，下载后直接安装即可。\n' "$VERSION"
+            fi
+            if [[ "$BUILD_IOS" == "true" ]]; then
+              printf -- '- **iOS** (`neopass-%s-ios-unsigned.ipa`)：未签名 IPA，需使用 AltStore、Sideloadly、TrollStore 或其他自签名工具安装。\n' "$VERSION"
+            fi
+            if [[ "$BUILD_MACOS" == "true" ]]; then
+              printf -- '- **macOS** (`neopass-%s-macos-unsigned.dmg`)：未经过 Apple 公证的自签名版本。将 `password_manager.app` 拖入「应用程序」后，如系统提示「已损坏」或「无法验证开发者」，请在终端执行：\n' "$VERSION"
+              printf '  ```bash\n  xattr -cr /Applications/password_manager.app\n  ```\n'
+            fi
+            if [[ "$BUILD_WINDOWS" == "true" ]]; then
+              printf -- '- **Windows** (`neopass-%s-windows-x64.zip`)：便携免安装版，解压后运行 `password_manager.exe`。如首次运行触发 SmartScreen 提示，点击「更多信息 → 仍要运行」。\n' "$VERSION"
+            fi
+            printf -- '- **完整性校验**：`SHA256SUMS.txt` 包含以上所有产物的 SHA-256 校验值。\n'
+          } > release_body.md
+          cat release_body.md
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
@@ -322,15 +414,5 @@ jobs:
           draft: ${{ needs.prepare.outputs.is_draft == 'true' }}
           prerelease: ${{ needs.prepare.outputs.is_prerelease == 'true' }}
           generate_release_notes: true
-          body: |
-            ### 发行说明 / 安装提示（无开发者账号签名版本）
-
-            - **Android** (`neopass-${{ needs.prepare.outputs.version }}-android.apk`)：使用测试签名打包，下载后直接安装即可。
-            - **iOS** (`neopass-${{ needs.prepare.outputs.version }}-ios-unsigned.ipa`)：未签名 IPA，需使用 AltStore、Sideloadly、TrollStore 或其他自签名工具安装。
-            - **macOS** (`neopass-${{ needs.prepare.outputs.version }}-macos-unsigned.dmg`)：未经过 Apple 公证的自签名版本。将 `password_manager.app` 拖入「应用程序」后，如系统提示「已损坏」或「无法验证开发者」，请在终端执行：
-              ```bash
-              xattr -cr /Applications/password_manager.app
-              ```
-            - **Windows** (`neopass-${{ needs.prepare.outputs.version }}-windows-x64.zip`)：便携免安装版，解压后运行 `password_manager.exe`。如首次运行触发 SmartScreen 提示，点击「更多信息 → 仍要运行」。
-            - **完整性校验**：`SHA256SUMS.txt` 包含以上所有产物的 SHA-256 校验值。
+          body_path: release_body.md
           files: artifacts/*
