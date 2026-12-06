@@ -156,8 +156,19 @@ class VaultCryptoService {
   }
 
   /// 使用 PBKDF2-HMAC-SHA256 从主密码和盐值派生 256-bit KEK
-  Future<Uint8List> deriveKey(String password, Uint8List salt) async {
-    final key = await _kdf.deriveKey(
+  Future<Uint8List> deriveKey(
+    String password,
+    Uint8List salt, {
+    int iterations = kdfIterations,
+  }) async {
+    final kdf = iterations == kdfIterations
+        ? _kdf
+        : Pbkdf2(
+            macAlgorithm: Hmac.sha256(),
+            iterations: iterations,
+            bits: 256,
+          );
+    final key = await kdf.deriveKey(
       secretKey: SecretKey(utf8.encode(password)),
       nonce: salt,
     );
@@ -207,5 +218,20 @@ class VaultCryptoService {
   Future<Uint8List> unwrapDek(EncryptedPayload payload, Uint8List kek) async {
     final data = await decryptJson(payload, kek);
     return Uint8List.fromList(base64Decode(data['dek'] as String));
+  }
+
+  /// 用 KEK 包裹 SQLCipher 数据库加密密钥（独立随机 Nonce）
+  Future<EncryptedPayload> wrapDbKey(String dbKeyHex, Uint8List kek) {
+    return encryptJson({'dbKey': dbKeyHex}, kek);
+  }
+
+  /// 用 KEK 解包 SQLCipher 数据库加密密钥，密码错误时 MAC 校验失败
+  Future<String> unwrapDbKey(EncryptedPayload payload, Uint8List kek) async {
+    final data = await decryptJson(payload, kek);
+    final dbKey = data['dbKey'] as String?;
+    if (dbKey == null || dbKey.isEmpty) {
+      throw const FormatException('Missing dbKey in wrapped payload');
+    }
+    return dbKey;
   }
 }

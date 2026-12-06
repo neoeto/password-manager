@@ -33,12 +33,28 @@ class FlutterVaultSecretStorage implements VaultSecretStorage {
 
   static const _defaultPromptTitle = 'Authenticate to access secure data';
 
+  /// Android 生物识别保护存储的独立命名空间。
+  ///
+  /// 与默认标准存储（保存 `vault_db_encryption_key`）隔离 SharedPreferences、
+  /// 算法配置标记、包裹密钥存储和 Android KeyStore alias，避免两套算法
+  /// 共用命名空间时触发反向迁移降级或 `resetOnError` 清库。
+  static const androidBiometricNamespace = 'neopass_biometric';
+
+  @visibleForTesting
+  static AndroidOptions androidStandardOptions() => const AndroidOptions(
+    resetOnError: false,
+  );
+
   @visibleForTesting
   static AndroidOptions androidBiometricOptions(String promptTitle) =>
       AndroidOptions.biometric(
         enforceBiometrics: true,
+        resetOnError: false,
+        biometricType: AndroidBiometricType.strongBiometricOnly,
+        storageNamespace: androidBiometricNamespace,
         biometricPromptTitle: promptTitle,
-        biometricPromptSubtitle: 'Use biometrics or device credentials',
+        biometricPromptSubtitle: 'Use strong biometrics to unlock',
+        biometricPromptNegativeButton: 'Cancel',
       );
 
   @visibleForTesting
@@ -100,9 +116,11 @@ class FlutterVaultSecretStorage implements VaultSecretStorage {
     );
   }
 
-  AndroidOptions? _androidOptions(VaultSecretScope scope, String? promptTitle) {
-    if (scope != VaultSecretScope.biometricProtected) return null;
-    return androidBiometricOptions(promptTitle ?? _defaultPromptTitle);
+  AndroidOptions _androidOptions(VaultSecretScope scope, String? promptTitle) {
+    if (scope == VaultSecretScope.biometricProtected) {
+      return androidBiometricOptions(promptTitle ?? _defaultPromptTitle);
+    }
+    return androidStandardOptions();
   }
 
   IOSOptions? _iosOptions(VaultSecretScope scope) {
@@ -121,33 +139,80 @@ class FlutterVaultSecretStorage implements VaultSecretStorage {
   }
 }
 
-/// 生物识别密钥仓库：在系统安全存储中以生物识别保护级别存取 DEK
-/// 开启生物识别时，DEK 明文写入安全存储；解锁时通过生物识别认证后读取
+/// 生物识别解锁所需的密钥材料：包含条目加密 DEK 与（v2 架构下的）SQLCipher 数据库密钥
+class VaultUnlockMaterial {
+  const VaultUnlockMaterial({required this.dek, this.dbKey});
+
+  final Uint8List dek;
+  final String? dbKey;
+}
+
+/// 生物识别密钥仓库：在系统安全存储中以生物识别保护级别存取解锁密钥材料
+/// 开启生物识别时写入受平台访问控制保护的存储；解锁时通过生物识别认证后读取
 class BiometricVaultKeyStore {
   BiometricVaultKeyStore(this._storage);
 
-  /// DEK 在安全存储中的标识
+  /// 生物识别解锁材料在安全存储中的标识
   static const protectedDekKey = 'biometric_protected_dek';
 
   final VaultSecretStorage _storage;
 
-  Future<void> storeDek(Uint8List dek, {required String promptTitle}) {
-    return _storage.write(
+  Future<void> storeMaterial(
+    VaultUnlockMaterial material, {
+    required String promptTitle,
+  }) async {
+    await _purgeLegacyAndroidSharedNamespaceDek();
+    final encoded = material.dbKey != null
+        ? jsonEncode({
+            'v': 2,
+            'dek': base64Encode(material.dek),
+            'dbKey': material.dbKey,
+          })
+        : base64Encode(material.dek);
+    await _storage.write(
       key: protectedDekKey,
-      value: base64Encode(dek),
+      value: encoded,
       scope: VaultSecretScope.biometricProtected,
       promptTitle: promptTitle,
     );
   }
 
-  Future<Uint8List?> readDek({required String promptTitle}) async {
+  Future<VaultUnlockMaterial?> readMaterial({
+    required String promptTitle,
+  }) async {
     final encoded = await _storage.read(
       key: protectedDekKey,
       scope: VaultSecretScope.biometricProtected,
       promptTitle: promptTitle,
     );
-    if (encoded == null) return null;
-    return Uint8List.fromList(base64Decode(encoded));
+    if (encoded == null) {
+      await _purgeLegacyAndroidSharedNamespaceDek();
+      return null;
+    }
+    final trimmed = encoded.trimLeft();
+    if (trimmed.startsWith('{')) {
+      final decoded = jsonDecode(trimmed);
+      if (decoded is Map && decoded['dek'] is String) {
+        return VaultUnlockMaterial(
+          dek: Uint8List.fromList(base64Decode(decoded['dek'] as String)),
+          dbKey: decoded['dbKey'] as String?,
+        );
+      }
+      return null;
+    }
+    return VaultUnlockMaterial(dek: Uint8List.fromList(base64Decode(encoded)));
+  }
+
+  Future<void> storeDek(Uint8List dek, {required String promptTitle}) {
+    return storeMaterial(
+      VaultUnlockMaterial(dek: dek),
+      promptTitle: promptTitle,
+    );
+  }
+
+  Future<Uint8List?> readDek({required String promptTitle}) async {
+    final material = await readMaterial(promptTitle: promptTitle);
+    return material?.dek;
   }
 
   Future<void> clear() async {
@@ -155,5 +220,24 @@ class BiometricVaultKeyStore {
       key: protectedDekKey,
       scope: VaultSecretScope.biometricProtected,
     );
+    await _purgeLegacyAndroidSharedNamespaceDek();
+  }
+
+  /// Android 旧版本未设置 `storageNamespace`，`biometric_protected_dek` 可能
+  /// 遗留在默认 `standard` 命名空间中。在 Android 平台下清理该旧键，避免
+  /// 未受生物识别保护的 DEK 残留。
+  ///
+  /// 仅限 Android：iOS 上 `standard` 与 `biometricProtected` 共享同一 Keychain
+  /// service，按 key 删除会影响受保护条目。
+  Future<void> _purgeLegacyAndroidSharedNamespaceDek() async {
+    if (defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      await _storage.delete(
+        key: protectedDekKey,
+        scope: VaultSecretScope.standard,
+      );
+    } catch (_) {
+      // 忽略旧键不存在或存储初始化异常
+    }
   }
 }

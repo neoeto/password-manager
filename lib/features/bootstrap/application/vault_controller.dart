@@ -46,11 +46,18 @@ class VaultController extends ChangeNotifier {
     loading = true;
     notifyListeners();
     try {
+      biometricAvailable = isBiometricSecurelySupported();
       hasVault = await _repository.hasVault();
+      if (!biometricAvailable) {
+        await _repository.purgeUnsupportedBiometricMaterial();
+      }
       biometricsEnabled =
-          hasVault && await _repository.setting('biometric_enabled') == 'true';
+          biometricAvailable &&
+          hasVault &&
+          await _repository.setting('biometric_enabled') == 'true';
       autoLockSeconds = hasVault ? await _readAutoLockSeconds() : 300;
-      _biometricAutoPromptEligible = hasVault && biometricsEnabled;
+      _biometricAutoPromptEligible =
+          biometricAvailable && hasVault && biometricsEnabled;
     } catch (e) {
       debugPrint('VaultController.initialize failed: $e');
       hasVault = false;
@@ -67,6 +74,7 @@ class VaultController extends ChangeNotifier {
       unlocked = true;
       _biometricAutoPromptEligible = false;
       biometricsEnabled =
+          biometricAvailable &&
           await _repository.setting('biometric_enabled') == 'true';
       autoLockSeconds = await _readAutoLockSeconds();
       await refreshEntries();
@@ -80,6 +88,7 @@ class VaultController extends ChangeNotifier {
       unlocked = true;
       _biometricAutoPromptEligible = false;
       biometricsEnabled =
+          biometricAvailable &&
           await _repository.setting('biometric_enabled') == 'true';
       autoLockSeconds = await _readAutoLockSeconds();
       await refreshEntries();
@@ -105,8 +114,12 @@ class VaultController extends ChangeNotifier {
     });
   }
 
-  /// 锁定保险库：清除内存中的 DEK，重置条目列表
+  /// 锁定保险库：清零并清除内存中的 DEK，关闭 SQLCipher 数据库连接，重置条目列表
   void lock({bool allowBiometricAutoPrompt = false}) {
+    final dek = _dek;
+    if (dek != null) {
+      dek.fillRange(0, dek.length, 0);
+    }
     _dek = null;
     unlocked = false;
     entries = const [];
@@ -114,6 +127,7 @@ class VaultController extends ChangeNotifier {
     _biometricAutoPromptEligible =
         allowBiometricAutoPrompt && biometricsEnabled;
     _autoLockTimer?.cancel();
+    unawaited(_repository.lock());
     notifyListeners();
   }
 

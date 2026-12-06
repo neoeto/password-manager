@@ -13,6 +13,7 @@ import '../../../core/security/platform_secret_storage.dart';
 import '../../../core/security/vault_error_code.dart';
 import '../../../core/security/vault_reset_biometric_guard.dart';
 import '../../../core/storage/vault_database.dart';
+import '../../../core/storage/vault_header_store.dart';
 import '../../../core/sync/lan_sync_crypto.dart';
 import '../../../core/sync/lan_sync_models.dart';
 import '../../../core/webdav/webdav_service.dart';
@@ -30,17 +31,19 @@ class VaultAuthException implements Exception {
 class VaultRepository implements LanSyncStore {
   VaultRepository({
     VaultDatabase? database,
+    VaultHeaderStore? headerStore,
     VaultCryptoService? crypto,
     VaultSecretStorage? secretStorage,
     BiometricVaultKeyStore? biometricKeyStore,
     LocalAuthentication? localAuth,
     VaultResetBiometricAuthenticator? resetBiometricAuthenticator,
     LanSyncCrypto? syncCrypto,
-  }) : _database = database ??
+  }) : _database =
+           database ??
            VaultDatabase(
-             secretStorage:
-                 secretStorage ?? createPlatformSecretStorage(),
+             secretStorage: secretStorage ?? createPlatformSecretStorage(),
            ),
+       _headerStoreOverride = headerStore,
        _crypto = crypto ?? VaultCryptoService(),
        _biometricKeyStore =
            biometricKeyStore ??
@@ -52,6 +55,7 @@ class VaultRepository implements LanSyncStore {
        _syncCrypto = syncCrypto ?? LanSyncCrypto();
 
   final VaultDatabase _database;
+  final VaultHeaderStore? _headerStoreOverride;
   final VaultCryptoService _crypto;
   final BiometricVaultKeyStore _biometricKeyStore;
   final LocalAuthentication _localAuth;
@@ -59,77 +63,269 @@ class VaultRepository implements LanSyncStore {
   final LanSyncCrypto _syncCrypto;
   final _uuid = const Uuid();
 
+  late final VaultHeaderStore _headerStore =
+      _headerStoreOverride ??
+      VaultHeaderStore(headerPathProvider: _database.resolveHeaderPath);
+
+  String? _activeDbKey;
+
+  bool get _useHeaderFlow => !_database.isInjected;
+
   VaultResetBiometricGuard get _resetBiometricGuard => VaultResetBiometricGuard(
     _resetBiometricAuthenticator ??
         _LocalVaultResetBiometricAuthenticator(_localAuth),
   );
 
   Future<bool> hasVault() async {
-    final db = await _database.database;
-    final rows = await db.query(
-      'vault_metadata',
-      where: 'key = ?',
-      whereArgs: ['wrapped_dek_cipher_text'],
-      limit: 1,
-    );
-    return rows.isNotEmpty;
+    if (!_useHeaderFlow) {
+      final db = await _database.database;
+      final rows = await db.query(
+        'vault_metadata',
+        where: 'key = ?',
+        whereArgs: ['wrapped_dek_cipher_text'],
+        limit: 1,
+      );
+      return rows.isNotEmpty;
+    }
+
+    if (await _headerStore.exists()) {
+      return true;
+    }
+
+    // 兼容检查：尚未迁移到 vault_header.json 的旧版加密数据库
+    if (!await _database.hasDatabaseFile()) {
+      return false;
+    }
+    final legacyKey = await _database.readLegacyStoredKey();
+    if (legacyKey == null || legacyKey.isEmpty) {
+      return false;
+    }
+    final openedHere = !_database.isOpen;
+    try {
+      final db = openedHere
+          ? await _database.openWithKey(legacyKey)
+          : await _database.database;
+      final rows = await db.query(
+        'vault_metadata',
+        where: 'key = ?',
+        whereArgs: ['wrapped_dek_cipher_text'],
+        limit: 1,
+      );
+      return rows.isNotEmpty;
+    } finally {
+      if (openedHere) {
+        await _database.close();
+      }
+    }
   }
 
-  /// 创建新保险库：生成随机 DEK → 派生 KEK → 用 KEK 包裹 DEK → 写入元数据
+  /// 创建新保险库：生成随机 DEK 与独立 DB 密钥 → 派生 KEK → 用 KEK 分别包裹 DEK 与 DB 密钥
+  /// → 打开 SQLCipher 数据库并原子写入 `vault_header.json`
   Future<Uint8List> createVault(String masterPassword) async {
     final strength = evaluatePassword(masterPassword);
     if (!strength.isAcceptable) {
       throw const VaultAuthException(VaultErrorCode.passwordTooWeak);
     }
     await _biometricKeyStore.clear();
-    await _database.clearAll();
     final dek = _crypto.randomBytes(32);
     final salt = _crypto.randomBytes(16);
     final kek = await _crypto.deriveKey(masterPassword, salt);
-    final wrapped = await _crypto.wrapDek(dek, kek);
+    final wrappedDek = await _crypto.wrapDek(dek, kek);
+    final createdAt = DateTime.now().toIso8601String();
+
+    if (_useHeaderFlow) {
+      final dbKey = VaultDatabase.generateHexKey();
+      final wrappedDbKey = await _crypto.wrapDbKey(dbKey, kek);
+      await _database.deleteVaultFiles();
+      await _database.deleteLegacyStoredKey();
+      await _database.openWithKey(dbKey);
+      _activeDbKey = dbKey;
+
+      await _setMetadata({
+        'schema_version': VaultHeader.currentSchemaVersion.toString(),
+        'kdf': 'PBKDF2-HMAC-SHA256',
+        'kdf_iterations': VaultCryptoService.kdfIterations.toString(),
+        'kdf_salt': base64Encode(salt),
+        'wrapped_dek_nonce': wrappedDek.nonce,
+        'wrapped_dek_cipher_text': wrappedDek.cipherText,
+        'wrapped_dek_mac': wrappedDek.mac,
+        'created_at': createdAt,
+      });
+      await _writeDbSetting('biometric_enabled', 'false');
+      await _writeDbSetting('auto_lock_seconds', '300');
+
+      await _headerStore.write(
+        VaultHeader(
+          schemaVersion: VaultHeader.currentSchemaVersion,
+          kdf: 'PBKDF2-HMAC-SHA256',
+          kdfIterations: VaultCryptoService.kdfIterations,
+          kdfSalt: base64Encode(salt),
+          wrappedDek: wrappedDek,
+          wrappedDbKey: wrappedDbKey,
+          biometricEnabled: false,
+          autoLockSeconds: 300,
+          createdAt: createdAt,
+        ),
+      );
+      return dek;
+    }
+
+    await _database.clearAll();
     await _setMetadata({
       'schema_version': '1',
       'kdf': 'PBKDF2-HMAC-SHA256',
       'kdf_iterations': VaultCryptoService.kdfIterations.toString(),
       'kdf_salt': base64Encode(salt),
-      'wrapped_dek_nonce': wrapped.nonce,
-      'wrapped_dek_cipher_text': wrapped.cipherText,
-      'wrapped_dek_mac': wrapped.mac,
-      'created_at': DateTime.now().toIso8601String(),
+      'wrapped_dek_nonce': wrappedDek.nonce,
+      'wrapped_dek_cipher_text': wrappedDek.cipherText,
+      'wrapped_dek_mac': wrappedDek.mac,
+      'created_at': createdAt,
     });
     await setSetting('biometric_enabled', 'false');
     await setSetting('auto_lock_seconds', '300');
     return dek;
   }
 
-  /// 使用主密码解锁：读取 KDF 参数 → 派生 KEK → 解包 DEK
+  /// 使用主密码解锁：读取 KDF 参数 → 派生 KEK → 解包 DEK 与 DB 密钥 → 打开 SQLCipher 数据库
   /// 密码错误时 AES-GCM MAC 校验失败，抛出 incorrectPassword 异常
   Future<Uint8List> unlockWithMasterPassword(String masterPassword) async {
-    final vaultMetadata = await metadata();
-    if (vaultMetadata.isEmpty) {
+    if (!_useHeaderFlow) {
+      final vaultMetadata = await metadata();
+      if (vaultMetadata.isEmpty) {
+        throw const VaultAuthException(VaultErrorCode.vaultNotFound);
+      }
+      final salt = base64Decode(vaultMetadata['kdf_salt']!);
+      final iterations =
+          int.tryParse(vaultMetadata['kdf_iterations'] ?? '') ??
+          VaultCryptoService.kdfIterations;
+      final kek = await _crypto.deriveKey(
+        masterPassword,
+        Uint8List.fromList(salt),
+        iterations: iterations,
+      );
+      try {
+        return await _crypto.unwrapDek(
+          EncryptedPayload(
+            nonce: vaultMetadata['wrapped_dek_nonce']!,
+            cipherText: vaultMetadata['wrapped_dek_cipher_text']!,
+            mac: vaultMetadata['wrapped_dek_mac']!,
+          ),
+          kek,
+        );
+      } on SecretBoxAuthenticationError {
+        throw const VaultAuthException(VaultErrorCode.incorrectPassword);
+      }
+    }
+
+    final header = await _headerStore.read();
+    if (header != null) {
+      final salt = base64Decode(header.kdfSalt);
+      final kek = await _crypto.deriveKey(
+        masterPassword,
+        Uint8List.fromList(salt),
+        iterations: header.kdfIterations,
+      );
+      try {
+        final dek = await _crypto.unwrapDek(header.wrappedDek, kek);
+        final dbKey = await _crypto.unwrapDbKey(header.wrappedDbKey, kek);
+        await _database.openWithKey(dbKey);
+        _activeDbKey = dbKey;
+        return dek;
+      } on SecretBoxAuthenticationError {
+        throw const VaultAuthException(VaultErrorCode.incorrectPassword);
+      }
+    }
+
+    return _unlockAndMigrateLegacyVault(masterPassword);
+  }
+
+  /// 兼容旧版 v1 保险库的一次性平滑迁移：
+  /// 用旧存储密钥打开数据库 → 校验主密码解出 DEK → 生成全新随机 DB 密钥并执行 SQLCipher
+  /// `PRAGMA rekey` → 写入 `vault_header.json` → 彻底删除旧版落盘密钥（含 macOS 旧文件）。
+  Future<Uint8List> _unlockAndMigrateLegacyVault(String masterPassword) async {
+    if (!await _database.hasDatabaseFile()) {
       throw const VaultAuthException(VaultErrorCode.vaultNotFound);
     }
-    final salt = base64Decode(vaultMetadata['kdf_salt']!);
-    final kek = await _crypto.deriveKey(
-      masterPassword,
-      Uint8List.fromList(salt),
-    );
+
+    await _database.openLegacy();
     try {
-      return await _crypto.unwrapDek(
-        EncryptedPayload(
-          nonce: vaultMetadata['wrapped_dek_nonce']!,
-          cipherText: vaultMetadata['wrapped_dek_cipher_text']!,
-          mac: vaultMetadata['wrapped_dek_mac']!,
-        ),
-        kek,
+      final vaultMetadata = await metadata();
+      if (vaultMetadata.isEmpty ||
+          vaultMetadata['kdf_salt'] == null ||
+          vaultMetadata['wrapped_dek_cipher_text'] == null) {
+        await _database.close();
+        throw const VaultAuthException(VaultErrorCode.vaultNotFound);
+      }
+
+      final salt = base64Decode(vaultMetadata['kdf_salt']!);
+      final iterations =
+          int.tryParse(vaultMetadata['kdf_iterations'] ?? '') ??
+          VaultCryptoService.kdfIterations;
+      final kek = await _crypto.deriveKey(
+        masterPassword,
+        Uint8List.fromList(salt),
+        iterations: iterations,
       );
-    } on SecretBoxAuthenticationError {
-      throw const VaultAuthException(VaultErrorCode.incorrectPassword);
+
+      final wrappedDek = EncryptedPayload(
+        nonce: vaultMetadata['wrapped_dek_nonce']!,
+        cipherText: vaultMetadata['wrapped_dek_cipher_text']!,
+        mac: vaultMetadata['wrapped_dek_mac']!,
+      );
+
+      final Uint8List dek;
+      try {
+        dek = await _crypto.unwrapDek(wrappedDek, kek);
+      } on SecretBoxAuthenticationError {
+        await _database.close();
+        throw const VaultAuthException(VaultErrorCode.incorrectPassword);
+      }
+
+      final autoLockRaw = await _readDbSetting('auto_lock_seconds');
+      final autoLockSeconds = int.tryParse(autoLockRaw ?? '') ?? 300;
+      final createdAt =
+          vaultMetadata['created_at'] ?? DateTime.now().toIso8601String();
+
+      // 生成全新数据库密钥并重加密 SQLCipher，彻底作废旧密钥（包括 macOS 旧文件泄露风险）
+      final newDbKey = VaultDatabase.generateHexKey();
+      await _database.rekey(newDbKey);
+      final wrappedDbKey = await _crypto.wrapDbKey(newDbKey, kek);
+
+      await _headerStore.write(
+        VaultHeader(
+          schemaVersion: VaultHeader.currentSchemaVersion,
+          kdf: vaultMetadata['kdf'] ?? 'PBKDF2-HMAC-SHA256',
+          kdfIterations: iterations,
+          kdfSalt: vaultMetadata['kdf_salt']!,
+          wrappedDek: wrappedDek,
+          wrappedDbKey: wrappedDbKey,
+          biometricEnabled: false,
+          autoLockSeconds: autoLockSeconds,
+          createdAt: createdAt,
+        ),
+      );
+
+      await _setMetadata({
+        'schema_version': VaultHeader.currentSchemaVersion.toString(),
+      });
+      await _writeDbSetting('biometric_enabled', 'false');
+      try {
+        await _biometricKeyStore.clear();
+      } catch (_) {}
+      await _database.deleteLegacyStoredKey();
+
+      _activeDbKey = newDbKey;
+      return dek;
+    } on VaultAuthException {
+      rethrow;
+    } catch (_) {
+      await _database.close();
+      rethrow;
     }
   }
 
-  /// 修改主密码：验证旧密码 → 生成新盐 → 派生新 KEK → 重新包裹 DEK
-  /// DEK 不变，已加密的条目无需重新加密
+  /// 修改主密码：验证旧密码 → 生成新盐 → 派生新 KEK → 重新包裹 DEK 与 DB 密钥
+  /// DEK 与 DB 密钥不变，已加密的条目和 SQLCipher 数据库均无需重写
   Future<void> changeMasterPassword({
     required String currentPassword,
     required String newPassword,
@@ -141,17 +337,35 @@ class VaultRepository implements LanSyncStore {
     final dek = await unlockWithMasterPassword(currentPassword);
     final salt = _crypto.randomBytes(16);
     final kek = await _crypto.deriveKey(newPassword, salt);
-    final wrapped = await _crypto.wrapDek(dek, kek);
+    final wrappedDek = await _crypto.wrapDek(dek, kek);
     await _setMetadata({
+      'kdf_iterations': VaultCryptoService.kdfIterations.toString(),
       'kdf_salt': base64Encode(salt),
-      'wrapped_dek_nonce': wrapped.nonce,
-      'wrapped_dek_cipher_text': wrapped.cipherText,
-      'wrapped_dek_mac': wrapped.mac,
+      'wrapped_dek_nonce': wrappedDek.nonce,
+      'wrapped_dek_cipher_text': wrappedDek.cipherText,
+      'wrapped_dek_mac': wrappedDek.mac,
     });
+
+    if (_useHeaderFlow) {
+      final dbKey = _activeDbKey ?? _database.activeDbKey;
+      final existingHeader = await _headerStore.read();
+      if (dbKey != null && existingHeader != null) {
+        final wrappedDbKey = await _crypto.wrapDbKey(dbKey, kek);
+        await _headerStore.write(
+          existingHeader.copyWith(
+            kdfIterations: VaultCryptoService.kdfIterations,
+            kdfSalt: base64Encode(salt),
+            wrappedDek: wrappedDek,
+            wrappedDbKey: wrappedDbKey,
+          ),
+        );
+      }
+    }
   }
 
-  /// 开启生物识别解锁：认证通过后将 DEK 存入生物识别保护的安全存储
-  /// macOS 未签名构建使用文件级存储，无法提供硬件级生物识别保护，因此禁止开启
+  /// 开启生物识别解锁：认证通过后将 DEK（及 v2 下的 DB 密钥）存入生物识别保护的安全存储
+  /// macOS（未签名构建）与 Windows（凭据管理器无 Windows Hello/TPM 门控）
+  /// 无法提供硬件/OS 级生物识别访问控制，因此禁止开启
   Future<bool> enableBiometrics(
     Uint8List dek, {
     required String localizedReason,
@@ -172,7 +386,13 @@ class VaultRepository implements LanSyncStore {
     if (!ok) return false;
     try {
       await _biometricKeyStore.clear();
-      await _biometricKeyStore.storeDek(dek, promptTitle: localizedReason);
+      await _biometricKeyStore.storeMaterial(
+        VaultUnlockMaterial(
+          dek: dek,
+          dbKey: _useHeaderFlow ? (_activeDbKey ?? _database.activeDbKey) : null,
+        ),
+        promptTitle: localizedReason,
+      );
     } on PlatformException catch (err) {
       throw VaultAuthException(
         _mapProtectedStorageErrorCode(
@@ -187,10 +407,14 @@ class VaultRepository implements LanSyncStore {
     return true;
   }
 
-  /// 生物识别解锁：先验证生物识别 → 再从安全存储读取 DEK（跳过 KDF 派生）
+  /// 生物识别解锁：先验证生物识别 → 再从安全存储读取解锁密钥材料并打开 SQLCipher
   Future<Uint8List?> unlockWithBiometrics({
     required String localizedReason,
   }) async {
+    if (!isBiometricSecurelySupported()) {
+      await purgeUnsupportedBiometricMaterial();
+      return null;
+    }
     if (await setting('biometric_enabled') != 'true') return null;
     final ok = await _authenticateWithBiometrics(
       localizedReason: localizedReason,
@@ -200,10 +424,28 @@ class VaultRepository implements LanSyncStore {
     );
     if (!ok) return null;
     try {
-      final dek = await _biometricKeyStore.readDek(
+      final material = await _biometricKeyStore.readMaterial(
         promptTitle: localizedReason,
       );
-      if (dek != null) return dek;
+      if (material != null) {
+        if (!_useHeaderFlow) {
+          return material.dek;
+        }
+        if (material.dbKey != null && material.dbKey!.isNotEmpty) {
+          await _database.openWithKey(material.dbKey!);
+          _activeDbKey = material.dbKey;
+          return material.dek;
+        }
+        // 兼容旧版仅存 DEK 的生物识别条目：若已升级 v2 header，需要主密码解锁一次重新启用
+        if (await _hasHeaderSafely()) {
+          await disableBiometrics();
+          return null;
+        }
+        if (await _hasLegacyDatabaseSafely()) {
+          await _database.openLegacy();
+        }
+        return material.dek;
+      }
     } on PlatformException catch (err) {
       throw VaultAuthException(
         _mapProtectedStorageErrorCode(
@@ -217,6 +459,42 @@ class VaultRepository implements LanSyncStore {
 
     await setSetting('biometric_enabled', 'false');
     return null;
+  }
+
+  Future<bool> _hasHeaderSafely() async {
+    try {
+      return await _headerStore.exists();
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> _hasLegacyDatabaseSafely() async {
+    try {
+      return await _database.hasDatabaseFile();
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// 锁定数据库：清除内存中的活跃数据库密钥并关闭 SQLCipher 连接
+  Future<void> lock() async {
+    _activeDbKey = null;
+    await _database.close();
+  }
+
+  /// 在不支持 OS/硬件级生物识别保护的平台（如 macOS、Windows）上，
+  /// 主动清除历史版本可能遗留在安全存储中的 DEK 材料并关闭生物识别开关。
+  Future<void> purgeUnsupportedBiometricMaterial() async {
+    if (isBiometricSecurelySupported()) return;
+    try {
+      await _biometricKeyStore.clear();
+    } catch (_) {
+      // 忽略遗留键不存在或平台存储不可用时的清理异常
+    }
+    if (await setting('biometric_enabled') == 'true') {
+      await setSetting('biometric_enabled', 'false');
+    }
   }
 
   /// 查询密码条目列表，每条记录用 DEK 实时解密敏感字段
@@ -539,7 +817,34 @@ class VaultRepository implements LanSyncStore {
     };
   }
 
+  static const _headerSettingKeys = {'biometric_enabled', 'auto_lock_seconds'};
+
   Future<String?> setting(String key) async {
+    if (_useHeaderFlow && _headerSettingKeys.contains(key)) {
+      final header = await _headerStore.read();
+      if (header != null) {
+        return switch (key) {
+          'biometric_enabled' => header.biometricEnabled ? 'true' : 'false',
+          'auto_lock_seconds' => header.autoLockSeconds.toString(),
+          _ => null,
+        };
+      }
+      if (!_database.isOpen) {
+        if (!await _database.hasDatabaseFile()) return null;
+        final legacyKey = await _database.readLegacyStoredKey();
+        if (legacyKey == null || legacyKey.isEmpty) return null;
+        try {
+          await _database.openWithKey(legacyKey);
+          return await _readDbSetting(key);
+        } finally {
+          await _database.close();
+        }
+      }
+    }
+    return _readDbSetting(key);
+  }
+
+  Future<String?> _readDbSetting(String key) async {
     final db = await _database.database;
     final rows = await db.query(
       'app_settings',
@@ -551,6 +856,29 @@ class VaultRepository implements LanSyncStore {
   }
 
   Future<void> setSetting(String key, String value) async {
+    if (_useHeaderFlow && _headerSettingKeys.contains(key)) {
+      final header = await _headerStore.read();
+      if (header != null) {
+        final updated = switch (key) {
+          'biometric_enabled' => header.copyWith(
+            biometricEnabled: value == 'true',
+          ),
+          'auto_lock_seconds' => header.copyWith(
+            autoLockSeconds: int.tryParse(value) ?? header.autoLockSeconds,
+          ),
+          _ => header,
+        };
+        await _headerStore.write(updated);
+      }
+      if (_database.isOpen) {
+        await _writeDbSetting(key, value);
+      }
+      return;
+    }
+    await _writeDbSetting(key, value);
+  }
+
+  Future<void> _writeDbSetting(String key, String value) async {
     final db = await _database.database;
     await db.insert('app_settings', {
       'key': key,
@@ -618,8 +946,9 @@ class VaultRepository implements LanSyncStore {
   Future<String> exportVault(Uint8List dek) async {
     final db = await _database.database;
 
-    // 读取 vault 元数据（KDF 参数、加密密钥材料）
-    final vaultMeta = await metadata();
+    // 读取 KDF 参数与 DEK 包裹材料（v2 优先从 vault_header.json 读取，确保与主密码一致）
+    final header = _useHeaderFlow ? await _headerStore.read() : null;
+    final vaultMeta = header == null ? await metadata() : const <String, String>{};
 
     // 解密所有条目为完整明文
     final entryRows = await db.query('encrypted_entries');
@@ -656,17 +985,21 @@ class VaultRepository implements LanSyncStore {
     // 使用 DEK 加密整个 payload
     final encryptedPayload = await _crypto.encryptJson(payloadMap, dek);
 
-    // 组装导出 JSON：KDF 参数 + 密钥包裹材料 + 加密 payload（无明文用户数据）
+    // 组装导出 JSON：KDF 参数 + 密钥包裹材料 + 加密 payload（无明文用户数据，且不导出本地 DB 密钥）
     final exportData = {
       'format': 'secure-vault-export-v2',
-      'kdf': vaultMeta['kdf'] ?? 'PBKDF2-HMAC-SHA256',
+      'kdf': header?.kdf ?? vaultMeta['kdf'] ?? 'PBKDF2-HMAC-SHA256',
       'kdf_iterations':
+          header?.kdfIterations ??
           int.tryParse(vaultMeta['kdf_iterations'] ?? '') ??
           VaultCryptoService.kdfIterations,
-      'kdf_salt': vaultMeta['kdf_salt'],
-      'wrapped_dek_nonce': vaultMeta['wrapped_dek_nonce'],
-      'wrapped_dek_cipher_text': vaultMeta['wrapped_dek_cipher_text'],
-      'wrapped_dek_mac': vaultMeta['wrapped_dek_mac'],
+      'kdf_salt': header?.kdfSalt ?? vaultMeta['kdf_salt'],
+      'wrapped_dek_nonce':
+          header?.wrappedDek.nonce ?? vaultMeta['wrapped_dek_nonce'],
+      'wrapped_dek_cipher_text':
+          header?.wrappedDek.cipherText ??
+          vaultMeta['wrapped_dek_cipher_text'],
+      'wrapped_dek_mac': header?.wrappedDek.mac ?? vaultMeta['wrapped_dek_mac'],
       'payload': {
         'nonce': encryptedPayload.nonce,
         'cipherText': encryptedPayload.cipherText,
@@ -691,9 +1024,13 @@ class VaultRepository implements LanSyncStore {
 
     // 从导出数据中提取 KDF 参数，派生备份的 KEK
     final salt = base64Decode(data['kdf_salt'] as String);
+    final iterations =
+        (data['kdf_iterations'] as num?)?.toInt() ??
+        VaultCryptoService.kdfIterations;
     final kek = await _crypto.deriveKey(
       masterPassword,
       Uint8List.fromList(salt),
+      iterations: iterations,
     );
 
     // 用备份的 KEK 解包备份的 DEK（密码错误时 MAC 校验失败抛异常）
@@ -763,9 +1100,13 @@ class VaultRepository implements LanSyncStore {
 
     // 从导出数据中提取 KDF 参数，派生备份的 KEK
     final salt = base64Decode(data['kdf_salt'] as String);
+    final iterations =
+        (data['kdf_iterations'] as num?)?.toInt() ??
+        VaultCryptoService.kdfIterations;
     final kek = await _crypto.deriveKey(
       masterPassword,
       Uint8List.fromList(salt),
+      iterations: iterations,
     );
 
     // 用备份的 KEK 解包备份的 DEK（密码错误时 MAC 校验失败抛异常）
@@ -881,7 +1222,9 @@ class VaultRepository implements LanSyncStore {
       );
     }
     await _biometricKeyStore.clear();
-    await _database.clearAll();
+    _activeDbKey = null;
+    await _database.deleteVaultFiles();
+    await _database.deleteLegacyStoredKey();
   }
 
   Future<void> _setMetadata(Map<String, String> values) async {
