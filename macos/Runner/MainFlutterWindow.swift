@@ -8,8 +8,9 @@ class MainFlutterWindow: NSWindow {
     self.contentViewController = flutterViewController
     self.setFrame(windowFrame, display: true)
 
-    self.minSize = NSSize(width: 400, height: 600)
-    self.setContentSize(NSSize(width: 480, height: 800))
+    self.title = "NeoPass"
+    self.minSize = NSSize(width: 420, height: 560)
+    self.setContentSize(NSSize(width: 1120, height: 720))
     self.center()
 
     RegisterGeneratedPlugins(registry: flutterViewController)

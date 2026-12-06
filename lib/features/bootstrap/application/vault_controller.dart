@@ -32,7 +32,12 @@ class VaultController extends ChangeNotifier {
   VaultErrorCode? error;
   String searchQuery = '';
   List<VaultEntry> entries = const [];
+  List<VaultEntry> allEntries = const [];
   PasswordGeneratorOptions generatorOptions = const PasswordGeneratorOptions();
+
+  /// 用于桌面端侧边栏统计全部/收藏/弱密码/分类数量的完整条目快照
+  List<VaultEntry> get sidebarEntries =>
+      allEntries.isNotEmpty || entries.isEmpty ? allEntries : entries;
   String generatedPassword = PasswordGenerator().generate(
     const PasswordGeneratorOptions(),
   );
@@ -105,6 +110,7 @@ class VaultController extends ChangeNotifier {
     _dek = null;
     unlocked = false;
     entries = const [];
+    allEntries = const [];
     _biometricAutoPromptEligible =
         allowBiometricAutoPrompt && biometricsEnabled;
     _autoLockTimer?.cancel();
@@ -126,6 +132,22 @@ class VaultController extends ChangeNotifier {
   Future<void> refreshEntries() async {
     final dek = _requireDek();
     entries = await _repository.entries(dek, query: searchQuery);
+    if (searchQuery.isEmpty) {
+      allEntries = entries;
+    } else if (allEntries.isEmpty) {
+      allEntries = await _repository.entries(dek);
+    }
+    notifyListeners();
+  }
+
+  Future<void> _refreshEntriesAfterMutation() async {
+    if (searchQuery.isEmpty) {
+      await refreshEntries();
+      return;
+    }
+    final dek = _requireDek();
+    entries = await _repository.entries(dek, query: searchQuery);
+    allEntries = await _repository.entries(dek);
     notifyListeners();
   }
 
@@ -141,8 +163,17 @@ class VaultController extends ChangeNotifier {
   Future<void> saveEntry(VaultEntry entry) async {
     await _guard(() async {
       await _repository.saveEntry(entry, _requireDek());
-      await refreshEntries();
+      await _refreshEntriesAfterMutation();
     });
+  }
+
+  Future<void> toggleFavorite(VaultEntry entry) async {
+    await saveEntry(
+      entry.copyWith(
+        isFavorite: !entry.isFavorite,
+        updatedAt: DateTime.now(),
+      ),
+    );
   }
 
   VaultEntry buildEntry({
@@ -182,7 +213,7 @@ class VaultController extends ChangeNotifier {
   Future<void> deleteEntry(String id) async {
     await _guard(() async {
       await _repository.deleteEntry(id);
-      await refreshEntries();
+      await _refreshEntriesAfterMutation();
     });
   }
 
@@ -242,6 +273,7 @@ class VaultController extends ChangeNotifier {
   Future<void> importVault(String rawJson, String masterPassword) async {
     await _guard(() async {
       await _repository.importVault(rawJson, masterPassword, _requireDek());
+      await _refreshEntriesAfterMutation();
       // 不修改设置、不锁定 app — 仅替换密码条目
     });
   }
@@ -258,6 +290,7 @@ class VaultController extends ChangeNotifier {
         masterPassword,
         _requireDek(),
       );
+      await _refreshEntriesAfterMutation();
     });
     return result;
   }

@@ -635,4 +635,133 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get lanSyncErrLocked => '密码库已锁定。';
+
+  @override
+  String get allPasswords => '全部密码';
+
+  @override
+  String get favorites => '收藏夹';
+
+  @override
+  String get weakPasswords => '弱密码';
+
+  @override
+  String get categories => '分类标签';
+
+  @override
+  String get vaultViews => '密码库视图';
+
+  @override
+  String get toolsAndSettings => '工具与设置';
+
+  @override
+  String get newEntry => '新建密码';
+
+  @override
+  String get lockNow => '立即锁定';
+
+  @override
+  String get localEncryptedVault => 'SQLCipher 本地加密';
+
+  @override
+  String totalEntriesCount(int count) {
+    return '共 $count 条';
+  }
+
+  @override
+  String get noMatchingEntries => '暂无符合条件的密码条目';
+
+  @override
+  String get viewAllPasswords => '查看全部密码';
+
+  @override
+  String get selectEntryHint => '在左侧选择一个密码条目';
+
+  @override
+  String get selectEntrySubhint => '或点击左上角「新建密码」添加新的加密凭证';
+
+  @override
+  String get weakPasswordHint => '弱密码 · 建议更新';
+
+  @override
+  String get copy => '复制';
+
+  @override
+  String get usernameCopied => '用户名已复制';
+
+  @override
+  String get websiteCopied => '网址已复制';
+
+  @override
+  String get edit => '编辑';
+
+  @override
+  String createdAtLabel(String time) {
+    return '创建时间：$time';
+  }
+
+  @override
+  String updatedAtLabel(String time) {
+    return '上次修改：$time';
+  }
+
+  @override
+  String get quickGenerate => '随机生成';
+
+  @override
+  String get lengthPresets => '快速长度预设';
+
+  @override
+  String get characterOptions => '字符集选项';
+
+  @override
+  String get securityAndUnlock => '安全与解锁';
+
+  @override
+  String get backupAndSync => '备份与同步';
+
+  @override
+  String get generalAndShortcuts => '通用与快捷键';
+
+  @override
+  String get dangerZone => '危险操作';
+
+  @override
+  String get shortcutSearch => '聚焦搜索';
+
+  @override
+  String get shortcutNewEntry => '新建密码';
+
+  @override
+  String get shortcutLock => '立即锁定';
+
+  @override
+  String get shortcutCancelEdit => '退出编辑';
+
+  @override
+  String get desktopBrandTagline => '桌面端本地加密密码库';
+
+  @override
+  String get desktopBrandDesc => '所有密码与配置均保存在本地加密数据库中，无需依赖第三方云服务即可跨设备安全同步。';
+
+  @override
+  String get desktopFeatureSqlcipher => 'SQLCipher 全库静态加密';
+
+  @override
+  String get desktopFeatureBiometrics => 'Touch ID / Windows Hello 硬件钥匙保护';
+
+  @override
+  String get desktopFeatureSync => '端到端局域网直连同步与 WebDAV 备份';
+
+  @override
+  String get atLeastOneCharClass => '至少需要保留一种字符类型';
+
+  @override
+  String get desktopInlineEditHint => '在右侧工作区直接完成编辑与加密保存，无需跳转全屏页面';
+
+  @override
+  String get openInBrowser => '在浏览器中打开';
+
+  @override
+  String get quickCopyPassword => '快捷复制密码';
 }

@@ -672,5 +672,143 @@
   "@lanSyncErrProtocol": { "description": "LAN sync protocol error" },
 
   "lanSyncErrLocked": "Vault is locked.",
-  "@lanSyncErrLocked": { "description": "LAN sync vault locked error" }
+  "@lanSyncErrLocked": { "description": "LAN sync vault locked error" },
+
+  "allPasswords": "All passwords",
+  "@allPasswords": { "description": "Sidebar filter for all passwords" },
+
+  "favorites": "Favorites",
+  "@favorites": { "description": "Sidebar filter for favorite entries" },
+
+  "weakPasswords": "Weak passwords",
+  "@weakPasswords": { "description": "Sidebar filter for weak passwords" },
+
+  "categories": "Categories",
+  "@categories": { "description": "Sidebar section label for categories" },
+
+  "vaultViews": "Vault views",
+  "@vaultViews": { "description": "Sidebar section label for vault filters" },
+
+  "toolsAndSettings": "Tools & settings",
+  "@toolsAndSettings": { "description": "Sidebar section label for tools and settings" },
+
+  "newEntry": "New password",
+  "@newEntry": { "description": "Desktop primary button to create a password entry" },
+
+  "lockNow": "Lock now",
+  "@lockNow": { "description": "Desktop sidebar lock button" },
+
+  "localEncryptedVault": "SQLCipher local encryption",
+  "@localEncryptedVault": { "description": "Desktop sidebar local encryption status" },
+
+  "totalEntriesCount": "{count} items",
+  "@totalEntriesCount": {
+    "description": "Count of displayed entries in list header",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+
+  "noMatchingEntries": "No matching password entries.",
+  "@noMatchingEntries": { "description": "Empty state when filter or search has no matches" },
+
+  "viewAllPasswords": "View all passwords",
+  "@viewAllPasswords": { "description": "Button to reset filters and view all entries" },
+
+  "selectEntryHint": "Select an entry to view details",
+  "@selectEntryHint": { "description": "Desktop detail pane empty state title" },
+
+  "selectEntrySubhint": "Or click New Password to add an encrypted credential.",
+  "@selectEntrySubhint": { "description": "Desktop detail pane empty state subtitle" },
+
+  "weakPasswordHint": "Weak password · Consider updating",
+  "@weakPasswordHint": { "description": "Badge warning for weak password entries" },
+
+  "copy": "Copy",
+  "@copy": { "description": "Copy button label" },
+
+  "usernameCopied": "Username copied",
+  "@usernameCopied": { "description": "Toast shown when username is copied" },
+
+  "websiteCopied": "Website copied",
+  "@websiteCopied": { "description": "Toast shown when website URL is copied" },
+
+  "edit": "Edit",
+  "@edit": { "description": "Edit button label" },
+
+  "createdAtLabel": "Created: {time}",
+  "@createdAtLabel": {
+    "description": "Creation timestamp footer label",
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+
+  "updatedAtLabel": "Updated: {time}",
+  "@updatedAtLabel": {
+    "description": "Update timestamp footer label",
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+
+  "quickGenerate": "Generate",
+  "@quickGenerate": { "description": "Quick password generation button in inline editor" },
+
+  "lengthPresets": "Quick presets",
+  "@lengthPresets": { "description": "Header for password generator length preset buttons" },
+
+  "characterOptions": "Character options",
+  "@characterOptions": { "description": "Header for password generator character set toggles" },
+
+  "securityAndUnlock": "Security & unlock",
+  "@securityAndUnlock": { "description": "Desktop settings group title for security" },
+
+  "backupAndSync": "Backup & sync",
+  "@backupAndSync": { "description": "Desktop settings group title for backup and sync" },
+
+  "generalAndShortcuts": "General & shortcuts",
+  "@generalAndShortcuts": { "description": "Desktop settings group title for language and shortcuts" },
+
+  "dangerZone": "Danger zone",
+  "@dangerZone": { "description": "Desktop settings group title for destructive actions" },
+
+  "shortcutSearch": "Focus search",
+  "@shortcutSearch": { "description": "Keyboard shortcut description for search" },
+
+  "shortcutNewEntry": "New entry",
+  "@shortcutNewEntry": { "description": "Keyboard shortcut description for new entry" },
+
+  "shortcutLock": "Lock vault",
+  "@shortcutLock": { "description": "Keyboard shortcut description for locking vault" },
+
+  "shortcutCancelEdit": "Cancel edit",
+  "@shortcutCancelEdit": { "description": "Keyboard shortcut description for canceling edit" },
+
+  "desktopBrandTagline": "Local encrypted password vault",
+  "@desktopBrandTagline": { "description": "Brand subtitle on desktop split auth screen" },
+
+  "desktopBrandDesc": "All passwords and settings stay in a local encrypted database, with direct LAN sync and WebDAV backup—zero cloud lock-in.",
+  "@desktopBrandDesc": { "description": "Brand description on desktop split auth screen" },
+
+  "desktopFeatureSqlcipher": "SQLCipher full-database encryption",
+  "@desktopFeatureSqlcipher": { "description": "Security highlight on desktop split auth screen" },
+
+  "desktopFeatureBiometrics": "Touch ID / Windows Hello hardware protection",
+  "@desktopFeatureBiometrics": { "description": "Biometric highlight on desktop split auth screen" },
+
+  "desktopFeatureSync": "End-to-end LAN sync & WebDAV backup",
+  "@desktopFeatureSync": { "description": "Sync highlight on desktop split auth screen" },
+
+  "atLeastOneCharClass": "At least one character type must remain enabled.",
+  "@atLeastOneCharClass": { "description": "Notice when user tries disabling all generator character classes" },
+
+  "desktopInlineEditHint": "Edit and encrypt directly in the workspace without switching screens.",
+  "@desktopInlineEditHint": { "description": "Subtitle shown in desktop inline entry editor" },
+
+  "openInBrowser": "Open in browser",
+  "@openInBrowser": { "description": "Tooltip for opening entry website" },
+
+  "quickCopyPassword": "Copy password",
+  "@quickCopyPassword": { "description": "Tooltip for hover quick copy password button" }
 }

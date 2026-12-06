@@ -8,14 +8,24 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../../core/i18n/locale_provider.dart';
 import '../../../core/i18n/localize_helpers.dart';
+import '../../../core/layout/responsive.dart';
 import '../../../core/security/platform_secret_storage.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/webdav/webdav_service.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../main.dart';
+import '../../bootstrap/application/vault_controller.dart';
 import '../../sync/presentation/lan_sync_screen.dart';
 
 class SettingsScreen extends ConsumerWidget {
-  const SettingsScreen({super.key});
+  const SettingsScreen({
+    this.embedded = false,
+    this.onOpenLanSync,
+    super.key,
+  });
+
+  final bool embedded;
+  final VoidCallback? onOpenLanSync;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -23,6 +33,11 @@ class SettingsScreen extends ConsumerWidget {
     final vault = ref.watch(vaultProvider);
     final currentLocale = ref.watch(localeProvider);
     final localeCode = currentLocale?.languageCode ?? 'system';
+
+    if (Responsive.isDesktop(context)) {
+      return _buildDesktop(context, ref, l, vault, localeCode);
+    }
+
     return Scaffold(
       appBar: AppBar(title: Text(l.settings)),
       body: ListView(
@@ -40,47 +55,8 @@ class SettingsScreen extends ConsumerWidget {
               title: Text(l.enableBiometricUnlock),
               subtitle: Text(l.biometricSubtitle),
             ),
-          ListTile(
-            title: Text(l.autoLock),
-            subtitle: Text(l.autoLockSubtitle),
-            trailing: DropdownButton<int>(
-              value: switch (vault.autoLockSeconds) {
-                60 || 300 || 900 || 0 => vault.autoLockSeconds,
-                _ => 300,
-              },
-              items: [
-                DropdownMenuItem(value: 60, child: Text(l.oneMin)),
-                DropdownMenuItem(value: 300, child: Text(l.fiveMin)),
-                DropdownMenuItem(value: 900, child: Text(l.fifteenMin)),
-                DropdownMenuItem(value: 0, child: Text(l.never)),
-              ],
-              onChanged: (value) {
-                if (value != null) {
-                  ref.read(vaultProvider).setAutoLockSeconds(value);
-                }
-              },
-            ),
-          ),
-          ListTile(
-            title: Text(l.language),
-            trailing: DropdownButton<String>(
-              value: localeCode,
-              items: [
-                DropdownMenuItem(value: 'system', child: Text(l.followSystem)),
-                DropdownMenuItem(value: 'zh', child: Text(l.chinese)),
-                DropdownMenuItem(value: 'en', child: Text(l.english)),
-              ],
-              onChanged: (value) {
-                if (value == null) return;
-                final locale = switch (value) {
-                  'zh' => const Locale('zh'),
-                  'en' => const Locale('en'),
-                  _ => null,
-                };
-                ref.read(localeProvider.notifier).setLocale(locale);
-              },
-            ),
-          ),
+          _buildAutoLockTile(ref, l, vault),
+          _buildLanguageTile(ref, l, localeCode),
           ListTile(
             leading: const Icon(Icons.key),
             title: Text(l.changeMasterPassword),
@@ -105,9 +81,7 @@ class SettingsScreen extends ConsumerWidget {
             title: Text(l.lanSync),
             subtitle: Text(l.lanSyncSubtitle),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const LanSyncScreen()),
-            ),
+            onTap: () => _openLanSync(context),
           ),
           const Divider(),
           ListTile(
@@ -147,6 +121,388 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+
+  void _openLanSync(BuildContext context) {
+    if (onOpenLanSync != null) {
+      onOpenLanSync!();
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const LanSyncScreen()),
+    );
+  }
+
+  Widget _buildAutoLockTile(
+    WidgetRef ref,
+    AppLocalizations l,
+    VaultController vault,
+  ) {
+    return ListTile(
+      title: Text(l.autoLock),
+      subtitle: Text(l.autoLockSubtitle),
+      trailing: DropdownButton<int>(
+        value: switch (vault.autoLockSeconds) {
+          60 || 300 || 900 || 0 => vault.autoLockSeconds,
+          _ => 300,
+        },
+        items: [
+          DropdownMenuItem(value: 60, child: Text(l.oneMin)),
+          DropdownMenuItem(value: 300, child: Text(l.fiveMin)),
+          DropdownMenuItem(value: 900, child: Text(l.fifteenMin)),
+          DropdownMenuItem(value: 0, child: Text(l.never)),
+        ],
+        onChanged: (value) {
+          if (value != null) {
+            ref.read(vaultProvider).setAutoLockSeconds(value);
+          }
+        },
+      ),
+    );
+  }
+
+  Widget _buildLanguageTile(
+    WidgetRef ref,
+    AppLocalizations l,
+    String localeCode,
+  ) {
+    return ListTile(
+      title: Text(l.language),
+      trailing: DropdownButton<String>(
+        value: localeCode,
+        items: [
+          DropdownMenuItem(value: 'system', child: Text(l.followSystem)),
+          DropdownMenuItem(value: 'zh', child: Text(l.chinese)),
+          DropdownMenuItem(value: 'en', child: Text(l.english)),
+        ],
+        onChanged: (value) {
+          if (value == null) return;
+          final locale = switch (value) {
+            'zh' => const Locale('zh'),
+            'en' => const Locale('en'),
+            _ => null,
+          };
+          ref.read(localeProvider.notifier).setLocale(locale);
+        },
+      ),
+    );
+  }
+
+  Widget _buildDesktop(
+    BuildContext context,
+    WidgetRef ref,
+    AppLocalizations l,
+    VaultController vault,
+    String localeCode,
+  ) {
+    final theme = Theme.of(context);
+    final isMac = theme.platform == TargetPlatform.macOS;
+    final mod = isMac ? '⌘' : 'Ctrl+';
+
+    return Scaffold(
+      appBar: embedded ? null : AppBar(title: Text(l.settings)),
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(28),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 960),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (embedded) ...[
+                  Text(
+                    l.settings,
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                ],
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: _SettingsCard(
+                        icon: Icons.shield_outlined,
+                        title: l.securityAndUnlock,
+                        children: [
+                          if (vault.biometricAvailable)
+                            SwitchListTile(
+                              contentPadding: EdgeInsets.zero,
+                              value: vault.biometricsEnabled,
+                              onChanged: (enabled) => enabled
+                                  ? ref
+                                        .read(vaultProvider)
+                                        .enableBiometrics(
+                                          localizedReason:
+                                              l.biometricEnableReason,
+                                        )
+                                  : ref
+                                        .read(vaultProvider)
+                                        .disableBiometrics(),
+                              title: Text(l.enableBiometricUnlock),
+                              subtitle: Text(l.biometricSubtitle),
+                            ),
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            child: ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: Text(l.autoLock),
+                              subtitle: Text(l.autoLockSubtitle),
+                              trailing: DropdownButton<int>(
+                                value: switch (vault.autoLockSeconds) {
+                                  60 || 300 || 900 || 0 =>
+                                    vault.autoLockSeconds,
+                                  _ => 300,
+                                },
+                                items: [
+                                  DropdownMenuItem(
+                                    value: 60,
+                                    child: Text(l.oneMin),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: 300,
+                                    child: Text(l.fiveMin),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: 900,
+                                    child: Text(l.fifteenMin),
+                                  ),
+                                  DropdownMenuItem(
+                                    value: 0,
+                                    child: Text(l.never),
+                                  ),
+                                ],
+                                onChanged: (value) {
+                                  if (value != null) {
+                                    ref
+                                        .read(vaultProvider)
+                                        .setAutoLockSeconds(value);
+                                  }
+                                },
+                              ),
+                            ),
+                          ),
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: const Icon(
+                              Icons.key,
+                              color: AppTheme.primary,
+                            ),
+                            title: Text(l.changeMasterPassword),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => showDialog<void>(
+                              context: context,
+                              builder: (_) => const _ChangePasswordDialog(),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: _SettingsCard(
+                        icon: Icons.cloud_sync_outlined,
+                        title: l.backupAndSync,
+                        children: [
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: const Icon(
+                              Icons.wifi_tethering,
+                              color: AppTheme.primary,
+                            ),
+                            title: Text(l.lanSync),
+                            subtitle: Text(l.lanSyncSubtitle),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => _openLanSync(context),
+                          ),
+                          const Divider(height: 16),
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: const Icon(Icons.cloud_outlined),
+                            title: Text(l.webdavSettings),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => showDialog<void>(
+                              context: context,
+                              builder: (_) => _WebDavConfigDialog(ref: ref),
+                            ),
+                          ),
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: const Icon(Icons.cloud_upload_outlined),
+                            title: Text(l.webdavExportBackup),
+                            onTap: () => _webdavExport(context, ref),
+                          ),
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: const Icon(
+                              Icons.cloud_download_outlined,
+                            ),
+                            title: Text(l.webdavImportBackup),
+                            onTap: () => _webdavImport(context, ref),
+                          ),
+                          const Divider(height: 16),
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: const Icon(Icons.ios_share),
+                            title: Text(l.exportBackup),
+                            onTap: () => _export(context, ref),
+                          ),
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading: const Icon(Icons.file_open),
+                            title: Text(l.importBackup),
+                            onTap: () => _import(context, ref),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: _SettingsCard(
+                        icon: Icons.translate_rounded,
+                        title: l.generalAndShortcuts,
+                        children: [
+                          ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(l.language),
+                            trailing: DropdownButton<String>(
+                              value: localeCode,
+                              items: [
+                                DropdownMenuItem(
+                                  value: 'system',
+                                  child: Text(l.followSystem),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'zh',
+                                  child: Text(l.chinese),
+                                ),
+                                DropdownMenuItem(
+                                  value: 'en',
+                                  child: Text(l.english),
+                                ),
+                              ],
+                              onChanged: (value) {
+                                if (value == null) return;
+                                final locale = switch (value) {
+                                  'zh' => const Locale('zh'),
+                                  'en' => const Locale('en'),
+                                  _ => null,
+                                };
+                                ref
+                                    .read(localeProvider.notifier)
+                                    .setLocale(locale);
+                              },
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _ShortcutBadge(
+                                  label: l.shortcutSearch,
+                                  keys: '${mod}F',
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: _ShortcutBadge(
+                                  label: l.shortcutNewEntry,
+                                  keys: '${mod}N',
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _ShortcutBadge(
+                                  label: l.shortcutLock,
+                                  keys: '${mod}L',
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: _ShortcutBadge(
+                                  label: l.shortcutCancelEdit,
+                                  keys: 'Esc',
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: _SettingsCard(
+                        icon: Icons.warning_amber_rounded,
+                        title: l.dangerZone,
+                        accentColor: AppTheme.error,
+                        borderColor: AppTheme.error.withValues(alpha: 0.35),
+                        children: [
+                          Text(
+                            l.resetLocalVault,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            l.resetLocalVaultSubtitle,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: AppTheme.onSurfaceVariant,
+                              height: 1.5,
+                            ),
+                          ),
+                          const SizedBox(height: 18),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: FilledButton.tonalIcon(
+                              style: FilledButton.styleFrom(
+                                backgroundColor:
+                                    theme.colorScheme.errorContainer,
+                                foregroundColor:
+                                    theme.colorScheme.onErrorContainer,
+                              ),
+                              onPressed: () => _reset(context, ref),
+                              icon: const Icon(Icons.delete_forever),
+                              label: Text(l.resetLocalVault),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                if (vault.error != null) ...[
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.errorContainer,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      localizeVaultError(l, vault.error!),
+                      style: TextStyle(
+                        color: theme.colorScheme.onErrorContainer,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -845,3 +1201,102 @@ class _WebDavBackupPickerState extends State<_WebDavBackupPicker> {
 
 /// 导入模式枚举
 enum _ImportMode { overwrite, merge }
+
+class _SettingsCard extends StatelessWidget {
+  const _SettingsCard({
+    required this.icon,
+    required this.title,
+    required this.children,
+    this.accentColor = AppTheme.primary,
+    this.borderColor = AppTheme.borderStrong,
+  });
+
+  final IconData icon;
+  final String title;
+  final List<Widget> children;
+  final Color accentColor;
+  final Color borderColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: borderColor),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 18, color: accentColor),
+              const SizedBox(width: 8),
+              Text(
+                title,
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  color: accentColor,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          ...children,
+        ],
+      ),
+    );
+  }
+}
+
+class _ShortcutBadge extends StatelessWidget {
+  const _ShortcutBadge({required this.label, required this.keys});
+
+  final String label;
+  final String keys;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppTheme.sidebar,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppTheme.border),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: AppTheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          const SizedBox(width: 6),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            decoration: BoxDecoration(
+              color: AppTheme.surfaceHigh,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              keys,
+              style: const TextStyle(
+                fontSize: 11,
+                color: AppTheme.primary,
+                fontFamily: 'monospace',
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

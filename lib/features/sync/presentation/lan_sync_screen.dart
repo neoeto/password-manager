@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/layout/responsive.dart';
 import '../../../core/sync/lan_sync_models.dart';
 import '../../../core/sync/lan_sync_service.dart';
 import '../../../core/sync/lan_sync_transport.dart';
@@ -13,9 +14,14 @@ import '../../../main.dart';
 import '../application/lan_sync_controller.dart';
 
 class LanSyncScreen extends ConsumerStatefulWidget {
-  const LanSyncScreen({this.controller, super.key});
+  const LanSyncScreen({
+    this.controller,
+    this.embedded = false,
+    super.key,
+  });
 
   final LanSyncController? controller;
+  final bool embedded;
 
   @override
   ConsumerState<LanSyncScreen> createState() => _LanSyncScreenState();
@@ -67,6 +73,10 @@ class _LanSyncScreenState extends ConsumerState<LanSyncScreen> {
     final trustedIds = {
       for (final p in _controller.trustedPeers) p.deviceId,
     };
+
+    if (Responsive.isDesktop(context)) {
+      return _buildDesktop(context, l, trustedIds);
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -126,6 +136,172 @@ class _LanSyncScreenState extends ConsumerState<LanSyncScreen> {
               for (final peer in _controller.trustedPeers)
                 _buildTrustedPeerCard(l, peer),
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDesktop(
+    BuildContext context,
+    AppLocalizations l,
+    Set<String> trustedIds,
+  ) {
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: widget.embedded
+          ? null
+          : AppBar(
+              title: Text(l.lanSync),
+              actions: [
+                IconButton(
+                  tooltip: l.lanSyncConnectByIp,
+                  icon: const Icon(Icons.add_link),
+                  onPressed:
+                      _controller.busy ? null : _showManualConnectDialog,
+                ),
+              ],
+            ),
+      body: Theme(
+        data: theme.copyWith(
+          cardTheme: theme.cardTheme.copyWith(
+            margin: const EdgeInsets.symmetric(vertical: 6),
+          ),
+        ),
+        child: RefreshIndicator(
+          onRefresh: _controller.refreshNetworkInfo,
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(28),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 960),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (widget.embedded) ...[
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  l.lanSync,
+                                  style: theme.textTheme.headlineSmall
+                                      ?.copyWith(fontWeight: FontWeight.w700),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  l.lanSyncSubtitle,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: AppTheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: AppTheme.onBackground,
+                              backgroundColor: AppTheme.surfaceHigh,
+                              side: const BorderSide(
+                                color: AppTheme.borderStrong,
+                              ),
+                            ),
+                            onPressed: _controller.busy
+                                ? null
+                                : _showManualConnectDialog,
+                            icon: const Icon(
+                              Icons.add_link,
+                              size: 18,
+                              color: AppTheme.primary,
+                            ),
+                            label: Text(l.lanSyncConnectByIp),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+                    _buildLocalDeviceCard(l),
+                    if (_isActiveSyncStage(_controller.stage))
+                      _buildProgressBanner(l),
+                    if (_controller.errorCode != null) _buildErrorBanner(l),
+                    if (_controller.lastSummary != null &&
+                        _controller.stage == LanSyncStage.completed)
+                      _buildSuccessBanner(l, _controller.lastSummary!),
+                    const SizedBox(height: 12),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 6),
+                                child: Text(
+                                  l.lanSyncNearbyDevices,
+                                  style: theme.textTheme.titleSmall?.copyWith(
+                                    color: AppTheme.primary,
+                                  ),
+                                ),
+                              ),
+                              if (_controller.discoveredPeers.isEmpty)
+                                _buildEmptyNearbyCard(l)
+                              else
+                                for (final peer
+                                    in _controller.discoveredPeers)
+                                  _buildDiscoveredPeerCard(
+                                    l,
+                                    peer,
+                                    isTrusted: trustedIds.contains(
+                                      peer.deviceId,
+                                    ),
+                                  ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 20),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 6),
+                                child: Text(
+                                  l.lanSyncTrustedDevices,
+                                  style: theme.textTheme.titleSmall?.copyWith(
+                                    color: AppTheme.primary,
+                                  ),
+                                ),
+                              ),
+                              if (_controller.trustedPeers.isEmpty)
+                                Card(
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(16),
+                                    child: Text(
+                                      l.lanSyncNoTrustedDevices,
+                                      style: theme.textTheme.bodyMedium
+                                          ?.copyWith(
+                                            color: AppTheme.onSurfaceVariant,
+                                          ),
+                                    ),
+                                  ),
+                                )
+                              else
+                                for (final peer in _controller.trustedPeers)
+                                  _buildTrustedPeerCard(l, peer),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );

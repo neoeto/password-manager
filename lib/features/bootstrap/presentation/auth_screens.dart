@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/i18n/localize_helpers.dart';
+import '../../../core/layout/responsive.dart';
 import '../../../core/security/password_tools.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../main.dart';
 
@@ -19,6 +21,13 @@ class _SetMasterPasswordScreenState
   final _password = TextEditingController();
   final _confirm = TextEditingController();
   var _visible = false;
+
+  @override
+  void dispose() {
+    _password.dispose();
+    _confirm.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -52,16 +61,30 @@ class _SetMasterPasswordScreenState
         ),
         const SizedBox(height: 12),
         StrengthBar(strength: strength),
-        if (!matches && _confirm.text.isNotEmpty) Text(l.passwordsDoNotMatch),
+        if (!matches && _confirm.text.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text(
+            l.passwordsDoNotMatch,
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
+          ),
+        ],
         if (vault.error != null) ErrorText(localizeVaultError(l, vault.error!)),
         const SizedBox(height: 20),
-        FilledButton(
-          onPressed: vault.loading || !strength.isAcceptable || !matches
-              ? null
-              : () => ref.read(vaultProvider).createVault(_password.text),
-          child: vault.loading
-              ? const CircularProgressIndicator()
-              : Text(l.createVault),
+        SizedBox(
+          width: double.infinity,
+          height: 46,
+          child: FilledButton(
+            onPressed: vault.loading || !strength.isAcceptable || !matches
+                ? null
+                : () => ref.read(vaultProvider).createVault(_password.text),
+            child: vault.loading
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(l.createVault),
+          ),
         ),
       ],
     );
@@ -85,6 +108,12 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _maybeAutoPromptBiometrics();
     });
+  }
+
+  @override
+  void dispose() {
+    _password.dispose();
+    super.dispose();
   }
 
   /// 解锁页进入时，若生物识别已开启且平台支持则自动弹出认证
@@ -123,22 +152,45 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
         ),
         if (vault.error != null) ErrorText(localizeVaultError(l, vault.error!)),
         const SizedBox(height: 20),
-        FilledButton(
-          onPressed: vault.loading
-              ? null
-              : () => ref.read(vaultProvider).unlock(_password.text),
-          child: vault.loading
-              ? const CircularProgressIndicator()
-              : Text(l.unlock),
-        ),
-        if (vault.biometricAvailable)
-          TextButton.icon(
-            onPressed: () => ref
-                .read(vaultProvider)
-                .unlockWithBiometrics(localizedReason: l.biometricUnlockReason),
-            icon: const Icon(Icons.fingerprint),
-            label: Text(l.useBiometricUnlock),
+        SizedBox(
+          width: double.infinity,
+          height: 46,
+          child: FilledButton(
+            onPressed: vault.loading
+                ? null
+                : () => ref.read(vaultProvider).unlock(_password.text),
+            child: vault.loading
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(l.unlock),
           ),
+        ),
+        if (vault.biometricAvailable) ...[
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            height: 44,
+            child: TextButton.icon(
+              style: TextButton.styleFrom(
+                backgroundColor: AppTheme.surfaceHigh,
+                foregroundColor: AppTheme.onBackground,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  side: const BorderSide(color: AppTheme.borderStrong),
+                ),
+              ),
+              onPressed: () => ref
+                  .read(vaultProvider)
+                  .unlockWithBiometrics(localizedReason: l.biometricUnlockReason),
+              icon: const Icon(Icons.fingerprint, color: AppTheme.primary),
+              label: Text(l.useBiometricUnlock),
+            ),
+          ),
+        ],
+        const SizedBox(height: 8),
         TextButton(
           onPressed: () => showDialog<void>(
             context: context,
@@ -185,6 +237,10 @@ class AuthScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDesktop = Responsive.isDesktop(context);
+    if (isDesktop) {
+      return _buildDesktop(context);
+    }
     return Scaffold(
       body: Center(
         child: SingleChildScrollView(
@@ -218,6 +274,192 @@ class AuthScaffold extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildDesktop(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    return Scaffold(
+      body: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(32),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 780),
+            child: Card(
+              margin: EdgeInsets.zero,
+              clipBehavior: Clip.antiAlias,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+                side: const BorderSide(color: AppTheme.borderStrong),
+              ),
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      flex: 5,
+                      child: Container(
+                        padding: const EdgeInsets.all(32),
+                        decoration: const BoxDecoration(
+                          color: AppTheme.sidebar,
+                          border: Border(
+                            right: BorderSide(color: AppTheme.border),
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Container(
+                                      width: 44,
+                                      height: 44,
+                                      decoration: BoxDecoration(
+                                        color: AppTheme.primary.withValues(
+                                          alpha: 0.14,
+                                        ),
+                                        borderRadius: BorderRadius.circular(14),
+                                        border: Border.all(
+                                          color: AppTheme.primary.withValues(
+                                            alpha: 0.35,
+                                          ),
+                                        ),
+                                      ),
+                                      child: Icon(
+                                        icon,
+                                        color: AppTheme.primary,
+                                        size: 24,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            l.appTitle,
+                                            style: theme.textTheme.titleLarge
+                                                ?.copyWith(
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                          ),
+                                          Text(
+                                            l.desktopBrandTagline,
+                                            style: theme.textTheme.bodySmall
+                                                ?.copyWith(
+                                                  color: AppTheme.primary,
+                                                ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 20),
+                                Text(
+                                  l.desktopBrandDesc,
+                                  style: theme.textTheme.bodyMedium?.copyWith(
+                                    color: AppTheme.onSurfaceVariant,
+                                    height: 1.5,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 28),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                _AuthFeatureBullet(
+                                  color: AppTheme.primary,
+                                  text: l.desktopFeatureSqlcipher,
+                                ),
+                                const SizedBox(height: 10),
+                                _AuthFeatureBullet(
+                                  color: AppTheme.tertiary,
+                                  text: l.desktopFeatureBiometrics,
+                                ),
+                                const SizedBox(height: 10),
+                                _AuthFeatureBullet(
+                                  color: AppTheme.primary,
+                                  text: l.desktopFeatureSync,
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      flex: 6,
+                      child: Padding(
+                        padding: const EdgeInsets.all(32),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              title,
+                              style: theme.textTheme.headlineMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              subtitle,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: AppTheme.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: 24),
+                            ...children,
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AuthFeatureBullet extends StatelessWidget {
+  const _AuthFeatureBullet({required this.color, required this.text});
+
+  final Color color;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 7,
+          height: 7,
+          margin: const EdgeInsets.only(top: 6),
+          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            text,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: AppTheme.onBackground,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

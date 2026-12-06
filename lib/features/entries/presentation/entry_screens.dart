@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/i18n/localize_helpers.dart';
 import '../../../core/security/password_tools.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../main.dart';
 import '../domain/vault_entry.dart';
@@ -72,7 +73,7 @@ class EntryListScreen extends ConsumerWidget {
                               Clipboard.setData(
                                 ClipboardData(text: entry.password),
                               );
-                              _showTopToast(context, l.passwordCopied);
+                              showTopToast(context, l.passwordCopied);
                             },
                           ),
                         );
@@ -349,24 +350,52 @@ class _CopyTileState extends State<_CopyTile> {
 }
 
 /// 顶部浮动提示：使用 Overlay 实现，2 秒后自动消失
-void _showTopToast(BuildContext context, String message) {
-  final overlay = Overlay.of(context);
+void showTopToast(BuildContext context, String message) {
+  final overlay = Overlay.maybeOf(context);
+  if (overlay == null) return;
   late final OverlayEntry entry;
   entry = OverlayEntry(
     builder: (ctx) => Positioned(
       top: MediaQuery.of(ctx).padding.top + 16,
       left: 24,
       right: 24,
-      child: Material(
-        elevation: 6,
-        borderRadius: BorderRadius.circular(12),
-        color: Theme.of(ctx).colorScheme.inverseSurface,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          child: Text(
-            message,
-            style: TextStyle(
-              color: Theme.of(ctx).colorScheme.onInverseSurface,
+      child: IgnorePointer(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Material(
+              elevation: 6,
+              borderRadius: BorderRadius.circular(12),
+              color: AppTheme.surfaceHigh,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: BorderSide(
+                  color: AppTheme.primary.withValues(alpha: 0.45),
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.check_circle_outline,
+                      size: 18,
+                      color: AppTheme.primary,
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: Text(
+                        message,
+                        style: const TextStyle(color: AppTheme.onBackground),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
@@ -374,6 +403,174 @@ void _showTopToast(BuildContext context, String message) {
     ),
   );
   overlay.insert(entry);
-  Future.delayed(const Duration(seconds: 2), entry.remove);
+  Future.delayed(const Duration(seconds: 2), () {
+    if (entry.mounted) {
+      entry.remove();
+    }
+  });
+}
+
+/// 四段式密码强度指示条
+class SegmentedStrengthBar extends StatelessWidget {
+  const SegmentedStrengthBar({
+    required this.score,
+    this.showLabel = true,
+    this.barHeight = 6,
+    super.key,
+  });
+
+  final int score;
+  final bool showLabel;
+  final double barHeight;
+
+  static int segmentCount(int score) {
+    if (score <= 1) return 1;
+    if (score == 2) return 2;
+    if (score <= 4) return 3;
+    return 4;
+  }
+
+  static Color segmentColor(int score) {
+    if (score <= 1) return AppTheme.error;
+    if (score == 2) return AppTheme.warning;
+    if (score <= 4) return AppTheme.tertiary;
+    return AppTheme.primary;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    final activeBars = segmentCount(score);
+    final activeColor = segmentColor(score);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            for (var i = 1; i <= 4; i++) ...[
+              if (i > 1) const SizedBox(width: 6),
+              Expanded(
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  height: barHeight,
+                  decoration: BoxDecoration(
+                    color: i <= activeBars ? activeColor : AppTheme.surfaceHigh,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+        if (showLabel) ...[
+          const SizedBox(height: 6),
+          Text(
+            l.strengthLabel(localizeStrengthLabel(l, score)),
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: activeColor,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// 等宽着色密码文本：区分字母、数字与符号，提升桌面核对可读性
+class ColoredPasswordText extends StatelessWidget {
+  const ColoredPasswordText(
+    this.password, {
+    this.fontSize = 16,
+    this.textAlign = TextAlign.start,
+    super.key,
+  });
+
+  final String password;
+  final double fontSize;
+  final TextAlign textAlign;
+
+  @override
+  Widget build(BuildContext context) {
+    final baseStyle = TextStyle(
+      fontFamily: 'monospace',
+      fontFamilyFallback: const ['Menlo', 'Consolas', 'Courier New'],
+      fontSize: fontSize,
+      fontWeight: FontWeight.w600,
+      letterSpacing: 1.1,
+      height: 1.45,
+    );
+    final spans = <TextSpan>[
+      for (final ch in password.characters)
+        TextSpan(
+          text: ch,
+          style: TextStyle(color: _colorForChar(ch)),
+        ),
+    ];
+    return SelectableText.rich(
+      TextSpan(style: baseStyle, children: spans),
+      textAlign: textAlign,
+    );
+  }
+
+  Color _colorForChar(String ch) {
+    if (RegExp(r'^[0-9]$').hasMatch(ch)) return AppTheme.tertiary;
+    if (RegExp(r'^[A-Za-z]$').hasMatch(ch)) return AppTheme.onBackground;
+    return AppTheme.primary;
+  }
+}
+
+/// 站点首字母徽章：按站点名称稳定分配柔和色调
+class EntryMonogramAvatar extends StatelessWidget {
+  const EntryMonogramAvatar({
+    required this.siteName,
+    this.size = 38,
+    this.borderRadius = 11,
+    this.fontSize = 15,
+    super.key,
+  });
+
+  final String siteName;
+  final double size;
+  final double borderRadius;
+  final double fontSize;
+
+  static const _palette = [
+    AppTheme.primary,
+    AppTheme.tertiary,
+    Color(0xFFA78BFA),
+    AppTheme.warning,
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final trimmed = siteName.trim();
+    final initial = trimmed.isEmpty
+        ? '?'
+        : trimmed.characters.first.toUpperCase();
+    var sum = 0;
+    for (final unit in trimmed.codeUnits) {
+      sum += unit;
+    }
+    final accent = _palette[sum % _palette.length];
+    return Container(
+      width: size,
+      height: size,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: accent.withValues(alpha: 0.16),
+        borderRadius: BorderRadius.circular(borderRadius),
+        border: Border.all(color: accent.withValues(alpha: 0.35)),
+      ),
+      child: Text(
+        initial,
+        style: TextStyle(
+          color: accent,
+          fontSize: fontSize,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
 }
 

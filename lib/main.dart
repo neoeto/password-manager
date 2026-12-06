@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -9,13 +10,18 @@ import 'package:sqlcipher_library_windows/sqlcipher_library_windows.dart';
 import 'package:sqlite3/open.dart' as sqlite3_open;
 
 import 'core/i18n/locale_provider.dart';
+import 'core/layout/responsive.dart';
+import 'core/security/password_tools.dart';
 import 'core/theme/app_theme.dart';
 import 'features/bootstrap/application/vault_controller.dart';
 import 'features/bootstrap/presentation/auth_screens.dart';
 import 'features/entries/data/vault_repository.dart';
+import 'features/entries/domain/vault_entry.dart';
+import 'features/entries/presentation/desktop_vault_workspace.dart';
 import 'features/entries/presentation/entry_screens.dart';
 import 'features/generator/presentation/generator_screen.dart';
 import 'features/settings/presentation/settings_screen.dart';
+import 'features/sync/presentation/lan_sync_screen.dart';
 import 'l10n/app_localizations.dart';
 
 /// 全局保险库状态 Provider
@@ -100,51 +106,608 @@ class LoadingScreen extends StatelessWidget {
   }
 }
 
-class VaultShell extends StatefulWidget {
+enum VaultNavDestination { vault, generator, lanSync, settings }
+
+class VaultShell extends ConsumerStatefulWidget {
   const VaultShell({super.key});
 
   @override
-  State<VaultShell> createState() => _VaultShellState();
+  ConsumerState<VaultShell> createState() => _VaultShellState();
 }
 
-class _VaultShellState extends State<VaultShell> {
-  var _index = 0;
+class _VaultShellState extends ConsumerState<VaultShell> {
+  var _mobileIndex = 0;
+  var _destination = VaultNavDestination.vault;
+  var _filterType = VaultFilterType.all;
+  String? _filterCategory;
+  String? _selectedEntryId;
+  var _detailMode = DesktopDetailMode.read;
+  final _searchController = TextEditingController();
+  final _searchFocusNode = FocusNode();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _searchFocusNode.dispose();
+    super.dispose();
+  }
+
+  void _focusSearch() {
+    ref.read(vaultProvider).registerActivity();
+    setState(() {
+      _destination = VaultNavDestination.vault;
+      _mobileIndex = 0;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _searchFocusNode.requestFocus();
+      }
+    });
+  }
+
+  void _startCreate() {
+    ref.read(vaultProvider).registerActivity();
+    setState(() {
+      _destination = VaultNavDestination.vault;
+      _mobileIndex = 0;
+      _detailMode = DesktopDetailMode.create;
+    });
+  }
+
+  void _lockVault() {
+    ref.read(vaultProvider).lock();
+  }
+
+  void _handleEscape() {
+    if (_detailMode != DesktopDetailMode.read) {
+      setState(() => _detailMode = DesktopDetailMode.read);
+    }
+  }
+
+  void _selectVaultFilter(VaultFilterType type, [String? category]) {
+    ref.read(vaultProvider).registerActivity();
+    setState(() {
+      _destination = VaultNavDestination.vault;
+      _mobileIndex = 0;
+      _filterType = type;
+      _filterCategory = category;
+      if (_detailMode == DesktopDetailMode.create) {
+        _detailMode = DesktopDetailMode.read;
+      }
+    });
+  }
+
+  void _selectDestination(VaultNavDestination destination) {
+    ref.read(vaultProvider).registerActivity();
+    setState(() {
+      _destination = destination;
+      _mobileIndex = switch (destination) {
+        VaultNavDestination.vault => 0,
+        VaultNavDestination.generator => 1,
+        VaultNavDestination.lanSync || VaultNavDestination.settings => 2,
+      };
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
-    final pages = [
-      const EntryListScreen(),
-      const PasswordGeneratorScreen(),
-      const SettingsScreen(),
-    ];
-    return Scaffold(
-      body: pages[_index],
-      floatingActionButton: _index == 0
-          ? FloatingActionButton.extended(
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const EntryFormScreen(),
+    if (!Responsive.isDesktop(context)) {
+      final pages = [
+        const EntryListScreen(),
+        const PasswordGeneratorScreen(),
+        const SettingsScreen(),
+      ];
+      return Scaffold(
+        body: pages[_mobileIndex],
+        floatingActionButton: _mobileIndex == 0
+            ? FloatingActionButton.extended(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const EntryFormScreen(),
+                  ),
                 ),
+                icon: const Icon(Icons.add),
+                label: Text(l.add),
+              )
+            : null,
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: _mobileIndex,
+          onDestinationSelected: (value) => setState(() {
+            _mobileIndex = value;
+            _destination = switch (value) {
+              0 => VaultNavDestination.vault,
+              1 => VaultNavDestination.generator,
+              _ => VaultNavDestination.settings,
+            };
+          }),
+          destinations: [
+            NavigationDestination(icon: const Icon(Icons.lock), label: l.vault),
+            NavigationDestination(
+              icon: const Icon(Icons.password),
+              label: l.generator,
+            ),
+            NavigationDestination(
+              icon: const Icon(Icons.settings),
+              label: l.settings,
+            ),
+          ],
+        ),
+      );
+    }
+
+    final vault = ref.watch(vaultProvider);
+    return CallbackShortcuts(
+      bindings: <ShortcutActivator, VoidCallback>{
+        const SingleActivator(LogicalKeyboardKey.keyF, meta: true):
+            _focusSearch,
+        const SingleActivator(LogicalKeyboardKey.keyF, control: true):
+            _focusSearch,
+        const SingleActivator(LogicalKeyboardKey.keyN, meta: true):
+            _startCreate,
+        const SingleActivator(LogicalKeyboardKey.keyN, control: true):
+            _startCreate,
+        const SingleActivator(LogicalKeyboardKey.keyL, meta: true): _lockVault,
+        const SingleActivator(LogicalKeyboardKey.keyL, control: true):
+            _lockVault,
+        const SingleActivator(LogicalKeyboardKey.escape): _handleEscape,
+      },
+      child: Focus(
+        autofocus: true,
+        child: Scaffold(
+          body: Row(
+            children: [
+              _DesktopSidebar(
+                entries: vault.sidebarEntries,
+                destination: _destination,
+                filterType: _filterType,
+                filterCategory: _filterCategory,
+                onNewEntry: _startCreate,
+                onSelectFilter: _selectVaultFilter,
+                onSelectDestination: _selectDestination,
+                onLock: _lockVault,
               ),
-              icon: const Icon(Icons.add),
-              label: Text(l.add),
-            )
-          : null,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (value) => setState(() => _index = value),
-        destinations: [
-          NavigationDestination(icon: const Icon(Icons.lock), label: l.vault),
-          NavigationDestination(
-            icon: const Icon(Icons.password),
-            label: l.generator,
+              Expanded(
+                child: switch (_destination) {
+                  VaultNavDestination.vault => DesktopVaultWorkspace(
+                    filterType: _filterType,
+                    filterCategory: _filterCategory,
+                    selectedEntryId: _selectedEntryId,
+                    detailMode: _detailMode,
+                    searchController: _searchController,
+                    searchFocusNode: _searchFocusNode,
+                    onSelectEntry: (id) {
+                      ref.read(vaultProvider).registerActivity();
+                      setState(() {
+                        _selectedEntryId = id;
+                        _detailMode = DesktopDetailMode.read;
+                      });
+                    },
+                    onStartCreate: _startCreate,
+                    onStartEdit: () => setState(() {
+                      _detailMode = DesktopDetailMode.edit;
+                    }),
+                    onCancelEdit: () => setState(() {
+                      _detailMode = DesktopDetailMode.read;
+                    }),
+                    onSavedEntry: (id) => setState(() {
+                      _selectedEntryId = id;
+                      _detailMode = DesktopDetailMode.read;
+                    }),
+                    onDeletedEntry: () => setState(() {
+                      _selectedEntryId = null;
+                      _detailMode = DesktopDetailMode.read;
+                    }),
+                    onResetFilters: () =>
+                        _selectVaultFilter(VaultFilterType.all),
+                  ),
+                  VaultNavDestination.generator =>
+                    const PasswordGeneratorScreen(embedded: true),
+                  VaultNavDestination.lanSync =>
+                    const LanSyncScreen(embedded: true),
+                  VaultNavDestination.settings => SettingsScreen(
+                    embedded: true,
+                    onOpenLanSync: () =>
+                        _selectDestination(VaultNavDestination.lanSync),
+                  ),
+                },
+              ),
+            ],
           ),
-          NavigationDestination(
-            icon: const Icon(Icons.settings),
-            label: l.settings,
+        ),
+      ),
+    );
+  }
+}
+
+class _DesktopSidebar extends StatelessWidget {
+  const _DesktopSidebar({
+    required this.entries,
+    required this.destination,
+    required this.filterType,
+    required this.filterCategory,
+    required this.onNewEntry,
+    required this.onSelectFilter,
+    required this.onSelectDestination,
+    required this.onLock,
+  });
+
+  final List<VaultEntry> entries;
+  final VaultNavDestination destination;
+  final VaultFilterType filterType;
+  final String? filterCategory;
+  final VoidCallback onNewEntry;
+  final void Function(VaultFilterType type, [String? category]) onSelectFilter;
+  final ValueChanged<VaultNavDestination> onSelectDestination;
+  final VoidCallback onLock;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context)!;
+    final theme = Theme.of(context);
+    final isMac = theme.platform == TargetPlatform.macOS;
+    final mod = isMac ? '⌘' : 'Ctrl+';
+
+    final favCount = entries.where((e) => e.isFavorite).length;
+    final weakCount = entries
+        .where((e) => evaluatePassword(e.password).score <= 2)
+        .length;
+    final categoryCounts = <String, int>{};
+    for (final entry in entries) {
+      final cat = normalizeEntryCategory(entry.category);
+      categoryCounts[cat] = (categoryCounts[cat] ?? 0) + 1;
+    }
+    final sortedCategories = categoryCounts.keys.toList()..sort();
+
+    return Container(
+      width: 224,
+      decoration: const BoxDecoration(
+        color: AppTheme.sidebar,
+        border: Border(right: BorderSide(color: AppTheme.border)),
+      ),
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 16, 14, 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 32,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: AppTheme.primary.withValues(alpha: 0.16),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: AppTheme.primary.withValues(alpha: 0.35),
+                        ),
+                      ),
+                      child: const Icon(
+                        Icons.lock_outline_rounded,
+                        size: 18,
+                        color: AppTheme.primary,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        l.appTitle,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppTheme.surfaceHigh,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: const Text(
+                        'PC',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: AppTheme.onSurfaceVariant,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppTheme.primary,
+                    foregroundColor: AppTheme.onPrimary,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 12,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  onPressed: onNewEntry,
+                  icon: const Icon(Icons.add, size: 18),
+                  label: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Flexible(child: Text(l.newEntry)),
+                      const SizedBox(width: 6),
+                      Text(
+                        '${mod}N',
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: AppTheme.onPrimary.withValues(alpha: 0.72),
+                          fontFamily: 'monospace',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              children: [
+                _SidebarSectionTitle(l.vaultViews),
+                _SidebarNavItem(
+                  icon: Icons.shield_outlined,
+                  iconColor: AppTheme.primary,
+                  label: l.allPasswords,
+                  count: entries.length,
+                  selected:
+                      destination == VaultNavDestination.vault &&
+                      filterType == VaultFilterType.all,
+                  onTap: () => onSelectFilter(VaultFilterType.all),
+                ),
+                _SidebarNavItem(
+                  icon: Icons.star_rounded,
+                  iconColor: AppTheme.star,
+                  label: l.favorites,
+                  count: favCount,
+                  selected:
+                      destination == VaultNavDestination.vault &&
+                      filterType == VaultFilterType.favorites,
+                  onTap: () => onSelectFilter(VaultFilterType.favorites),
+                ),
+                _SidebarNavItem(
+                  icon: Icons.warning_amber_rounded,
+                  iconColor: weakCount > 0 ? AppTheme.error : AppTheme.muted,
+                  label: l.weakPasswords,
+                  count: weakCount,
+                  highlightCount: weakCount > 0,
+                  selected:
+                      destination == VaultNavDestination.vault &&
+                      filterType == VaultFilterType.weak,
+                  onTap: () => onSelectFilter(VaultFilterType.weak),
+                ),
+                if (sortedCategories.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  _SidebarSectionTitle(l.categories),
+                  for (final cat in sortedCategories)
+                    _SidebarNavItem(
+                      icon: Icons.label_outline_rounded,
+                      iconColor:
+                          destination == VaultNavDestination.vault &&
+                              filterType == VaultFilterType.category &&
+                              filterCategory == cat
+                          ? AppTheme.primary
+                          : AppTheme.muted,
+                      label: cat,
+                      count: categoryCounts[cat],
+                      selected:
+                          destination == VaultNavDestination.vault &&
+                          filterType == VaultFilterType.category &&
+                          filterCategory == cat,
+                      onTap: () =>
+                          onSelectFilter(VaultFilterType.category, cat),
+                    ),
+                ],
+                const SizedBox(height: 14),
+                _SidebarSectionTitle(l.toolsAndSettings),
+                _SidebarNavItem(
+                  icon: Icons.password,
+                  label: l.generator,
+                  selected: destination == VaultNavDestination.generator,
+                  onTap: () =>
+                      onSelectDestination(VaultNavDestination.generator),
+                ),
+                _SidebarNavItem(
+                  icon: Icons.wifi_tethering,
+                  label: l.lanSync,
+                  selected: destination == VaultNavDestination.lanSync,
+                  onTap: () => onSelectDestination(VaultNavDestination.lanSync),
+                ),
+                _SidebarNavItem(
+                  icon: Icons.settings,
+                  label: l.settings,
+                  selected: destination == VaultNavDestination.settings,
+                  onTap: () =>
+                      onSelectDestination(VaultNavDestination.settings),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: const BoxDecoration(
+              border: Border(top: BorderSide(color: AppTheme.border)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppTheme.onBackground,
+                    backgroundColor: AppTheme.surface,
+                    side: const BorderSide(color: AppTheme.borderStrong),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 11,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  onPressed: onLock,
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.lock_person,
+                        size: 16,
+                        color: AppTheme.tertiary,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(child: Text(l.lockNow)),
+                      Text(
+                        '${mod}L',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: AppTheme.muted,
+                          fontFamily: 'monospace',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Container(
+                      width: 7,
+                      height: 7,
+                      decoration: const BoxDecoration(
+                        color: AppTheme.primary,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        l.localEncryptedVault,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: AppTheme.muted,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _SidebarSectionTitle extends StatelessWidget {
+  const _SidebarSectionTitle(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(10, 4, 10, 6),
+      child: Text(
+        text.toUpperCase(),
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: AppTheme.muted,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 0.6,
+        ),
+      ),
+    );
+  }
+}
+
+class _SidebarNavItem extends StatelessWidget {
+  const _SidebarNavItem({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.iconColor,
+    this.count,
+    this.highlightCount = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final Color? iconColor;
+  final int? count;
+  final bool highlightCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final resolvedIconColor =
+        iconColor ?? (selected ? AppTheme.primary : AppTheme.onSurfaceVariant);
+
+    return Material(
+      color: selected ? AppTheme.surfaceHigh : Colors.transparent,
+      borderRadius: BorderRadius.circular(10),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(10),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          child: Row(
+            children: [
+              Icon(icon, size: 17, color: resolvedIconColor),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    fontSize: 13,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                    color: selected
+                        ? AppTheme.onBackground
+                        : AppTheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              if (count != null)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: highlightCount
+                        ? Theme.of(
+                            context,
+                          ).colorScheme.errorContainer.withValues(alpha: 0.6)
+                        : AppTheme.surface,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text(
+                    '$count',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: highlightCount ? AppTheme.error : AppTheme.muted,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }

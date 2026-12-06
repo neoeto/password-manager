@@ -1267,6 +1267,252 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Vault is locked.'**
   String get lanSyncErrLocked;
+
+  /// Sidebar filter for all passwords
+  ///
+  /// In en, this message translates to:
+  /// **'All passwords'**
+  String get allPasswords;
+
+  /// Sidebar filter for favorite entries
+  ///
+  /// In en, this message translates to:
+  /// **'Favorites'**
+  String get favorites;
+
+  /// Sidebar filter for weak passwords
+  ///
+  /// In en, this message translates to:
+  /// **'Weak passwords'**
+  String get weakPasswords;
+
+  /// Sidebar section label for categories
+  ///
+  /// In en, this message translates to:
+  /// **'Categories'**
+  String get categories;
+
+  /// Sidebar section label for vault filters
+  ///
+  /// In en, this message translates to:
+  /// **'Vault views'**
+  String get vaultViews;
+
+  /// Sidebar section label for tools and settings
+  ///
+  /// In en, this message translates to:
+  /// **'Tools & settings'**
+  String get toolsAndSettings;
+
+  /// Desktop primary button to create a password entry
+  ///
+  /// In en, this message translates to:
+  /// **'New password'**
+  String get newEntry;
+
+  /// Desktop sidebar lock button
+  ///
+  /// In en, this message translates to:
+  /// **'Lock now'**
+  String get lockNow;
+
+  /// Desktop sidebar local encryption status
+  ///
+  /// In en, this message translates to:
+  /// **'SQLCipher local encryption'**
+  String get localEncryptedVault;
+
+  /// Count of displayed entries in list header
+  ///
+  /// In en, this message translates to:
+  /// **'{count} items'**
+  String totalEntriesCount(int count);
+
+  /// Empty state when filter or search has no matches
+  ///
+  /// In en, this message translates to:
+  /// **'No matching password entries.'**
+  String get noMatchingEntries;
+
+  /// Button to reset filters and view all entries
+  ///
+  /// In en, this message translates to:
+  /// **'View all passwords'**
+  String get viewAllPasswords;
+
+  /// Desktop detail pane empty state title
+  ///
+  /// In en, this message translates to:
+  /// **'Select an entry to view details'**
+  String get selectEntryHint;
+
+  /// Desktop detail pane empty state subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Or click New Password to add an encrypted credential.'**
+  String get selectEntrySubhint;
+
+  /// Badge warning for weak password entries
+  ///
+  /// In en, this message translates to:
+  /// **'Weak password · Consider updating'**
+  String get weakPasswordHint;
+
+  /// Copy button label
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get copy;
+
+  /// Toast shown when username is copied
+  ///
+  /// In en, this message translates to:
+  /// **'Username copied'**
+  String get usernameCopied;
+
+  /// Toast shown when website URL is copied
+  ///
+  /// In en, this message translates to:
+  /// **'Website copied'**
+  String get websiteCopied;
+
+  /// Edit button label
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get edit;
+
+  /// Creation timestamp footer label
+  ///
+  /// In en, this message translates to:
+  /// **'Created: {time}'**
+  String createdAtLabel(String time);
+
+  /// Update timestamp footer label
+  ///
+  /// In en, this message translates to:
+  /// **'Updated: {time}'**
+  String updatedAtLabel(String time);
+
+  /// Quick password generation button in inline editor
+  ///
+  /// In en, this message translates to:
+  /// **'Generate'**
+  String get quickGenerate;
+
+  /// Header for password generator length preset buttons
+  ///
+  /// In en, this message translates to:
+  /// **'Quick presets'**
+  String get lengthPresets;
+
+  /// Header for password generator character set toggles
+  ///
+  /// In en, this message translates to:
+  /// **'Character options'**
+  String get characterOptions;
+
+  /// Desktop settings group title for security
+  ///
+  /// In en, this message translates to:
+  /// **'Security & unlock'**
+  String get securityAndUnlock;
+
+  /// Desktop settings group title for backup and sync
+  ///
+  /// In en, this message translates to:
+  /// **'Backup & sync'**
+  String get backupAndSync;
+
+  /// Desktop settings group title for language and shortcuts
+  ///
+  /// In en, this message translates to:
+  /// **'General & shortcuts'**
+  String get generalAndShortcuts;
+
+  /// Desktop settings group title for destructive actions
+  ///
+  /// In en, this message translates to:
+  /// **'Danger zone'**
+  String get dangerZone;
+
+  /// Keyboard shortcut description for search
+  ///
+  /// In en, this message translates to:
+  /// **'Focus search'**
+  String get shortcutSearch;
+
+  /// Keyboard shortcut description for new entry
+  ///
+  /// In en, this message translates to:
+  /// **'New entry'**
+  String get shortcutNewEntry;
+
+  /// Keyboard shortcut description for locking vault
+  ///
+  /// In en, this message translates to:
+  /// **'Lock vault'**
+  String get shortcutLock;
+
+  /// Keyboard shortcut description for canceling edit
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel edit'**
+  String get shortcutCancelEdit;
+
+  /// Brand subtitle on desktop split auth screen
+  ///
+  /// In en, this message translates to:
+  /// **'Local encrypted password vault'**
+  String get desktopBrandTagline;
+
+  /// Brand description on desktop split auth screen
+  ///
+  /// In en, this message translates to:
+  /// **'All passwords and settings stay in a local encrypted database, with direct LAN sync and WebDAV backup—zero cloud lock-in.'**
+  String get desktopBrandDesc;
+
+  /// Security highlight on desktop split auth screen
+  ///
+  /// In en, this message translates to:
+  /// **'SQLCipher full-database encryption'**
+  String get desktopFeatureSqlcipher;
+
+  /// Biometric highlight on desktop split auth screen
+  ///
+  /// In en, this message translates to:
+  /// **'Touch ID / Windows Hello hardware protection'**
+  String get desktopFeatureBiometrics;
+
+  /// Sync highlight on desktop split auth screen
+  ///
+  /// In en, this message translates to:
+  /// **'End-to-end LAN sync & WebDAV backup'**
+  String get desktopFeatureSync;
+
+  /// Notice when user tries disabling all generator character classes
+  ///
+  /// In en, this message translates to:
+  /// **'At least one character type must remain enabled.'**
+  String get atLeastOneCharClass;
+
+  /// Subtitle shown in desktop inline entry editor
+  ///
+  /// In en, this message translates to:
+  /// **'Edit and encrypt directly in the workspace without switching screens.'**
+  String get desktopInlineEditHint;
+
+  /// Tooltip for opening entry website
+  ///
+  /// In en, this message translates to:
+  /// **'Open in browser'**
+  String get openInBrowser;
+
+  /// Tooltip for hover quick copy password button
+  ///
+  /// In en, this message translates to:
+  /// **'Copy password'**
+  String get quickCopyPassword;
 }
 
 class _AppLocalizationsDelegate

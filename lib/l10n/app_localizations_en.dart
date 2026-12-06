@@ -665,4 +665,138 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get lanSyncErrLocked => 'Vault is locked.';
+
+  @override
+  String get allPasswords => 'All passwords';
+
+  @override
+  String get favorites => 'Favorites';
+
+  @override
+  String get weakPasswords => 'Weak passwords';
+
+  @override
+  String get categories => 'Categories';
+
+  @override
+  String get vaultViews => 'Vault views';
+
+  @override
+  String get toolsAndSettings => 'Tools & settings';
+
+  @override
+  String get newEntry => 'New password';
+
+  @override
+  String get lockNow => 'Lock now';
+
+  @override
+  String get localEncryptedVault => 'SQLCipher local encryption';
+
+  @override
+  String totalEntriesCount(int count) {
+    return '$count items';
+  }
+
+  @override
+  String get noMatchingEntries => 'No matching password entries.';
+
+  @override
+  String get viewAllPasswords => 'View all passwords';
+
+  @override
+  String get selectEntryHint => 'Select an entry to view details';
+
+  @override
+  String get selectEntrySubhint =>
+      'Or click New Password to add an encrypted credential.';
+
+  @override
+  String get weakPasswordHint => 'Weak password · Consider updating';
+
+  @override
+  String get copy => 'Copy';
+
+  @override
+  String get usernameCopied => 'Username copied';
+
+  @override
+  String get websiteCopied => 'Website copied';
+
+  @override
+  String get edit => 'Edit';
+
+  @override
+  String createdAtLabel(String time) {
+    return 'Created: $time';
+  }
+
+  @override
+  String updatedAtLabel(String time) {
+    return 'Updated: $time';
+  }
+
+  @override
+  String get quickGenerate => 'Generate';
+
+  @override
+  String get lengthPresets => 'Quick presets';
+
+  @override
+  String get characterOptions => 'Character options';
+
+  @override
+  String get securityAndUnlock => 'Security & unlock';
+
+  @override
+  String get backupAndSync => 'Backup & sync';
+
+  @override
+  String get generalAndShortcuts => 'General & shortcuts';
+
+  @override
+  String get dangerZone => 'Danger zone';
+
+  @override
+  String get shortcutSearch => 'Focus search';
+
+  @override
+  String get shortcutNewEntry => 'New entry';
+
+  @override
+  String get shortcutLock => 'Lock vault';
+
+  @override
+  String get shortcutCancelEdit => 'Cancel edit';
+
+  @override
+  String get desktopBrandTagline => 'Local encrypted password vault';
+
+  @override
+  String get desktopBrandDesc =>
+      'All passwords and settings stay in a local encrypted database, with direct LAN sync and WebDAV backup—zero cloud lock-in.';
+
+  @override
+  String get desktopFeatureSqlcipher => 'SQLCipher full-database encryption';
+
+  @override
+  String get desktopFeatureBiometrics =>
+      'Touch ID / Windows Hello hardware protection';
+
+  @override
+  String get desktopFeatureSync => 'End-to-end LAN sync & WebDAV backup';
+
+  @override
+  String get atLeastOneCharClass =>
+      'At least one character type must remain enabled.';
+
+  @override
+  String get desktopInlineEditHint =>
+      'Edit and encrypt directly in the workspace without switching screens.';
+
+  @override
+  String get openInBrowser => 'Open in browser';
+
+  @override
+  String get quickCopyPassword => 'Copy password';
 }
