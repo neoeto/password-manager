@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import '../../../core/security/password_tools.dart';
 import '../../../core/security/platform_secret_storage.dart';
 import '../../../core/security/vault_error_code.dart';
+import '../../../core/sync/lan_sync_models.dart';
 import '../../../core/webdav/webdav_service.dart';
 import '../../entries/data/vault_repository.dart';
 import '../../entries/domain/vault_entry.dart';
@@ -14,6 +15,9 @@ class VaultController extends ChangeNotifier {
   VaultController(this._repository);
 
   final VaultRepository _repository;
+
+  LanSyncStore get syncStore => _repository;
+  Uint8List? currentDekIfUnlocked() => _dek;
   Uint8List? _dek; // 解锁后的 DEK 保存在内存中
   Timer? _autoLockTimer;
   bool _biometricAutoPromptEligible = false; // 是否在解锁页自动弹出生物识别

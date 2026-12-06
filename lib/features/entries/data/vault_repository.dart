@@ -13,6 +13,8 @@ import '../../../core/security/platform_secret_storage.dart';
 import '../../../core/security/vault_error_code.dart';
 import '../../../core/security/vault_reset_biometric_guard.dart';
 import '../../../core/storage/vault_database.dart';
+import '../../../core/sync/lan_sync_crypto.dart';
+import '../../../core/sync/lan_sync_models.dart';
 import '../../../core/webdav/webdav_service.dart';
 import '../domain/vault_entry.dart';
 
@@ -25,7 +27,7 @@ class VaultAuthException implements Exception {
 
 /// 保险库数据仓库：核心业务逻辑层
 /// 负责保险库的创建、解锁、加密条目读写、主密码轮换、生物识别管理、备份导入导出
-class VaultRepository {
+class VaultRepository implements LanSyncStore {
   VaultRepository({
     VaultDatabase? database,
     VaultCryptoService? crypto,
@@ -33,6 +35,7 @@ class VaultRepository {
     BiometricVaultKeyStore? biometricKeyStore,
     LocalAuthentication? localAuth,
     VaultResetBiometricAuthenticator? resetBiometricAuthenticator,
+    LanSyncCrypto? syncCrypto,
   }) : _database = database ??
            VaultDatabase(
              secretStorage:
@@ -45,13 +48,15 @@ class VaultRepository {
              secretStorage ?? createPlatformSecretStorage(),
            ),
        _localAuth = localAuth ?? LocalAuthentication(),
-       _resetBiometricAuthenticator = resetBiometricAuthenticator;
+       _resetBiometricAuthenticator = resetBiometricAuthenticator,
+       _syncCrypto = syncCrypto ?? LanSyncCrypto();
 
   final VaultDatabase _database;
   final VaultCryptoService _crypto;
   final BiometricVaultKeyStore _biometricKeyStore;
   final LocalAuthentication _localAuth;
   final VaultResetBiometricAuthenticator? _resetBiometricAuthenticator;
+  final LanSyncCrypto _syncCrypto;
   final _uuid = const Uuid();
 
   VaultResetBiometricGuard get _resetBiometricGuard => VaultResetBiometricGuard(
@@ -215,6 +220,7 @@ class VaultRepository {
   }
 
   /// 查询密码条目列表，每条记录用 DEK 实时解密敏感字段
+  @override
   Future<List<VaultEntry>> entries(Uint8List dek, {String query = ''}) async {
     final db = await _database.database;
     final normalized = _normalize(query);
@@ -242,32 +248,262 @@ class VaultRepository {
   }
 
   /// 保存密码条目：将敏感字段 (username/password/website/notes) 用 DEK 加密后落库
-  Future<void> saveEntry(VaultEntry entry, Uint8List dek) async {
+  Future<void> saveEntry(
+    VaultEntry entry,
+    Uint8List dek, {
+    bool preserveUpdatedAt = false,
+  }) async {
     final db = await _database.database;
+    final row = await _buildEncryptedEntryRow(
+      entry,
+      dek,
+      preserveUpdatedAt: preserveUpdatedAt,
+    );
+    await db.transaction((txn) async {
+      await txn.delete(
+        'sync_tombstones',
+        where: 'entry_id = ?',
+        whereArgs: [entry.id],
+      );
+      await txn.insert(
+        'encrypted_entries',
+        row,
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    });
+  }
+
+  Future<void> deleteEntry(String id, {int? deletedAtMs}) async {
+    final db = await _database.database;
+    final timestampMs =
+        deletedAtMs ?? DateTime.now().toUtc().millisecondsSinceEpoch;
+    await db.transaction((txn) async {
+      await txn.delete('encrypted_entries', where: 'id = ?', whereArgs: [id]);
+      await txn.insert('sync_tombstones', {
+        'entry_id': id,
+        'deleted_at_ms': timestampMs,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
+    });
+  }
+
+  Future<Map<String, Object?>> _buildEncryptedEntryRow(
+    VaultEntry entry,
+    Uint8List dek, {
+    required bool preserveUpdatedAt,
+  }) async {
     final encrypted = await _crypto.encryptJson({
       'username': entry.username,
       'password': entry.password,
       'website': entry.website,
       'notes': entry.notes,
     }, dek);
-    await db.insert('encrypted_entries', {
+    final updatedAt = preserveUpdatedAt
+        ? entry.updatedAt.toUtc().toIso8601String()
+        : DateTime.now().toUtc().toIso8601String();
+    return {
       'id': entry.id,
       'site_name': entry.siteName,
       'normalized_site_name': _normalize(entry.siteName),
       'category': entry.category,
       'is_favorite': entry.isFavorite ? 1 : 0,
       'strength_score': entry.strengthScore,
-      'created_at': entry.createdAt.toIso8601String(),
-      'updated_at': DateTime.now().toIso8601String(),
+      'created_at': entry.createdAt.toUtc().toIso8601String(),
+      'updated_at': updatedAt,
       'nonce': encrypted.nonce,
       'cipher_text': encrypted.cipherText,
       'mac': encrypted.mac,
+    };
+  }
+
+  @override
+  Future<List<SyncTombstone>> tombstones({
+    Duration maxAge = const Duration(days: 90),
+  }) async {
+    final db = await _database.database;
+    final cutoffMs = DateTime.now()
+        .toUtc()
+        .subtract(maxAge)
+        .millisecondsSinceEpoch;
+    await db.delete(
+      'sync_tombstones',
+      where: 'deleted_at_ms < ?',
+      whereArgs: [cutoffMs],
+    );
+    final rows = await db.query('sync_tombstones');
+    return rows
+        .map(
+          (row) => SyncTombstone(
+            entryId: row['entry_id'] as String,
+            deletedAtMs: (row['deleted_at_ms'] as num).toInt(),
+          ),
+        )
+        .toList();
+  }
+
+  @override
+  Future<List<TrustedSyncPeer>> trustedPeers() async {
+    final db = await _database.database;
+    final rows = await db.query(
+      'sync_peers',
+      orderBy: 'last_sync_at_ms DESC, trusted_at_ms DESC',
+    );
+    return rows.map(_peerFromRow).toList();
+  }
+
+  @override
+  Future<TrustedSyncPeer?> trustedPeer(String deviceId) async {
+    final db = await _database.database;
+    final rows = await db.query(
+      'sync_peers',
+      where: 'device_id = ?',
+      whereArgs: [deviceId],
+      limit: 1,
+    );
+    return rows.isEmpty ? null : _peerFromRow(rows.single);
+  }
+
+  @override
+  Future<void> saveTrustedPeer(TrustedSyncPeer peer) async {
+    final db = await _database.database;
+    await db.insert('sync_peers', {
+      'device_id': peer.deviceId,
+      'device_name': peer.deviceName,
+      'platform': peer.platform,
+      'public_key': peer.publicKeyBase64,
+      'last_host': peer.lastHost,
+      'last_port': peer.lastPort,
+      'last_sync_at_ms': peer.lastSyncAtMs,
+      'trusted_at_ms': peer.trustedAtMs,
     }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
-  Future<void> deleteEntry(String id) async {
+  @override
+  Future<void> updatePeerLastSync(
+    String deviceId,
+    int lastSyncAtMs, {
+    String? host,
+    int? port,
+  }) async {
     final db = await _database.database;
-    await db.delete('encrypted_entries', where: 'id = ?', whereArgs: [id]);
+    await db.update(
+      'sync_peers',
+      {
+        'last_sync_at_ms': lastSyncAtMs,
+        'last_host': ?host,
+        'last_port': ?port,
+      },
+      where: 'device_id = ?',
+      whereArgs: [deviceId],
+    );
+  }
+
+  @override
+  Future<void> removeTrustedPeer(String deviceId) async {
+    final db = await _database.database;
+    await db.delete(
+      'sync_peers',
+      where: 'device_id = ?',
+      whereArgs: [deviceId],
+    );
+  }
+
+  @override
+  Future<LanSyncIdentity> loadOrCreateSyncIdentity(
+    Uint8List dek, {
+    String? defaultDeviceName,
+  }) async {
+    final existing = await _loadEncryptedSetting('lan_sync_identity', dek);
+    if (existing != null) {
+      try {
+        return LanSyncIdentity.fromJson(existing);
+      } catch (_) {
+        // Corrupted payload: regenerate below.
+      }
+    }
+    final identity = await _syncCrypto.generateIdentity(
+      deviceId: _uuid.v4(),
+      deviceName: defaultDeviceName ?? defaultLanDeviceName(),
+    );
+    await _saveEncryptedSetting('lan_sync_identity', identity.toJson(), dek);
+    return identity;
+  }
+
+  @override
+  Future<void> updateLocalDeviceName(String name, Uint8List dek) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return;
+    final identity = await loadOrCreateSyncIdentity(dek);
+    final updated = identity.copyWith(deviceName: trimmed);
+    await _saveEncryptedSetting('lan_sync_identity', updated.toJson(), dek);
+  }
+
+  @override
+  Future<void> applySyncChanges({
+    required Uint8List dek,
+    required List<VaultEntry> upserts,
+    required List<SyncTombstone> deletions,
+    required List<String> replaceIdsWithoutTombstone,
+  }) async {
+    final preparedRows = await Future.wait(
+      upserts.map(
+        (entry) => _buildEncryptedEntryRow(
+          entry,
+          dek,
+          preserveUpdatedAt: true,
+        ),
+      ),
+    );
+    final db = await _database.database;
+    await db.transaction((txn) async {
+      for (final removeId in replaceIdsWithoutTombstone) {
+        await txn.delete(
+          'encrypted_entries',
+          where: 'id = ?',
+          whereArgs: [removeId],
+        );
+        await txn.delete(
+          'sync_tombstones',
+          where: 'entry_id = ?',
+          whereArgs: [removeId],
+        );
+      }
+      for (final del in deletions) {
+        await txn.delete(
+          'encrypted_entries',
+          where: 'id = ?',
+          whereArgs: [del.entryId],
+        );
+        await txn.insert('sync_tombstones', {
+          'entry_id': del.entryId,
+          'deleted_at_ms': del.deletedAtMs,
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+      for (final row in preparedRows) {
+        await txn.delete(
+          'sync_tombstones',
+          where: 'entry_id = ?',
+          whereArgs: [row['id']],
+        );
+        await txn.insert(
+          'encrypted_entries',
+          row,
+          conflictAlgorithm: ConflictAlgorithm.replace,
+        );
+      }
+    });
+  }
+
+  TrustedSyncPeer _peerFromRow(Map<String, Object?> row) {
+    return TrustedSyncPeer(
+      deviceId: row['device_id'] as String,
+      deviceName: row['device_name'] as String,
+      platform: row['platform'] as String,
+      publicKeyBase64: row['public_key'] as String,
+      lastHost: row['last_host'] as String?,
+      lastPort: (row['last_port'] as num?)?.toInt(),
+      lastSyncAtMs: (row['last_sync_at_ms'] as num?)?.toInt() ?? 0,
+      trustedAtMs: (row['trusted_at_ms'] as num).toInt(),
+    );
   }
 
   VaultEntry newEntry({
@@ -324,16 +560,38 @@ class VaultRepository {
 
   /// Save WebDAV config encrypted with DEK into app_settings
   Future<void> saveWebDavConfig(WebDavConfig config, Uint8List dek) async {
-    final encrypted = await _crypto.encryptJson(
+    await _saveEncryptedSetting(
+      'webdav_config',
       config.toMap().cast<String, Object?>(),
       dek,
     );
-    await setSetting('webdav_config', jsonEncode(encrypted.toJson()));
   }
 
   /// Load WebDAV config from app_settings, decrypting with DEK
   Future<WebDavConfig?> loadWebDavConfig(Uint8List dek) async {
-    final raw = await setting('webdav_config');
+    final data = await _loadEncryptedSetting('webdav_config', dek);
+    if (data == null) return null;
+    try {
+      return WebDavConfig.fromMap(data.cast<String, String>());
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<void> _saveEncryptedSetting(
+    String key,
+    Map<String, Object?> value,
+    Uint8List dek,
+  ) async {
+    final encrypted = await _crypto.encryptJson(value, dek);
+    await setSetting(key, jsonEncode(encrypted.toJson()));
+  }
+
+  Future<Map<String, Object?>?> _loadEncryptedSetting(
+    String key,
+    Uint8List dek,
+  ) async {
+    final raw = await setting(key);
     if (raw == null) return null;
     try {
       final json = jsonDecode(raw) as Map<String, Object?>;
@@ -342,8 +600,7 @@ class VaultRepository {
         cipherText: json['cipherText'] as String,
         mac: json['mac'] as String,
       );
-      final data = await _crypto.decryptJson(payload, dek);
-      return WebDavConfig.fromMap(data.cast<String, String>());
+      return await _crypto.decryptJson(payload, dek);
     } catch (_) {
       return null;
     }

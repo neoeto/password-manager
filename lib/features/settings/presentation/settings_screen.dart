@@ -12,6 +12,7 @@ import '../../../core/security/platform_secret_storage.dart';
 import '../../../core/webdav/webdav_service.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../main.dart';
+import '../../sync/presentation/lan_sync_screen.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -97,6 +98,16 @@ class SettingsScreen extends ConsumerWidget {
             leading: const Icon(Icons.file_open),
             title: Text(l.importBackup),
             onTap: () => _import(context, ref),
+          ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.wifi_tethering),
+            title: Text(l.lanSync),
+            subtitle: Text(l.lanSyncSubtitle),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => const LanSyncScreen()),
+            ),
           ),
           const Divider(),
           ListTile(

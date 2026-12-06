@@ -877,6 +877,396 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Merged: {added} added, {skipped} skipped (duplicates)'**
   String importMergeResult(int added, int skipped);
+
+  /// LAN sync settings entry label
+  ///
+  /// In en, this message translates to:
+  /// **'LAN sync'**
+  String get lanSync;
+
+  /// LAN sync settings entry subtitle
+  ///
+  /// In en, this message translates to:
+  /// **'Sync passwords directly with devices on the same Wi-Fi'**
+  String get lanSyncSubtitle;
+
+  /// Local device status card header
+  ///
+  /// In en, this message translates to:
+  /// **'This device'**
+  String get lanSyncDeviceCardTitle;
+
+  /// Device name field label
+  ///
+  /// In en, this message translates to:
+  /// **'Device name'**
+  String get lanSyncDeviceName;
+
+  /// Rename local device dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'Rename device'**
+  String get lanSyncRenameDevice;
+
+  /// Toggle label for LAN discovery and listener
+  ///
+  /// In en, this message translates to:
+  /// **'Discoverable on LAN'**
+  String get lanSyncListening;
+
+  /// Local LAN IP and port label
+  ///
+  /// In en, this message translates to:
+  /// **'LAN address'**
+  String get lanSyncAddressLabel;
+
+  /// Toast when LAN address is copied
+  ///
+  /// In en, this message translates to:
+  /// **'Address copied'**
+  String get lanSyncAddressCopied;
+
+  /// Subtitle when LAN sync listener is turned off
+  ///
+  /// In en, this message translates to:
+  /// **'Discovery and listener paused'**
+  String get lanSyncNotListening;
+
+  /// Section header for discovered LAN devices
+  ///
+  /// In en, this message translates to:
+  /// **'Nearby devices'**
+  String get lanSyncNearbyDevices;
+
+  /// Status text while scanning LAN
+  ///
+  /// In en, this message translates to:
+  /// **'Scanning local network...'**
+  String get lanSyncScanning;
+
+  /// Empty state when no LAN peers discovered
+  ///
+  /// In en, this message translates to:
+  /// **'No nearby NeoPass devices found. Open LAN Sync on another device on the same network.'**
+  String get lanSyncNoDevices;
+
+  /// Manual IP connection button label
+  ///
+  /// In en, this message translates to:
+  /// **'Connect by IP'**
+  String get lanSyncConnectByIp;
+
+  /// Manual IP input label
+  ///
+  /// In en, this message translates to:
+  /// **'IP address or host'**
+  String get lanSyncHostLabel;
+
+  /// Manual IP input hint
+  ///
+  /// In en, this message translates to:
+  /// **'192.168.1.100'**
+  String get lanSyncHostHint;
+
+  /// Manual port input label
+  ///
+  /// In en, this message translates to:
+  /// **'Port'**
+  String get lanSyncPortLabel;
+
+  /// Connect button label
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get lanSyncConnect;
+
+  /// Badge shown for trusted peer
+  ///
+  /// In en, this message translates to:
+  /// **'Trusted'**
+  String get lanSyncTrustedBadge;
+
+  /// Trusted devices section header
+  ///
+  /// In en, this message translates to:
+  /// **'Trusted devices'**
+  String get lanSyncTrustedDevices;
+
+  /// Empty state for trusted devices list
+  ///
+  /// In en, this message translates to:
+  /// **'No trusted devices yet'**
+  String get lanSyncNoTrustedDevices;
+
+  /// Last sync timestamp label
+  ///
+  /// In en, this message translates to:
+  /// **'Last synced: {time}'**
+  String lanSyncLastSynced(String time);
+
+  /// Label when peer has not completed a sync yet
+  ///
+  /// In en, this message translates to:
+  /// **'Never synced'**
+  String get lanSyncNeverSynced;
+
+  /// Dialog title for removing a trusted peer
+  ///
+  /// In en, this message translates to:
+  /// **'Remove trust'**
+  String get lanSyncRevokeTrust;
+
+  /// Confirmation message for revoking peer trust
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {deviceName} from trusted devices? Next sync will require verifying the 6-digit code again.'**
+  String lanSyncRevokeTrustConfirm(String deviceName);
+
+  /// Approval dialog title on receiving device
+  ///
+  /// In en, this message translates to:
+  /// **'Incoming sync request'**
+  String get lanSyncIncomingTitle;
+
+  /// Approval dialog body for previously trusted peer
+  ///
+  /// In en, this message translates to:
+  /// **'{deviceName} ({host}) wants to sync passwords with this device.'**
+  String lanSyncIncomingTrustedBody(String deviceName, String host);
+
+  /// Approval dialog body for new peer pairing
+  ///
+  /// In en, this message translates to:
+  /// **'{deviceName} ({host}) wants to pair and sync passwords. Verify that both devices show the exact same code:'**
+  String lanSyncIncomingUntrustedBody(String deviceName, String host);
+
+  /// Security warning when peer public key changed
+  ///
+  /// In en, this message translates to:
+  /// **'Warning: This device\'s identity key has changed since the last sync! Only allow if you reinstalled or reset the app on that device.'**
+  String get lanSyncKeyChangedWarning;
+
+  /// Label above 6-digit SAS code
+  ///
+  /// In en, this message translates to:
+  /// **'Verification code'**
+  String get lanSyncVerifyCodeLabel;
+
+  /// Allow button for trusted incoming sync
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get lanSyncAllow;
+
+  /// Verify and allow button for new peer
+  ///
+  /// In en, this message translates to:
+  /// **'Codes match, allow'**
+  String get lanSyncVerifyAndAllow;
+
+  /// Client pairing verification dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'Verify device'**
+  String get lanSyncOutgoingVerifyTitle;
+
+  /// Client pairing verification dialog body
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm that {deviceName} displays the same 6-digit verification code:'**
+  String lanSyncOutgoingVerifyBody(String deviceName);
+
+  /// Client confirm SAS match button
+  ///
+  /// In en, this message translates to:
+  /// **'Codes match'**
+  String get lanSyncCodesMatch;
+
+  /// Sync preview dialog title
+  ///
+  /// In en, this message translates to:
+  /// **'Sync preview'**
+  String get lanSyncPreviewTitle;
+
+  /// Warning when device clocks differ significantly
+  ///
+  /// In en, this message translates to:
+  /// **'Large clock difference detected between devices ({minutes} min). Check conflict choices carefully.'**
+  String lanSyncClockSkewWarning(int minutes);
+
+  /// Summary of changes to apply locally
+  ///
+  /// In en, this message translates to:
+  /// **'This device: +{added} added, ~{updated} updated, -{deleted} deleted'**
+  String lanSyncThisDeviceChanges(int added, int updated, int deleted);
+
+  /// Summary of changes to apply on peer
+  ///
+  /// In en, this message translates to:
+  /// **'Peer device: +{added} added, ~{updated} updated, -{deleted} deleted'**
+  String lanSyncPeerDeviceChanges(int added, int updated, int deleted);
+
+  /// Preview message when zero changes exist
+  ///
+  /// In en, this message translates to:
+  /// **'Both devices are already up to date.'**
+  String get lanSyncAlreadyUpToDate;
+
+  /// Header for conflict resolution list
+  ///
+  /// In en, this message translates to:
+  /// **'Conflicts ({count})'**
+  String lanSyncConflictsHeader(int count);
+
+  /// Conflict reason label for concurrent edits
+  ///
+  /// In en, this message translates to:
+  /// **'Modified on both devices'**
+  String get lanSyncConflictConcurrent;
+
+  /// Conflict reason label for duplicate accounts
+  ///
+  /// In en, this message translates to:
+  /// **'Same site & username with different content'**
+  String get lanSyncConflictDuplicate;
+
+  /// Local entry update timestamp
+  ///
+  /// In en, this message translates to:
+  /// **'Local: {time}'**
+  String lanSyncConflictLocalUpdated(String time);
+
+  /// Remote entry update timestamp
+  ///
+  /// In en, this message translates to:
+  /// **'Peer: {time}'**
+  String lanSyncConflictRemoteUpdated(String time);
+
+  /// Conflict choice to keep local version
+  ///
+  /// In en, this message translates to:
+  /// **'Keep local'**
+  String get lanSyncKeepLocal;
+
+  /// Conflict choice to adopt peer version
+  ///
+  /// In en, this message translates to:
+  /// **'Use peer'**
+  String get lanSyncKeepRemote;
+
+  /// Conflict choice to keep both versions
+  ///
+  /// In en, this message translates to:
+  /// **'Keep both'**
+  String get lanSyncKeepBoth;
+
+  /// Confirm and apply sync button
+  ///
+  /// In en, this message translates to:
+  /// **'Apply sync'**
+  String get lanSyncApplySync;
+
+  /// Confirm button when already up to date
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get lanSyncDone;
+
+  /// Completion banner / snackbar summary
+  ///
+  /// In en, this message translates to:
+  /// **'Synced with {deviceName}: +{added} added, ~{updated} updated, -{deleted} deleted, {pushed} sent'**
+  String lanSyncResultSummary(
+    String deviceName,
+    int added,
+    int updated,
+    int deleted,
+    int pushed,
+  );
+
+  /// Sync stage label
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting...'**
+  String get lanSyncStageConnecting;
+
+  /// Sync stage label
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for verification...'**
+  String get lanSyncStageVerifying;
+
+  /// Sync stage label
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for peer approval...'**
+  String get lanSyncStageWaitingApproval;
+
+  /// Sync stage label
+  ///
+  /// In en, this message translates to:
+  /// **'Comparing encrypted vault...'**
+  String get lanSyncStageExchanging;
+
+  /// Sync stage label
+  ///
+  /// In en, this message translates to:
+  /// **'Reviewing changes...'**
+  String get lanSyncStagePreviewing;
+
+  /// Sync stage label
+  ///
+  /// In en, this message translates to:
+  /// **'Applying changes...'**
+  String get lanSyncStageApplying;
+
+  /// LAN sync connection error
+  ///
+  /// In en, this message translates to:
+  /// **'Could not connect to device. Check IP, port, and Wi-Fi network.'**
+  String get lanSyncErrConnection;
+
+  /// LAN sync busy error
+  ///
+  /// In en, this message translates to:
+  /// **'Peer or local device is busy with another sync.'**
+  String get lanSyncErrBusy;
+
+  /// LAN sync auth error
+  ///
+  /// In en, this message translates to:
+  /// **'Device authentication failed.'**
+  String get lanSyncErrAuth;
+
+  /// LAN sync rejected error
+  ///
+  /// In en, this message translates to:
+  /// **'The other device declined the sync request.'**
+  String get lanSyncErrRejected;
+
+  /// LAN sync cancelled notice
+  ///
+  /// In en, this message translates to:
+  /// **'Sync cancelled.'**
+  String get lanSyncErrCancelled;
+
+  /// LAN sync timeout error
+  ///
+  /// In en, this message translates to:
+  /// **'Sync timed out.'**
+  String get lanSyncErrTimeout;
+
+  /// LAN sync protocol error
+  ///
+  /// In en, this message translates to:
+  /// **'Sync protocol error.'**
+  String get lanSyncErrProtocol;
+
+  /// LAN sync vault locked error
+  ///
+  /// In en, this message translates to:
+  /// **'Vault is locked.'**
+  String get lanSyncErrLocked;
 }
 
 class _AppLocalizationsDelegate

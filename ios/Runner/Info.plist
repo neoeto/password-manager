@@ -33,6 +33,8 @@
 	</dict>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Use Face ID to unlock your vault securely.</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>NeoPass uses your local network to discover and securely sync passwords with your other devices.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- WebDAV 备份功能需要网络权限 -->
+    <!-- WebDAV 备份与局域网同步需要网络与 Wi-Fi 状态权限 -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE"/>
     <application
         android:allowBackup="true"
         android:usesCleartextTraffic="true"

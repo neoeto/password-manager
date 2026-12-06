@@ -412,4 +412,227 @@ class AppLocalizationsZh extends AppLocalizations {
   String importMergeResult(int added, int skipped) {
     return '合并完成：新增 $added 条，跳过 $skipped 条（重复）';
   }
+
+  @override
+  String get lanSync => '局域网同步';
+
+  @override
+  String get lanSyncSubtitle => '在同一局域网内的设备间直接同步密码';
+
+  @override
+  String get lanSyncDeviceCardTitle => '本机设备';
+
+  @override
+  String get lanSyncDeviceName => '设备名称';
+
+  @override
+  String get lanSyncRenameDevice => '重命名设备';
+
+  @override
+  String get lanSyncListening => '局域网可发现并监听同步';
+
+  @override
+  String get lanSyncAddressLabel => '局域网地址';
+
+  @override
+  String get lanSyncAddressCopied => '地址已复制';
+
+  @override
+  String get lanSyncNotListening => '已暂停发现与监听';
+
+  @override
+  String get lanSyncNearbyDevices => '附近的设备';
+
+  @override
+  String get lanSyncScanning => '正在扫描局域网设备…';
+
+  @override
+  String get lanSyncNoDevices => '未发现附近的 NeoPass 设备。请确保两台设备在同一局域网并打开此页面。';
+
+  @override
+  String get lanSyncConnectByIp => '手动输入 IP 连接';
+
+  @override
+  String get lanSyncHostLabel => 'IP 地址或主机名';
+
+  @override
+  String get lanSyncHostHint => '192.168.1.100';
+
+  @override
+  String get lanSyncPortLabel => '端口';
+
+  @override
+  String get lanSyncConnect => '连接';
+
+  @override
+  String get lanSyncTrustedBadge => '已信任';
+
+  @override
+  String get lanSyncTrustedDevices => '已信任的设备';
+
+  @override
+  String get lanSyncNoTrustedDevices => '暂无已信任设备';
+
+  @override
+  String lanSyncLastSynced(String time) {
+    return '上次同步：$time';
+  }
+
+  @override
+  String get lanSyncNeverSynced => '尚未同步';
+
+  @override
+  String get lanSyncRevokeTrust => '移除信任';
+
+  @override
+  String lanSyncRevokeTrustConfirm(String deviceName) {
+    return '确定将「$deviceName」从已信任设备中移除吗？下次同步将需要重新核对 6 位验证码。';
+  }
+
+  @override
+  String get lanSyncIncomingTitle => '收到同步请求';
+
+  @override
+  String lanSyncIncomingTrustedBody(String deviceName, String host) {
+    return '已信任设备「$deviceName」($host) 请求与本机同步密码。';
+  }
+
+  @override
+  String lanSyncIncomingUntrustedBody(String deviceName, String host) {
+    return '「$deviceName」($host) 请求配对并同步密码。请核对两台设备显示的 6 位验证码是否完全一致：';
+  }
+
+  @override
+  String get lanSyncKeyChangedWarning =>
+      '警告：该设备的身份密钥与上次不同！仅当你重装或重置过该设备上的应用时才允许连接。';
+
+  @override
+  String get lanSyncVerifyCodeLabel => '配对验证码';
+
+  @override
+  String get lanSyncAllow => '允许';
+
+  @override
+  String get lanSyncVerifyAndAllow => '核对一致，允许';
+
+  @override
+  String get lanSyncOutgoingVerifyTitle => '核对配对设备';
+
+  @override
+  String lanSyncOutgoingVerifyBody(String deviceName) {
+    return '请确认「$deviceName」上显示相同的 6 位验证码：';
+  }
+
+  @override
+  String get lanSyncCodesMatch => '验证码一致';
+
+  @override
+  String get lanSyncPreviewTitle => '同步预览';
+
+  @override
+  String lanSyncClockSkewWarning(int minutes) {
+    return '检测到两台设备系统时间相差 $minutes 分钟，请注意核对下方冲突处理方式。';
+  }
+
+  @override
+  String lanSyncThisDeviceChanges(int added, int updated, int deleted) {
+    return '本机变更：新增 $added，更新 $updated，删除 $deleted';
+  }
+
+  @override
+  String lanSyncPeerDeviceChanges(int added, int updated, int deleted) {
+    return '对方变更：新增 $added，更新 $updated，删除 $deleted';
+  }
+
+  @override
+  String get lanSyncAlreadyUpToDate => '两端密码库已是最新状态，无需变更。';
+
+  @override
+  String lanSyncConflictsHeader(int count) {
+    return '检测到 $count 条冲突';
+  }
+
+  @override
+  String get lanSyncConflictConcurrent => '两端同时修改';
+
+  @override
+  String get lanSyncConflictDuplicate => '同站点同用户名但内容不同';
+
+  @override
+  String lanSyncConflictLocalUpdated(String time) {
+    return '本机修改：$time';
+  }
+
+  @override
+  String lanSyncConflictRemoteUpdated(String time) {
+    return '对方修改：$time';
+  }
+
+  @override
+  String get lanSyncKeepLocal => '保留本机';
+
+  @override
+  String get lanSyncKeepRemote => '使用对方';
+
+  @override
+  String get lanSyncKeepBoth => '保留两份';
+
+  @override
+  String get lanSyncApplySync => '执行同步';
+
+  @override
+  String get lanSyncDone => '确定';
+
+  @override
+  String lanSyncResultSummary(
+    String deviceName,
+    int added,
+    int updated,
+    int deleted,
+    int pushed,
+  ) {
+    return '已与「$deviceName」完成同步：新增 $added，更新 $updated，删除 $deleted，发送 $pushed';
+  }
+
+  @override
+  String get lanSyncStageConnecting => '正在连接设备…';
+
+  @override
+  String get lanSyncStageVerifying => '等待核对验证码…';
+
+  @override
+  String get lanSyncStageWaitingApproval => '等待对方点击允许…';
+
+  @override
+  String get lanSyncStageExchanging => '正在比对加密密码库…';
+
+  @override
+  String get lanSyncStagePreviewing => '正在确认同步变更…';
+
+  @override
+  String get lanSyncStageApplying => '正在写入同步结果…';
+
+  @override
+  String get lanSyncErrConnection => '无法连接到设备，请检查 IP、端口及是否处于同一局域网。';
+
+  @override
+  String get lanSyncErrBusy => '本机或对方正在进行另一场同步。';
+
+  @override
+  String get lanSyncErrAuth => '设备身份认证失败。';
+
+  @override
+  String get lanSyncErrRejected => '对方拒绝了本次同步请求。';
+
+  @override
+  String get lanSyncErrCancelled => '同步已取消。';
+
+  @override
+  String get lanSyncErrTimeout => '同步超时，请重试。';
+
+  @override
+  String get lanSyncErrProtocol => '同步协议异常。';
+
+  @override
+  String get lanSyncErrLocked => '密码库已锁定。';
 }

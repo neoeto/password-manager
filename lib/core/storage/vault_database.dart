@@ -31,7 +31,12 @@ class VaultDatabase {
 
     // 无安全存储（测试环境）时不加密
     if (storage == null) {
-      _db = await openDatabase(dbPath, version: 1, onCreate: _create);
+      _db = await openDatabase(
+        dbPath,
+        version: 2,
+        onCreate: createSchema,
+        onUpgrade: upgradeSchema,
+      );
       return _db!;
     }
 
@@ -57,8 +62,9 @@ class VaultDatabase {
       _db = await databaseFactory.openDatabase(
         dbPath,
         options: sqlcipher.SqlCipherOpenDatabaseOptions(
-          version: 1,
-          onCreate: _create,
+          version: 2,
+          onCreate: createSchema,
+          onUpgrade: upgradeSchema,
           onConfigure: (db) async {
             await db.execute("PRAGMA key = '$dbKey'");
           },
@@ -70,8 +76,9 @@ class VaultDatabase {
       _db = await sqlcipher.openDatabase(
         dbPath,
         password: dbKey,
-        version: 1,
-        onCreate: _create,
+        version: 2,
+        onCreate: createSchema,
+        onUpgrade: upgradeSchema,
       );
     }
     return _db!;
@@ -84,7 +91,7 @@ class VaultDatabase {
     return bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
   }
 
-  Future<void> _create(Database db, int version) async {
+  static Future<void> createSchema(Database db, int version) async {
     await db.execute('''
       CREATE TABLE vault_metadata(
         key TEXT PRIMARY KEY,
@@ -121,6 +128,38 @@ class VaultDatabase {
     await db.execute(
       'CREATE INDEX idx_entries_search ON encrypted_entries(normalized_site_name)',
     );
+    await _createSyncTables(db);
+  }
+
+  static Future<void> upgradeSchema(
+    Database db,
+    int oldVersion,
+    int newVersion,
+  ) async {
+    if (oldVersion < 2) {
+      await _createSyncTables(db);
+    }
+  }
+
+  static Future<void> _createSyncTables(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS sync_tombstones(
+        entry_id TEXT PRIMARY KEY,
+        deleted_at_ms INTEGER NOT NULL
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS sync_peers(
+        device_id TEXT PRIMARY KEY,
+        device_name TEXT NOT NULL,
+        platform TEXT NOT NULL,
+        public_key TEXT NOT NULL,
+        last_host TEXT,
+        last_port INTEGER,
+        last_sync_at_ms INTEGER NOT NULL DEFAULT 0,
+        trusted_at_ms INTEGER NOT NULL
+      )
+    ''');
   }
 
   Future<void> clearAll() async {
@@ -129,5 +168,7 @@ class VaultDatabase {
     await db.delete('vault_metadata');
     await db.delete('app_settings');
     await db.delete('generator_preferences');
+    await db.delete('sync_tombstones');
+    await db.delete('sync_peers');
   }
 }

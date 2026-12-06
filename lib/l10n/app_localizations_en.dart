@@ -436,4 +436,233 @@ class AppLocalizationsEn extends AppLocalizations {
   String importMergeResult(int added, int skipped) {
     return 'Merged: $added added, $skipped skipped (duplicates)';
   }
+
+  @override
+  String get lanSync => 'LAN sync';
+
+  @override
+  String get lanSyncSubtitle =>
+      'Sync passwords directly with devices on the same Wi-Fi';
+
+  @override
+  String get lanSyncDeviceCardTitle => 'This device';
+
+  @override
+  String get lanSyncDeviceName => 'Device name';
+
+  @override
+  String get lanSyncRenameDevice => 'Rename device';
+
+  @override
+  String get lanSyncListening => 'Discoverable on LAN';
+
+  @override
+  String get lanSyncAddressLabel => 'LAN address';
+
+  @override
+  String get lanSyncAddressCopied => 'Address copied';
+
+  @override
+  String get lanSyncNotListening => 'Discovery and listener paused';
+
+  @override
+  String get lanSyncNearbyDevices => 'Nearby devices';
+
+  @override
+  String get lanSyncScanning => 'Scanning local network...';
+
+  @override
+  String get lanSyncNoDevices =>
+      'No nearby NeoPass devices found. Open LAN Sync on another device on the same network.';
+
+  @override
+  String get lanSyncConnectByIp => 'Connect by IP';
+
+  @override
+  String get lanSyncHostLabel => 'IP address or host';
+
+  @override
+  String get lanSyncHostHint => '192.168.1.100';
+
+  @override
+  String get lanSyncPortLabel => 'Port';
+
+  @override
+  String get lanSyncConnect => 'Connect';
+
+  @override
+  String get lanSyncTrustedBadge => 'Trusted';
+
+  @override
+  String get lanSyncTrustedDevices => 'Trusted devices';
+
+  @override
+  String get lanSyncNoTrustedDevices => 'No trusted devices yet';
+
+  @override
+  String lanSyncLastSynced(String time) {
+    return 'Last synced: $time';
+  }
+
+  @override
+  String get lanSyncNeverSynced => 'Never synced';
+
+  @override
+  String get lanSyncRevokeTrust => 'Remove trust';
+
+  @override
+  String lanSyncRevokeTrustConfirm(String deviceName) {
+    return 'Remove $deviceName from trusted devices? Next sync will require verifying the 6-digit code again.';
+  }
+
+  @override
+  String get lanSyncIncomingTitle => 'Incoming sync request';
+
+  @override
+  String lanSyncIncomingTrustedBody(String deviceName, String host) {
+    return '$deviceName ($host) wants to sync passwords with this device.';
+  }
+
+  @override
+  String lanSyncIncomingUntrustedBody(String deviceName, String host) {
+    return '$deviceName ($host) wants to pair and sync passwords. Verify that both devices show the exact same code:';
+  }
+
+  @override
+  String get lanSyncKeyChangedWarning =>
+      'Warning: This device\'s identity key has changed since the last sync! Only allow if you reinstalled or reset the app on that device.';
+
+  @override
+  String get lanSyncVerifyCodeLabel => 'Verification code';
+
+  @override
+  String get lanSyncAllow => 'Allow';
+
+  @override
+  String get lanSyncVerifyAndAllow => 'Codes match, allow';
+
+  @override
+  String get lanSyncOutgoingVerifyTitle => 'Verify device';
+
+  @override
+  String lanSyncOutgoingVerifyBody(String deviceName) {
+    return 'Confirm that $deviceName displays the same 6-digit verification code:';
+  }
+
+  @override
+  String get lanSyncCodesMatch => 'Codes match';
+
+  @override
+  String get lanSyncPreviewTitle => 'Sync preview';
+
+  @override
+  String lanSyncClockSkewWarning(int minutes) {
+    return 'Large clock difference detected between devices ($minutes min). Check conflict choices carefully.';
+  }
+
+  @override
+  String lanSyncThisDeviceChanges(int added, int updated, int deleted) {
+    return 'This device: +$added added, ~$updated updated, -$deleted deleted';
+  }
+
+  @override
+  String lanSyncPeerDeviceChanges(int added, int updated, int deleted) {
+    return 'Peer device: +$added added, ~$updated updated, -$deleted deleted';
+  }
+
+  @override
+  String get lanSyncAlreadyUpToDate => 'Both devices are already up to date.';
+
+  @override
+  String lanSyncConflictsHeader(int count) {
+    return 'Conflicts ($count)';
+  }
+
+  @override
+  String get lanSyncConflictConcurrent => 'Modified on both devices';
+
+  @override
+  String get lanSyncConflictDuplicate =>
+      'Same site & username with different content';
+
+  @override
+  String lanSyncConflictLocalUpdated(String time) {
+    return 'Local: $time';
+  }
+
+  @override
+  String lanSyncConflictRemoteUpdated(String time) {
+    return 'Peer: $time';
+  }
+
+  @override
+  String get lanSyncKeepLocal => 'Keep local';
+
+  @override
+  String get lanSyncKeepRemote => 'Use peer';
+
+  @override
+  String get lanSyncKeepBoth => 'Keep both';
+
+  @override
+  String get lanSyncApplySync => 'Apply sync';
+
+  @override
+  String get lanSyncDone => 'OK';
+
+  @override
+  String lanSyncResultSummary(
+    String deviceName,
+    int added,
+    int updated,
+    int deleted,
+    int pushed,
+  ) {
+    return 'Synced with $deviceName: +$added added, ~$updated updated, -$deleted deleted, $pushed sent';
+  }
+
+  @override
+  String get lanSyncStageConnecting => 'Connecting...';
+
+  @override
+  String get lanSyncStageVerifying => 'Waiting for verification...';
+
+  @override
+  String get lanSyncStageWaitingApproval => 'Waiting for peer approval...';
+
+  @override
+  String get lanSyncStageExchanging => 'Comparing encrypted vault...';
+
+  @override
+  String get lanSyncStagePreviewing => 'Reviewing changes...';
+
+  @override
+  String get lanSyncStageApplying => 'Applying changes...';
+
+  @override
+  String get lanSyncErrConnection =>
+      'Could not connect to device. Check IP, port, and Wi-Fi network.';
+
+  @override
+  String get lanSyncErrBusy =>
+      'Peer or local device is busy with another sync.';
+
+  @override
+  String get lanSyncErrAuth => 'Device authentication failed.';
+
+  @override
+  String get lanSyncErrRejected =>
+      'The other device declined the sync request.';
+
+  @override
+  String get lanSyncErrCancelled => 'Sync cancelled.';
+
+  @override
+  String get lanSyncErrTimeout => 'Sync timed out.';
+
+  @override
+  String get lanSyncErrProtocol => 'Sync protocol error.';
+
+  @override
+  String get lanSyncErrLocked => 'Vault is locked.';
 }

@@ -410,5 +410,267 @@
       "added": { "type": "int" },
       "skipped": { "type": "int" }
     }
-  }
+  },
+
+  "lanSync": "LAN sync",
+  "@lanSync": { "description": "LAN sync settings entry label" },
+
+  "lanSyncSubtitle": "Sync passwords directly with devices on the same Wi-Fi",
+  "@lanSyncSubtitle": { "description": "LAN sync settings entry subtitle" },
+
+  "lanSyncDeviceCardTitle": "This device",
+  "@lanSyncDeviceCardTitle": { "description": "Local device status card header" },
+
+  "lanSyncDeviceName": "Device name",
+  "@lanSyncDeviceName": { "description": "Device name field label" },
+
+  "lanSyncRenameDevice": "Rename device",
+  "@lanSyncRenameDevice": { "description": "Rename local device dialog title" },
+
+  "lanSyncListening": "Discoverable on LAN",
+  "@lanSyncListening": { "description": "Toggle label for LAN discovery and listener" },
+
+  "lanSyncAddressLabel": "LAN address",
+  "@lanSyncAddressLabel": { "description": "Local LAN IP and port label" },
+
+  "lanSyncAddressCopied": "Address copied",
+  "@lanSyncAddressCopied": { "description": "Toast when LAN address is copied" },
+
+  "lanSyncNotListening": "Discovery and listener paused",
+  "@lanSyncNotListening": { "description": "Subtitle when LAN sync listener is turned off" },
+
+  "lanSyncNearbyDevices": "Nearby devices",
+  "@lanSyncNearbyDevices": { "description": "Section header for discovered LAN devices" },
+
+  "lanSyncScanning": "Scanning local network...",
+  "@lanSyncScanning": { "description": "Status text while scanning LAN" },
+
+  "lanSyncNoDevices": "No nearby NeoPass devices found. Open LAN Sync on another device on the same network.",
+  "@lanSyncNoDevices": { "description": "Empty state when no LAN peers discovered" },
+
+  "lanSyncConnectByIp": "Connect by IP",
+  "@lanSyncConnectByIp": { "description": "Manual IP connection button label" },
+
+  "lanSyncHostLabel": "IP address or host",
+  "@lanSyncHostLabel": { "description": "Manual IP input label" },
+
+  "lanSyncHostHint": "192.168.1.100",
+  "@lanSyncHostHint": { "description": "Manual IP input hint" },
+
+  "lanSyncPortLabel": "Port",
+  "@lanSyncPortLabel": { "description": "Manual port input label" },
+
+  "lanSyncConnect": "Connect",
+  "@lanSyncConnect": { "description": "Connect button label" },
+
+  "lanSyncTrustedBadge": "Trusted",
+  "@lanSyncTrustedBadge": { "description": "Badge shown for trusted peer" },
+
+  "lanSyncTrustedDevices": "Trusted devices",
+  "@lanSyncTrustedDevices": { "description": "Trusted devices section header" },
+
+  "lanSyncNoTrustedDevices": "No trusted devices yet",
+  "@lanSyncNoTrustedDevices": { "description": "Empty state for trusted devices list" },
+
+  "lanSyncLastSynced": "Last synced: {time}",
+  "@lanSyncLastSynced": {
+    "description": "Last sync timestamp label",
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+
+  "lanSyncNeverSynced": "Never synced",
+  "@lanSyncNeverSynced": { "description": "Label when peer has not completed a sync yet" },
+
+  "lanSyncRevokeTrust": "Remove trust",
+  "@lanSyncRevokeTrust": { "description": "Dialog title for removing a trusted peer" },
+
+  "lanSyncRevokeTrustConfirm": "Remove {deviceName} from trusted devices? Next sync will require verifying the 6-digit code again.",
+  "@lanSyncRevokeTrustConfirm": {
+    "description": "Confirmation message for revoking peer trust",
+    "placeholders": {
+      "deviceName": { "type": "String" }
+    }
+  },
+
+  "lanSyncIncomingTitle": "Incoming sync request",
+  "@lanSyncIncomingTitle": { "description": "Approval dialog title on receiving device" },
+
+  "lanSyncIncomingTrustedBody": "{deviceName} ({host}) wants to sync passwords with this device.",
+  "@lanSyncIncomingTrustedBody": {
+    "description": "Approval dialog body for previously trusted peer",
+    "placeholders": {
+      "deviceName": { "type": "String" },
+      "host": { "type": "String" }
+    }
+  },
+
+  "lanSyncIncomingUntrustedBody": "{deviceName} ({host}) wants to pair and sync passwords. Verify that both devices show the exact same code:",
+  "@lanSyncIncomingUntrustedBody": {
+    "description": "Approval dialog body for new peer pairing",
+    "placeholders": {
+      "deviceName": { "type": "String" },
+      "host": { "type": "String" }
+    }
+  },
+
+  "lanSyncKeyChangedWarning": "Warning: This device's identity key has changed since the last sync! Only allow if you reinstalled or reset the app on that device.",
+  "@lanSyncKeyChangedWarning": { "description": "Security warning when peer public key changed" },
+
+  "lanSyncVerifyCodeLabel": "Verification code",
+  "@lanSyncVerifyCodeLabel": { "description": "Label above 6-digit SAS code" },
+
+  "lanSyncAllow": "Allow",
+  "@lanSyncAllow": { "description": "Allow button for trusted incoming sync" },
+
+  "lanSyncVerifyAndAllow": "Codes match, allow",
+  "@lanSyncVerifyAndAllow": { "description": "Verify and allow button for new peer" },
+
+  "lanSyncOutgoingVerifyTitle": "Verify device",
+  "@lanSyncOutgoingVerifyTitle": { "description": "Client pairing verification dialog title" },
+
+  "lanSyncOutgoingVerifyBody": "Confirm that {deviceName} displays the same 6-digit verification code:",
+  "@lanSyncOutgoingVerifyBody": {
+    "description": "Client pairing verification dialog body",
+    "placeholders": {
+      "deviceName": { "type": "String" }
+    }
+  },
+
+  "lanSyncCodesMatch": "Codes match",
+  "@lanSyncCodesMatch": { "description": "Client confirm SAS match button" },
+
+  "lanSyncPreviewTitle": "Sync preview",
+  "@lanSyncPreviewTitle": { "description": "Sync preview dialog title" },
+
+  "lanSyncClockSkewWarning": "Large clock difference detected between devices ({minutes} min). Check conflict choices carefully.",
+  "@lanSyncClockSkewWarning": {
+    "description": "Warning when device clocks differ significantly",
+    "placeholders": {
+      "minutes": { "type": "int" }
+    }
+  },
+
+  "lanSyncThisDeviceChanges": "This device: +{added} added, ~{updated} updated, -{deleted} deleted",
+  "@lanSyncThisDeviceChanges": {
+    "description": "Summary of changes to apply locally",
+    "placeholders": {
+      "added": { "type": "int" },
+      "updated": { "type": "int" },
+      "deleted": { "type": "int" }
+    }
+  },
+
+  "lanSyncPeerDeviceChanges": "Peer device: +{added} added, ~{updated} updated, -{deleted} deleted",
+  "@lanSyncPeerDeviceChanges": {
+    "description": "Summary of changes to apply on peer",
+    "placeholders": {
+      "added": { "type": "int" },
+      "updated": { "type": "int" },
+      "deleted": { "type": "int" }
+    }
+  },
+
+  "lanSyncAlreadyUpToDate": "Both devices are already up to date.",
+  "@lanSyncAlreadyUpToDate": { "description": "Preview message when zero changes exist" },
+
+  "lanSyncConflictsHeader": "Conflicts ({count})",
+  "@lanSyncConflictsHeader": {
+    "description": "Header for conflict resolution list",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+
+  "lanSyncConflictConcurrent": "Modified on both devices",
+  "@lanSyncConflictConcurrent": { "description": "Conflict reason label for concurrent edits" },
+
+  "lanSyncConflictDuplicate": "Same site & username with different content",
+  "@lanSyncConflictDuplicate": { "description": "Conflict reason label for duplicate accounts" },
+
+  "lanSyncConflictLocalUpdated": "Local: {time}",
+  "@lanSyncConflictLocalUpdated": {
+    "description": "Local entry update timestamp",
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+
+  "lanSyncConflictRemoteUpdated": "Peer: {time}",
+  "@lanSyncConflictRemoteUpdated": {
+    "description": "Remote entry update timestamp",
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+
+  "lanSyncKeepLocal": "Keep local",
+  "@lanSyncKeepLocal": { "description": "Conflict choice to keep local version" },
+
+  "lanSyncKeepRemote": "Use peer",
+  "@lanSyncKeepRemote": { "description": "Conflict choice to adopt peer version" },
+
+  "lanSyncKeepBoth": "Keep both",
+  "@lanSyncKeepBoth": { "description": "Conflict choice to keep both versions" },
+
+  "lanSyncApplySync": "Apply sync",
+  "@lanSyncApplySync": { "description": "Confirm and apply sync button" },
+
+  "lanSyncDone": "OK",
+  "@lanSyncDone": { "description": "Confirm button when already up to date" },
+
+  "lanSyncResultSummary": "Synced with {deviceName}: +{added} added, ~{updated} updated, -{deleted} deleted, {pushed} sent",
+  "@lanSyncResultSummary": {
+    "description": "Completion banner / snackbar summary",
+    "placeholders": {
+      "deviceName": { "type": "String" },
+      "added": { "type": "int" },
+      "updated": { "type": "int" },
+      "deleted": { "type": "int" },
+      "pushed": { "type": "int" }
+    }
+  },
+
+  "lanSyncStageConnecting": "Connecting...",
+  "@lanSyncStageConnecting": { "description": "Sync stage label" },
+
+  "lanSyncStageVerifying": "Waiting for verification...",
+  "@lanSyncStageVerifying": { "description": "Sync stage label" },
+
+  "lanSyncStageWaitingApproval": "Waiting for peer approval...",
+  "@lanSyncStageWaitingApproval": { "description": "Sync stage label" },
+
+  "lanSyncStageExchanging": "Comparing encrypted vault...",
+  "@lanSyncStageExchanging": { "description": "Sync stage label" },
+
+  "lanSyncStagePreviewing": "Reviewing changes...",
+  "@lanSyncStagePreviewing": { "description": "Sync stage label" },
+
+  "lanSyncStageApplying": "Applying changes...",
+  "@lanSyncStageApplying": { "description": "Sync stage label" },
+
+  "lanSyncErrConnection": "Could not connect to device. Check IP, port, and Wi-Fi network.",
+  "@lanSyncErrConnection": { "description": "LAN sync connection error" },
+
+  "lanSyncErrBusy": "Peer or local device is busy with another sync.",
+  "@lanSyncErrBusy": { "description": "LAN sync busy error" },
+
+  "lanSyncErrAuth": "Device authentication failed.",
+  "@lanSyncErrAuth": { "description": "LAN sync auth error" },
+
+  "lanSyncErrRejected": "The other device declined the sync request.",
+  "@lanSyncErrRejected": { "description": "LAN sync rejected error" },
+
+  "lanSyncErrCancelled": "Sync cancelled.",
+  "@lanSyncErrCancelled": { "description": "LAN sync cancelled notice" },
+
+  "lanSyncErrTimeout": "Sync timed out.",
+  "@lanSyncErrTimeout": { "description": "LAN sync timeout error" },
+
+  "lanSyncErrProtocol": "Sync protocol error.",
+  "@lanSyncErrProtocol": { "description": "LAN sync protocol error" },
+
+  "lanSyncErrLocked": "Vault is locked.",
+  "@lanSyncErrLocked": { "description": "LAN sync vault locked error" }
 }
