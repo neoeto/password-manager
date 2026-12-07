@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -14,6 +15,7 @@ import 'core/layout/responsive.dart';
 import 'core/security/password_tools.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_mode_provider.dart';
+import 'core/update/update_models.dart';
 import 'features/bootstrap/application/vault_controller.dart';
 import 'features/bootstrap/presentation/auth_screens.dart';
 import 'features/entries/data/vault_repository.dart';
@@ -23,6 +25,8 @@ import 'features/entries/presentation/entry_screens.dart';
 import 'features/generator/presentation/generator_screen.dart';
 import 'features/settings/presentation/settings_screen.dart';
 import 'features/sync/presentation/lan_sync_screen.dart';
+import 'features/update/application/update_controller.dart';
+import 'features/update/presentation/update_dialog.dart';
 import 'l10n/app_localizations.dart';
 
 /// 全局保险库状态 Provider
@@ -138,6 +142,16 @@ class _VaultShellState extends ConsumerState<VaultShell> {
   var _detailMode = DesktopDetailMode.read;
   final _searchController = TextEditingController();
   final _searchFocusNode = FocusNode();
+  String? _lastAutoPromptedTag;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(ref.read(updateProvider.notifier).checkForUpdatesIfDue());
+    });
+  }
 
   @override
   void dispose() {
@@ -206,6 +220,25 @@ class _VaultShellState extends ConsumerState<VaultShell> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
+    final updateState = ref.watch(updateProvider);
+    final hasUpdateBadge = updateState.hasUnignoredUpdate;
+
+    ref.listen<UpdateState>(updateProvider, (previous, next) {
+      final release = next.availableRelease;
+      if (next.status == UpdateStatus.available &&
+          !next.isManualCheck &&
+          next.hasUnignoredUpdate &&
+          release != null &&
+          _lastAutoPromptedTag != release.version.tag) {
+        _lastAutoPromptedTag = release.version.tag;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) {
+            unawaited(showUpdateDialog(context));
+          }
+        });
+      }
+    });
+
     if (!Responsive.isDesktop(context)) {
       final pages = [
         const EntryListScreen(),
@@ -242,7 +275,10 @@ class _VaultShellState extends ConsumerState<VaultShell> {
               label: l.generator,
             ),
             NavigationDestination(
-              icon: const Icon(Icons.settings),
+              icon: Badge(
+                isLabelVisible: hasUpdateBadge,
+                child: const Icon(Icons.settings),
+              ),
               label: l.settings,
             ),
           ],
@@ -280,6 +316,7 @@ class _VaultShellState extends ConsumerState<VaultShell> {
                 onSelectFilter: _selectVaultFilter,
                 onSelectDestination: _selectDestination,
                 onLock: _lockVault,
+                hasAvailableUpdate: hasUpdateBadge,
               ),
               Expanded(
                 child: switch (_destination) {
@@ -344,6 +381,7 @@ class _DesktopSidebar extends StatelessWidget {
     required this.onSelectFilter,
     required this.onSelectDestination,
     required this.onLock,
+    this.hasAvailableUpdate = false,
   });
 
   final List<VaultEntry> entries;
@@ -354,6 +392,7 @@ class _DesktopSidebar extends StatelessWidget {
   final void Function(VaultFilterType type, [String? category]) onSelectFilter;
   final ValueChanged<VaultNavDestination> onSelectDestination;
   final VoidCallback onLock;
+  final bool hasAvailableUpdate;
 
   @override
   Widget build(BuildContext context) {
@@ -545,6 +584,7 @@ class _DesktopSidebar extends StatelessWidget {
                   icon: Icons.settings,
                   label: l.settings,
                   selected: destination == VaultNavDestination.settings,
+                  showDot: hasAvailableUpdate,
                   onTap: () =>
                       onSelectDestination(VaultNavDestination.settings),
                 ),
@@ -657,6 +697,7 @@ class _SidebarNavItem extends StatelessWidget {
     this.iconColor,
     this.count,
     this.highlightCount = false,
+    this.showDot = false,
   });
 
   final IconData icon;
@@ -666,6 +707,7 @@ class _SidebarNavItem extends StatelessWidget {
   final Color? iconColor;
   final int? count;
   final bool highlightCount;
+  final bool showDot;
 
   @override
   Widget build(BuildContext context) {
@@ -699,6 +741,16 @@ class _SidebarNavItem extends StatelessWidget {
                   ),
                 ),
               ),
+              if (showDot)
+                Container(
+                  width: 8,
+                  height: 8,
+                  margin: const EdgeInsets.only(right: 6),
+                  decoration: BoxDecoration(
+                    color: colors.primary,
+                    shape: BoxShape.circle,
+                  ),
+                ),
               if (count != null)
                 Container(
                   padding: const EdgeInsets.symmetric(

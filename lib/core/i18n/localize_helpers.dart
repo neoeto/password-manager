@@ -1,5 +1,6 @@
 import '../../l10n/app_localizations.dart';
 import '../security/vault_error_code.dart';
+import '../update/update_models.dart';
 
 String localizeVaultError(AppLocalizations l, VaultErrorCode code) {
   return switch (code) {
@@ -32,5 +33,26 @@ String localizeStrengthLabel(AppLocalizations l, int score) {
     2 => l.strengthFair,
     3 || 4 => l.strengthStrong,
     _ => l.strengthExcellent,
+  };
+}
+
+String localizeUpdateError(
+  AppLocalizations l,
+  UpdateErrorCode code, [
+  String? detail,
+]) {
+  return switch (code) {
+    UpdateErrorCode.networkError => l.updateErrorNetwork,
+    UpdateErrorCode.rateLimited => l.updateErrorRateLimited,
+    UpdateErrorCode.checksumMismatch => l.updateErrorChecksumMismatch,
+    UpdateErrorCode.checksumMissing => l.updateErrorChecksumMissing,
+    UpdateErrorCode.untrustedDownloadHost => l.updateErrorUntrustedHost,
+    UpdateErrorCode.installFailed => l.updateErrorInstallFailed(detail ?? ''),
+    UpdateErrorCode.invalidManifest ||
+    UpdateErrorCode.noAssetForPlatform ||
+    UpdateErrorCode.downloadCancelled ||
+    UpdateErrorCode.permissionRequired ||
+    UpdateErrorCode.readOnlyInstallDirectory ||
+    UpdateErrorCode.unsupportedPlatform => l.updateErrorGeneric,
   };
 }

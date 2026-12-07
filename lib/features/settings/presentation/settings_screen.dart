@@ -17,6 +17,7 @@ import '../../../l10n/app_localizations.dart';
 import '../../../main.dart';
 import '../../bootstrap/application/vault_controller.dart';
 import '../../sync/presentation/lan_sync_screen.dart';
+import '../../update/presentation/update_settings_section.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({
@@ -105,6 +106,18 @@ class SettingsScreen extends ConsumerWidget {
             title: Text(l.webdavImportBackup),
             onTap: () => _webdavImport(context, ref),
           ),
+          const Divider(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            child: Text(
+              l.aboutAndUpdates,
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                color: Theme.of(context).colorScheme.primary,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          const UpdateSettingsTiles(),
           const Divider(),
           ListTile(
             leading: Icon(
@@ -502,6 +515,14 @@ class SettingsScreen extends ConsumerWidget {
                         ],
                       ),
                     ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                _SettingsCard(
+                  icon: Icons.system_update_rounded,
+                  title: l.aboutAndUpdates,
+                  children: const [
+                    UpdateSettingsTiles(contentPadding: EdgeInsets.zero),
                   ],
                 ),
                 if (vault.error != null) ...[

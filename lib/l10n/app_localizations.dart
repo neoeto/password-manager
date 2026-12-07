@@ -1531,6 +1531,270 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dark'**
   String get themeDark;
+
+  /// Settings section title for app version and updates
+  ///
+  /// In en, this message translates to:
+  /// **'About & updates'**
+  String get aboutAndUpdates;
+
+  /// Label showing installed app version
+  ///
+  /// In en, this message translates to:
+  /// **'Current version'**
+  String get currentVersionLabel;
+
+  /// Toggle for automatic update checks
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-check updates'**
+  String get autoCheckUpdates;
+
+  /// Subtitle for automatic update check toggle
+  ///
+  /// In en, this message translates to:
+  /// **'Check GitHub Releases automatically after unlocking'**
+  String get autoCheckUpdatesSubtitle;
+
+  /// Toggle for beta/RC pre-release updates
+  ///
+  /// In en, this message translates to:
+  /// **'Include pre-releases'**
+  String get includePrereleases;
+
+  /// Subtitle for pre-release toggle
+  ///
+  /// In en, this message translates to:
+  /// **'Receive beta and release candidate versions'**
+  String get includePrereleasesSubtitle;
+
+  /// Action button to check for new versions
+  ///
+  /// In en, this message translates to:
+  /// **'Check for updates'**
+  String get checkForUpdates;
+
+  /// Status shown while querying GitHub Releases
+  ///
+  /// In en, this message translates to:
+  /// **'Checking for updates...'**
+  String get checkingForUpdates;
+
+  /// Status shown when running the latest version
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re up to date'**
+  String get upToDateStatus;
+
+  /// Badge showing an available update version
+  ///
+  /// In en, this message translates to:
+  /// **'New: {version}'**
+  String updateAvailableBadge(String version);
+
+  /// Title of the update dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Update available'**
+  String get updateDialogTitle;
+
+  /// Badge indicating a pre-release build
+  ///
+  /// In en, this message translates to:
+  /// **'Pre-release'**
+  String get updatePrereleaseBadge;
+
+  /// Version transition indicator
+  ///
+  /// In en, this message translates to:
+  /// **'{current} -> {latest}'**
+  String updateVersionTransition(String current, String latest);
+
+  /// Release publication date label
+  ///
+  /// In en, this message translates to:
+  /// **'Released {date}'**
+  String updatePublishedAt(String date);
+
+  /// Package size label
+  ///
+  /// In en, this message translates to:
+  /// **'Size: {size}'**
+  String updatePackageSize(String size);
+
+  /// Section header for release notes
+  ///
+  /// In en, this message translates to:
+  /// **'Release notes'**
+  String get updateReleaseNotes;
+
+  /// Fallback when release body is empty
+  ///
+  /// In en, this message translates to:
+  /// **'No release notes provided.'**
+  String get updateNoReleaseNotes;
+
+  /// Progress text while downloading update package
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading update...'**
+  String get updateDownloading;
+
+  /// Progress text while verifying SHA-256 digest
+  ///
+  /// In en, this message translates to:
+  /// **'Verifying SHA-256 checksum...'**
+  String get updateVerifyingChecksum;
+
+  /// Progress text while launching platform installer
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing installer...'**
+  String get updateInstalling;
+
+  /// Button to ignore the currently offered update version
+  ///
+  /// In en, this message translates to:
+  /// **'Skip this version'**
+  String get updateSkipVersion;
+
+  /// Button to dismiss the update dialog for now
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get updateLater;
+
+  /// Primary CTA button to download and install update
+  ///
+  /// In en, this message translates to:
+  /// **'Update now'**
+  String get updateNow;
+
+  /// Primary CTA button when verified package is cached and ready to install
+  ///
+  /// In en, this message translates to:
+  /// **'Install now'**
+  String get updateInstallNow;
+
+  /// Retry button on update error
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get updateRetry;
+
+  /// Button to open the GitHub Release page
+  ///
+  /// In en, this message translates to:
+  /// **'View on GitHub'**
+  String get updateViewOnGitHub;
+
+  /// Primary CTA on iOS to open IPA download URL
+  ///
+  /// In en, this message translates to:
+  /// **'Download IPA'**
+  String get updateDownloadIpa;
+
+  /// macOS button to reveal downloaded DMG in Finder
+  ///
+  /// In en, this message translates to:
+  /// **'Show in Finder'**
+  String get updateShowInFinder;
+
+  /// Button to copy terminal xattr command
+  ///
+  /// In en, this message translates to:
+  /// **'Copy command'**
+  String get updateCopyCommand;
+
+  /// Toast shown after copying terminal command
+  ///
+  /// In en, this message translates to:
+  /// **'Command copied to clipboard'**
+  String get updateCommandCopied;
+
+  /// Title shown after macOS DMG opens
+  ///
+  /// In en, this message translates to:
+  /// **'DMG verified and opened'**
+  String get updateMacosGuidanceTitle;
+
+  /// macOS DMG installation and quarantine removal guide
+  ///
+  /// In en, this message translates to:
+  /// **'Drag password_manager.app into Applications. If macOS reports it is damaged or unverified, run this command in Terminal:'**
+  String get updateMacosGuidanceBody;
+
+  /// Title when Android needs unknown sources permission
+  ///
+  /// In en, this message translates to:
+  /// **'Install permission required'**
+  String get updateAndroidPermissionTitle;
+
+  /// Android permission guidance
+  ///
+  /// In en, this message translates to:
+  /// **'Allow NeoPass to install unknown apps in system settings, then return and tap Install now.'**
+  String get updateAndroidPermissionBody;
+
+  /// Confirmation after launching Android APK installer
+  ///
+  /// In en, this message translates to:
+  /// **'System installer opened. Follow the prompts to finish updating.'**
+  String get updateAndroidLaunched;
+
+  /// Windows read-only install directory guidance
+  ///
+  /// In en, this message translates to:
+  /// **'The current app directory is not writable. Explorer opened the verified ZIP archive; please extract and overwrite the app folder manually.'**
+  String get updateWindowsReadOnlyBody;
+
+  /// iOS sideload notice in update dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Unsigned iOS IPAs require sideloading with AltStore, Sideloadly, or TrollStore.'**
+  String get updateIosSideloadHint;
+
+  /// Network error during update
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to reach GitHub. Check your network connection and try again.'**
+  String get updateErrorNetwork;
+
+  /// GitHub API rate limit error
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub API rate limit reached. Please try again later or open GitHub directly.'**
+  String get updateErrorRateLimited;
+
+  /// SHA-256 verification failure message
+  ///
+  /// In en, this message translates to:
+  /// **'Security verification failed: SHA-256 checksum mismatch. The downloaded file was deleted.'**
+  String get updateErrorChecksumMismatch;
+
+  /// Missing SHA-256 checksum error
+  ///
+  /// In en, this message translates to:
+  /// **'Release SHA-256 checksum is missing. Unverified installation was blocked.'**
+  String get updateErrorChecksumMissing;
+
+  /// Untrusted URL host error
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked download from an untrusted host.'**
+  String get updateErrorUntrustedHost;
+
+  /// Generic installation error
+  ///
+  /// In en, this message translates to:
+  /// **'Installation failed: {detail}'**
+  String updateErrorInstallFailed(String detail);
+
+  /// Fallback update error message
+  ///
+  /// In en, this message translates to:
+  /// **'Update check failed. Please retry or view the release on GitHub.'**
+  String get updateErrorGeneric;
 }
 
 class _AppLocalizationsDelegate

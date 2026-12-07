@@ -773,4 +773,152 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get themeDark => '暗色模式';
+
+  @override
+  String get aboutAndUpdates => '关于与更新';
+
+  @override
+  String get currentVersionLabel => '当前版本';
+
+  @override
+  String get autoCheckUpdates => '自动检查更新';
+
+  @override
+  String get autoCheckUpdatesSubtitle => '解锁后定期检查 GitHub Releases 新版本';
+
+  @override
+  String get includePrereleases => '接收预发布版本';
+
+  @override
+  String get includePrereleasesSubtitle => '包含 Beta / RC 测试版本';
+
+  @override
+  String get checkForUpdates => '检查更新';
+
+  @override
+  String get checkingForUpdates => '正在检查更新...';
+
+  @override
+  String get upToDateStatus => '已是最新版本';
+
+  @override
+  String updateAvailableBadge(String version) {
+    return '新版本 $version';
+  }
+
+  @override
+  String get updateDialogTitle => '发现新版本';
+
+  @override
+  String get updatePrereleaseBadge => '预发布';
+
+  @override
+  String updateVersionTransition(String current, String latest) {
+    return '$current → $latest';
+  }
+
+  @override
+  String updatePublishedAt(String date) {
+    return '发布于 $date';
+  }
+
+  @override
+  String updatePackageSize(String size) {
+    return '包体大小：$size';
+  }
+
+  @override
+  String get updateReleaseNotes => '更新说明';
+
+  @override
+  String get updateNoReleaseNotes => '暂无更新说明。';
+
+  @override
+  String get updateDownloading => '正在下载更新包...';
+
+  @override
+  String get updateVerifyingChecksum => '正在校验文件完整性 (SHA-256)...';
+
+  @override
+  String get updateInstalling => '正在启动安装...';
+
+  @override
+  String get updateSkipVersion => '忽略此版本';
+
+  @override
+  String get updateLater => '稍后提醒';
+
+  @override
+  String get updateNow => '立即更新';
+
+  @override
+  String get updateInstallNow => '立即安装';
+
+  @override
+  String get updateRetry => '重试';
+
+  @override
+  String get updateViewOnGitHub => '前往 GitHub';
+
+  @override
+  String get updateDownloadIpa => '下载 IPA';
+
+  @override
+  String get updateShowInFinder => '在访达中显示';
+
+  @override
+  String get updateCopyCommand => '复制命令';
+
+  @override
+  String get updateCommandCopied => '命令已复制到剪贴板';
+
+  @override
+  String get updateMacosGuidanceTitle => 'DMG 已校验并打开';
+
+  @override
+  String get updateMacosGuidanceBody =>
+      '请将 password_manager.app 拖入「应用程序」完成覆盖更新。如系统提示「已损坏」或「无法验证开发者」，请在终端执行：';
+
+  @override
+  String get updateAndroidPermissionTitle => '需要安装权限';
+
+  @override
+  String get updateAndroidPermissionBody =>
+      '请在系统设置中允许 NeoPass 安装未知应用，返回后点击「立即安装」即可覆盖升级。';
+
+  @override
+  String get updateAndroidLaunched => '已拉起系统安装器，请按屏幕提示完成升级。';
+
+  @override
+  String get updateWindowsReadOnlyBody =>
+      '当前程序目录无写入权限，已在资源管理器中定位已校验的更新压缩包，请手动解压覆盖原目录。';
+
+  @override
+  String get updateIosSideloadHint =>
+      'iOS 未签名 IPA 需使用 AltStore、Sideloadly 或 TrollStore 等工具覆盖安装。';
+
+  @override
+  String get updateErrorNetwork => '无法连接 GitHub，请检查网络后重试。';
+
+  @override
+  String get updateErrorRateLimited =>
+      'GitHub API 请求达到频率限制，请稍后重试或前往 GitHub 页面下载。';
+
+  @override
+  String get updateErrorChecksumMismatch =>
+      '安全校验失败：安装包 SHA-256 摘要不匹配，已自动删除临时文件。';
+
+  @override
+  String get updateErrorChecksumMissing => '该发行版缺少 SHA-256 校验摘要，为确保安全已阻止安装。';
+
+  @override
+  String get updateErrorUntrustedHost => '已拦截来自非受信任域名的下载链接。';
+
+  @override
+  String updateErrorInstallFailed(String detail) {
+    return '安装失败：$detail';
+  }
+
+  @override
+  String get updateErrorGeneric => '更新检查失败，请重试或前往 GitHub 查看。';
 }

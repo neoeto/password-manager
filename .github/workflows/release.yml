@@ -221,11 +221,12 @@ jobs:
         env:
           BUILD_NAME: ${{ needs.prepare.outputs.build_name }}
           BUILD_NUMBER: ${{ needs.prepare.outputs.build_number }}
+          VERSION: ${{ needs.prepare.outputs.version }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           ANDROID_REQUIRE_RELEASE_SIGNING: 'true'
-        run: flutter build apk --release --build-name="$BUILD_NAME" --build-number="$BUILD_NUMBER"
+        run: flutter build apk --release --build-name="$BUILD_NAME" --build-number="$BUILD_NUMBER" --dart-define=APP_RELEASE_TAG="$VERSION"
 
       - name: Verify Android APK release signature
         shell: bash
@@ -295,7 +296,8 @@ jobs:
         env:
           BUILD_NAME: ${{ needs.prepare.outputs.build_name }}
           BUILD_NUMBER: ${{ needs.prepare.outputs.build_number }}
-        run: flutter build ios --release --no-codesign --build-name="$BUILD_NAME" --build-number="$BUILD_NUMBER"
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: flutter build ios --release --no-codesign --build-name="$BUILD_NAME" --build-number="$BUILD_NUMBER" --dart-define=APP_RELEASE_TAG="$VERSION"
 
       - name: Package unsigned IPA
         env:
@@ -338,7 +340,8 @@ jobs:
         env:
           BUILD_NAME: ${{ needs.prepare.outputs.build_name }}
           BUILD_NUMBER: ${{ needs.prepare.outputs.build_number }}
-        run: flutter build macos --release --build-name="$BUILD_NAME" --build-number="$BUILD_NUMBER"
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: flutter build macos --release --build-name="$BUILD_NAME" --build-number="$BUILD_NUMBER" --dart-define=APP_RELEASE_TAG="$VERSION"
 
       - name: Package macOS DMG
         env:
@@ -394,7 +397,8 @@ jobs:
         env:
           BUILD_NAME: ${{ needs.prepare.outputs.build_name }}
           BUILD_NUMBER: ${{ needs.prepare.outputs.build_number }}
-        run: flutter build windows --release --build-name="$env:BUILD_NAME" --build-number="$env:BUILD_NUMBER"
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: flutter build windows --release --build-name="$env:BUILD_NAME" --build-number="$env:BUILD_NUMBER" --dart-define="APP_RELEASE_TAG=$env:VERSION"
 
       - name: Package Windows portable ZIP
         shell: pwsh
@@ -473,6 +477,73 @@ jobs:
             printf -- '- **完整性校验**：`SHA256SUMS.txt` 包含以上所有产物的 SHA-256 校验值。\n'
           } > release_body.md
           cat release_body.md
+
+      - name: Generate update-manifest.json
+        shell: bash
+        env:
+          TAG: ${{ needs.prepare.outputs.tag }}
+          BUILD_NAME: ${{ needs.prepare.outputs.build_name }}
+          BUILD_NUMBER: ${{ needs.prepare.outputs.build_number }}
+          IS_PRERELEASE: ${{ needs.prepare.outputs.is_prerelease }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import datetime
+          import json
+          import os
+          from pathlib import Path
+
+          artifacts_dir = Path("artifacts")
+          tag = os.environ["TAG"]
+          build_name = os.environ["BUILD_NAME"]
+          build_number = int(os.environ["BUILD_NUMBER"])
+          prerelease = os.environ["IS_PRERELEASE"].lower() == "true"
+          repo = os.environ["REPO"]
+
+          checksums = {}
+          sums_file = artifacts_dir / "SHA256SUMS.txt"
+          if sums_file.exists():
+            for line in sums_file.read_text(encoding="utf-8").splitlines():
+              parts = line.strip().split(None, 1)
+              if len(parts) == 2:
+                checksums[parts[1].lstrip("*")] = parts[0].lower()
+
+          platform_specs = {
+            "android": f"neopass-{tag}-android.apk",
+            "ios": f"neopass-{tag}-ios-unsigned.ipa",
+            "macos": f"neopass-{tag}-macos-unsigned.dmg",
+            "windows": f"neopass-{tag}-windows-x64.zip",
+          }
+
+          assets = {}
+          for platform, filename in platform_specs.items():
+            file_path = artifacts_dir / filename
+            if file_path.is_file():
+              assets[platform] = {
+                "name": filename,
+                "url": f"https://github.com/{repo}/releases/download/{tag}/{filename}",
+                "size": file_path.stat().st_size,
+                "sha256": checksums.get(filename),
+              }
+
+          notes = Path("release_body.md").read_text(encoding="utf-8") if Path("release_body.md").is_file() else ""
+          manifest = {
+            "schemaVersion": 1,
+            "tag": tag,
+            "version": build_name,
+            "buildNumber": build_number,
+            "prerelease": prerelease,
+            "publishedAt": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "releaseUrl": f"https://github.com/{repo}/releases/tag/{tag}",
+            "notes": notes,
+            "assets": assets,
+          }
+
+          out_path = artifacts_dir / "update-manifest.json"
+          out_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          print(out_path.read_text(encoding="utf-8"))
+          PY
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2

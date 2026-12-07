@@ -808,4 +808,159 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get themeDark => 'Dark';
+
+  @override
+  String get aboutAndUpdates => 'About & updates';
+
+  @override
+  String get currentVersionLabel => 'Current version';
+
+  @override
+  String get autoCheckUpdates => 'Auto-check updates';
+
+  @override
+  String get autoCheckUpdatesSubtitle =>
+      'Check GitHub Releases automatically after unlocking';
+
+  @override
+  String get includePrereleases => 'Include pre-releases';
+
+  @override
+  String get includePrereleasesSubtitle =>
+      'Receive beta and release candidate versions';
+
+  @override
+  String get checkForUpdates => 'Check for updates';
+
+  @override
+  String get checkingForUpdates => 'Checking for updates...';
+
+  @override
+  String get upToDateStatus => 'You\'re up to date';
+
+  @override
+  String updateAvailableBadge(String version) {
+    return 'New: $version';
+  }
+
+  @override
+  String get updateDialogTitle => 'Update available';
+
+  @override
+  String get updatePrereleaseBadge => 'Pre-release';
+
+  @override
+  String updateVersionTransition(String current, String latest) {
+    return '$current -> $latest';
+  }
+
+  @override
+  String updatePublishedAt(String date) {
+    return 'Released $date';
+  }
+
+  @override
+  String updatePackageSize(String size) {
+    return 'Size: $size';
+  }
+
+  @override
+  String get updateReleaseNotes => 'Release notes';
+
+  @override
+  String get updateNoReleaseNotes => 'No release notes provided.';
+
+  @override
+  String get updateDownloading => 'Downloading update...';
+
+  @override
+  String get updateVerifyingChecksum => 'Verifying SHA-256 checksum...';
+
+  @override
+  String get updateInstalling => 'Preparing installer...';
+
+  @override
+  String get updateSkipVersion => 'Skip this version';
+
+  @override
+  String get updateLater => 'Later';
+
+  @override
+  String get updateNow => 'Update now';
+
+  @override
+  String get updateInstallNow => 'Install now';
+
+  @override
+  String get updateRetry => 'Retry';
+
+  @override
+  String get updateViewOnGitHub => 'View on GitHub';
+
+  @override
+  String get updateDownloadIpa => 'Download IPA';
+
+  @override
+  String get updateShowInFinder => 'Show in Finder';
+
+  @override
+  String get updateCopyCommand => 'Copy command';
+
+  @override
+  String get updateCommandCopied => 'Command copied to clipboard';
+
+  @override
+  String get updateMacosGuidanceTitle => 'DMG verified and opened';
+
+  @override
+  String get updateMacosGuidanceBody =>
+      'Drag password_manager.app into Applications. If macOS reports it is damaged or unverified, run this command in Terminal:';
+
+  @override
+  String get updateAndroidPermissionTitle => 'Install permission required';
+
+  @override
+  String get updateAndroidPermissionBody =>
+      'Allow NeoPass to install unknown apps in system settings, then return and tap Install now.';
+
+  @override
+  String get updateAndroidLaunched =>
+      'System installer opened. Follow the prompts to finish updating.';
+
+  @override
+  String get updateWindowsReadOnlyBody =>
+      'The current app directory is not writable. Explorer opened the verified ZIP archive; please extract and overwrite the app folder manually.';
+
+  @override
+  String get updateIosSideloadHint =>
+      'Unsigned iOS IPAs require sideloading with AltStore, Sideloadly, or TrollStore.';
+
+  @override
+  String get updateErrorNetwork =>
+      'Unable to reach GitHub. Check your network connection and try again.';
+
+  @override
+  String get updateErrorRateLimited =>
+      'GitHub API rate limit reached. Please try again later or open GitHub directly.';
+
+  @override
+  String get updateErrorChecksumMismatch =>
+      'Security verification failed: SHA-256 checksum mismatch. The downloaded file was deleted.';
+
+  @override
+  String get updateErrorChecksumMissing =>
+      'Release SHA-256 checksum is missing. Unverified installation was blocked.';
+
+  @override
+  String get updateErrorUntrustedHost =>
+      'Blocked download from an untrusted host.';
+
+  @override
+  String updateErrorInstallFailed(String detail) {
+    return 'Installation failed: $detail';
+  }
+
+  @override
+  String get updateErrorGeneric =>
+      'Update check failed. Please retry or view the release on GitHub.';
 }

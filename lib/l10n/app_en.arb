@@ -819,5 +819,163 @@
   "@themeLight": { "description": "Light color mode option" },
 
   "themeDark": "Dark",
-  "@themeDark": { "description": "Dark color mode option" }
+  "@themeDark": { "description": "Dark color mode option" },
+
+  "aboutAndUpdates": "About & updates",
+  "@aboutAndUpdates": { "description": "Settings section title for app version and updates" },
+
+  "currentVersionLabel": "Current version",
+  "@currentVersionLabel": { "description": "Label showing installed app version" },
+
+  "autoCheckUpdates": "Auto-check updates",
+  "@autoCheckUpdates": { "description": "Toggle for automatic update checks" },
+
+  "autoCheckUpdatesSubtitle": "Check GitHub Releases automatically after unlocking",
+  "@autoCheckUpdatesSubtitle": { "description": "Subtitle for automatic update check toggle" },
+
+  "includePrereleases": "Include pre-releases",
+  "@includePrereleases": { "description": "Toggle for beta/RC pre-release updates" },
+
+  "includePrereleasesSubtitle": "Receive beta and release candidate versions",
+  "@includePrereleasesSubtitle": { "description": "Subtitle for pre-release toggle" },
+
+  "checkForUpdates": "Check for updates",
+  "@checkForUpdates": { "description": "Action button to check for new versions" },
+
+  "checkingForUpdates": "Checking for updates...",
+  "@checkingForUpdates": { "description": "Status shown while querying GitHub Releases" },
+
+  "upToDateStatus": "You're up to date",
+  "@upToDateStatus": { "description": "Status shown when running the latest version" },
+
+  "updateAvailableBadge": "New: {version}",
+  "@updateAvailableBadge": {
+    "description": "Badge showing an available update version",
+    "placeholders": {
+      "version": { "type": "String" }
+    }
+  },
+
+  "updateDialogTitle": "Update available",
+  "@updateDialogTitle": { "description": "Title of the update dialog" },
+
+  "updatePrereleaseBadge": "Pre-release",
+  "@updatePrereleaseBadge": { "description": "Badge indicating a pre-release build" },
+
+  "updateVersionTransition": "{current} -> {latest}",
+  "@updateVersionTransition": {
+    "description": "Version transition indicator",
+    "placeholders": {
+      "current": { "type": "String" },
+      "latest": { "type": "String" }
+    }
+  },
+
+  "updatePublishedAt": "Released {date}",
+  "@updatePublishedAt": {
+    "description": "Release publication date label",
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+
+  "updatePackageSize": "Size: {size}",
+  "@updatePackageSize": {
+    "description": "Package size label",
+    "placeholders": {
+      "size": { "type": "String" }
+    }
+  },
+
+  "updateReleaseNotes": "Release notes",
+  "@updateReleaseNotes": { "description": "Section header for release notes" },
+
+  "updateNoReleaseNotes": "No release notes provided.",
+  "@updateNoReleaseNotes": { "description": "Fallback when release body is empty" },
+
+  "updateDownloading": "Downloading update...",
+  "@updateDownloading": { "description": "Progress text while downloading update package" },
+
+  "updateVerifyingChecksum": "Verifying SHA-256 checksum...",
+  "@updateVerifyingChecksum": { "description": "Progress text while verifying SHA-256 digest" },
+
+  "updateInstalling": "Preparing installer...",
+  "@updateInstalling": { "description": "Progress text while launching platform installer" },
+
+  "updateSkipVersion": "Skip this version",
+  "@updateSkipVersion": { "description": "Button to ignore the currently offered update version" },
+
+  "updateLater": "Later",
+  "@updateLater": { "description": "Button to dismiss the update dialog for now" },
+
+  "updateNow": "Update now",
+  "@updateNow": { "description": "Primary CTA button to download and install update" },
+
+  "updateInstallNow": "Install now",
+  "@updateInstallNow": { "description": "Primary CTA button when verified package is cached and ready to install" },
+
+  "updateRetry": "Retry",
+  "@updateRetry": { "description": "Retry button on update error" },
+
+  "updateViewOnGitHub": "View on GitHub",
+  "@updateViewOnGitHub": { "description": "Button to open the GitHub Release page" },
+
+  "updateDownloadIpa": "Download IPA",
+  "@updateDownloadIpa": { "description": "Primary CTA on iOS to open IPA download URL" },
+
+  "updateShowInFinder": "Show in Finder",
+  "@updateShowInFinder": { "description": "macOS button to reveal downloaded DMG in Finder" },
+
+  "updateCopyCommand": "Copy command",
+  "@updateCopyCommand": { "description": "Button to copy terminal xattr command" },
+
+  "updateCommandCopied": "Command copied to clipboard",
+  "@updateCommandCopied": { "description": "Toast shown after copying terminal command" },
+
+  "updateMacosGuidanceTitle": "DMG verified and opened",
+  "@updateMacosGuidanceTitle": { "description": "Title shown after macOS DMG opens" },
+
+  "updateMacosGuidanceBody": "Drag password_manager.app into Applications. If macOS reports it is damaged or unverified, run this command in Terminal:",
+  "@updateMacosGuidanceBody": { "description": "macOS DMG installation and quarantine removal guide" },
+
+  "updateAndroidPermissionTitle": "Install permission required",
+  "@updateAndroidPermissionTitle": { "description": "Title when Android needs unknown sources permission" },
+
+  "updateAndroidPermissionBody": "Allow NeoPass to install unknown apps in system settings, then return and tap Install now.",
+  "@updateAndroidPermissionBody": { "description": "Android permission guidance" },
+
+  "updateAndroidLaunched": "System installer opened. Follow the prompts to finish updating.",
+  "@updateAndroidLaunched": { "description": "Confirmation after launching Android APK installer" },
+
+  "updateWindowsReadOnlyBody": "The current app directory is not writable. Explorer opened the verified ZIP archive; please extract and overwrite the app folder manually.",
+  "@updateWindowsReadOnlyBody": { "description": "Windows read-only install directory guidance" },
+
+  "updateIosSideloadHint": "Unsigned iOS IPAs require sideloading with AltStore, Sideloadly, or TrollStore.",
+  "@updateIosSideloadHint": { "description": "iOS sideload notice in update dialog" },
+
+  "updateErrorNetwork": "Unable to reach GitHub. Check your network connection and try again.",
+  "@updateErrorNetwork": { "description": "Network error during update" },
+
+  "updateErrorRateLimited": "GitHub API rate limit reached. Please try again later or open GitHub directly.",
+  "@updateErrorRateLimited": { "description": "GitHub API rate limit error" },
+
+  "updateErrorChecksumMismatch": "Security verification failed: SHA-256 checksum mismatch. The downloaded file was deleted.",
+  "@updateErrorChecksumMismatch": { "description": "SHA-256 verification failure message" },
+
+  "updateErrorChecksumMissing": "Release SHA-256 checksum is missing. Unverified installation was blocked.",
+  "@updateErrorChecksumMissing": { "description": "Missing SHA-256 checksum error" },
+
+  "updateErrorUntrustedHost": "Blocked download from an untrusted host.",
+  "@updateErrorUntrustedHost": { "description": "Untrusted URL host error" },
+
+  "updateErrorInstallFailed": "Installation failed: {detail}",
+  "@updateErrorInstallFailed": {
+    "description": "Generic installation error",
+    "placeholders": {
+      "detail": { "type": "String" }
+    }
+  },
+
+  "updateErrorGeneric": "Update check failed. Please retry or view the release on GitHub.",
+  "@updateErrorGeneric": { "description": "Fallback update error message" }
 }
