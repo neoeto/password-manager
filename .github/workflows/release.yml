@@ -182,11 +182,74 @@ jobs:
           flutter pub get
           flutter gen-l10n
 
+      - name: Configure Android release signing
+        shell: bash
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+
+          missing=()
+          [[ -z "$ANDROID_KEYSTORE_BASE64" ]] && missing+=("ANDROID_KEYSTORE_BASE64")
+          [[ -z "$ANDROID_KEYSTORE_PASSWORD" ]] && missing+=("ANDROID_KEYSTORE_PASSWORD")
+          [[ -z "$ANDROID_KEY_ALIAS" ]] && missing+=("ANDROID_KEY_ALIAS")
+          [[ -z "$ANDROID_KEY_PASSWORD" ]] && missing+=("ANDROID_KEY_PASSWORD")
+          if [[ "${#missing[@]}" -gt 0 ]]; then
+            echo "::error::Missing required Android signing GitHub Secrets: ${missing[*]}. Configure ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, and ANDROID_KEY_PASSWORD in repository secrets."
+            exit 1
+          fi
+
+          KEYSTORE_PATH="$RUNNER_TEMP/neopass-release.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | tr -d '\r\n' | base64 --decode > "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
+
+          if [[ ! -s "$KEYSTORE_PATH" ]]; then
+            echo "::error::Decoded Android keystore at $KEYSTORE_PATH is empty."
+            exit 1
+          fi
+
+          echo "Validating Android release keystore and alias..."
+          KEYTOOL_OUTPUT=$(keytool -list -v -keystore "$KEYSTORE_PATH" -alias "$ANDROID_KEY_ALIAS" -storepass:env ANDROID_KEYSTORE_PASSWORD)
+          printf '%s\n' "$KEYTOOL_OUTPUT" | grep -iE '^\s*SHA-?256:' || true
+
+          echo "ANDROID_KEYSTORE_PATH=$KEYSTORE_PATH" >> "$GITHUB_ENV"
+
       - name: Build Android release APK
         env:
           BUILD_NAME: ${{ needs.prepare.outputs.build_name }}
           BUILD_NUMBER: ${{ needs.prepare.outputs.build_number }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ANDROID_REQUIRE_RELEASE_SIGNING: 'true'
         run: flutter build apk --release --build-name="$BUILD_NAME" --build-number="$BUILD_NUMBER"
+
+      - name: Verify Android APK release signature
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK_PATH="build/app/outputs/flutter-apk/app-release.apk"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          APKSIGNER=""
+          if [[ -n "$SDK_ROOT" && -d "$SDK_ROOT/build-tools" ]]; then
+            APKSIGNER=$(find "$SDK_ROOT/build-tools" -maxdepth 2 -type f -name apksigner | sort -V | tail -n 1 || true)
+          fi
+
+          if [[ -n "$APKSIGNER" ]]; then
+            CERT_OUTPUT=$("$APKSIGNER" verify --print-certs "$APK_PATH")
+          else
+            CERT_OUTPUT=$(keytool -printcert -jarfile "$APK_PATH")
+          fi
+
+          if printf '%s\n' "$CERT_OUTPUT" | grep -q 'CN=Android Debug'; then
+            echo "::error::APK was signed with Android Debug certificate instead of the release keystore!"
+            exit 1
+          fi
+
+          printf '%s\n' "$CERT_OUTPUT" | grep -iE 'SHA-?256' || true
 
       - name: Package Android APK
         env:
@@ -201,6 +264,11 @@ jobs:
           name: android-release
           path: dist/neopass-*-android.apk
           if-no-files-found: error
+
+      - name: Clean up temporary Android keystore
+        if: always()
+        shell: bash
+        run: rm -f "${ANDROID_KEYSTORE_PATH:-$RUNNER_TEMP/neopass-release.jks}"
 
   build-ios:
     name: Build iOS Unsigned IPA
@@ -390,7 +458,7 @@ jobs:
           {
             printf '%s\n\n' '### 发行说明 / 安装提示（无开发者账号签名版本）'
             if [[ "$BUILD_ANDROID" == "true" ]]; then
-              printf -- '- **Android** (`neopass-%s-android.apk`)：使用测试签名打包，下载后直接安装即可。\n' "$VERSION"
+              printf -- '- **Android** (`neopass-%s-android.apk`)：使用固定发布签名打包，支持同签名版本直接覆盖升级（若此前安装过旧测试签名版本，请先导出备份并卸载后再安装）。\n' "$VERSION"
             fi
             if [[ "$BUILD_IOS" == "true" ]]; then
               printf -- '- **iOS** (`neopass-%s-ios-unsigned.ipa`)：未签名 IPA，需使用 AltStore、Sideloadly、TrollStore 或其他自签名工具安装。\n' "$VERSION"
