@@ -1,4 +1,5 @@
 import '../../l10n/app_localizations.dart';
+import '../security/totp_service.dart';
 import '../security/vault_error_code.dart';
 import '../update/update_models.dart';
 
@@ -54,5 +55,20 @@ String localizeUpdateError(
     UpdateErrorCode.permissionRequired ||
     UpdateErrorCode.readOnlyInstallDirectory ||
     UpdateErrorCode.unsupportedPlatform => l.updateErrorGeneric,
+  };
+}
+
+String localizeTotpParseError(AppLocalizations l, TotpParseErrorCode code) {
+  return switch (code) {
+    TotpParseErrorCode.emptyInput => l.totpErrorInvalidSecret,
+    TotpParseErrorCode.invalidBase32Secret => l.totpErrorInvalidSecret,
+    TotpParseErrorCode.invalidUri => l.totpErrorInvalidUri,
+    TotpParseErrorCode.unsupportedHotp => l.totpErrorHotpUnsupported,
+    TotpParseErrorCode.unsupportedAlgorithm => l.totpErrorAlgorithmUnsupported,
+    TotpParseErrorCode.invalidDigits => l.totpErrorDigitsInvalid,
+    TotpParseErrorCode.invalidPeriod => l.totpErrorPeriodInvalid,
+    TotpParseErrorCode.invalidMigrationPayload => l.totpErrorMigrationInvalid,
+    TotpParseErrorCode.noTotpAccountsInMigration =>
+      l.totpErrorMigrationNoTotp,
   };
 }

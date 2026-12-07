@@ -5,9 +5,11 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/i18n/localize_helpers.dart';
 import '../../../core/security/password_tools.dart';
+import '../../../core/security/totp_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../main.dart';
+import '../../totp/presentation/totp_widgets.dart';
 import '../domain/vault_entry.dart';
 
 class EntryListScreen extends ConsumerWidget {
@@ -56,7 +58,20 @@ class EntryListScreen extends ConsumerWidget {
                                 entry.siteName.characters.first.toUpperCase(),
                               ),
                             ),
-                            title: Text(entry.siteName),
+                            title: Row(
+                              children: [
+                                Flexible(
+                                  child: Text(
+                                    entry.siteName,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                if (entry.hasTotp) ...[
+                                  const SizedBox(width: 6),
+                                  _TotpBadgePill(label: l.totpBadgeLabel),
+                                ],
+                              ],
+                            ),
                             subtitle: Text(
                               '${entry.username} • ${entry.category}',
                             ),
@@ -120,11 +135,34 @@ class EntryDetailScreen extends ConsumerWidget {
                   padding: const EdgeInsets.all(16),
                   children: [
                     _CopyTile(label: l.username, value: entry.username),
-                    _CopyTile(
-                      label: l.password,
-                      value: entry.password,
-                      obscure: true,
-                    ),
+                    if (entry.password.isNotEmpty || !entry.hasTotp)
+                      _CopyTile(
+                        label: l.password,
+                        value: entry.password,
+                        obscure: true,
+                      ),
+                    if (entry.hasTotp)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
+                        child: Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: AppTheme.colorsOf(context).surface,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: AppTheme.colorsOf(context).borderStrong,
+                            ),
+                          ),
+                          child: TotpLiveCodePanel(
+                            config: entry.totp!,
+                            siteName: entry.siteName,
+                            username: entry.username,
+                          ),
+                        ),
+                      ),
                     ListTile(
                       title: Text(l.website),
                       subtitle: Text(
@@ -141,13 +179,14 @@ class EntryDetailScreen extends ConsumerWidget {
                       title: Text(l.notes),
                       subtitle: Text(entry.notes),
                     ),
-                    ListTile(
-                      title: Text(l.strength),
-                      subtitle: Text(localizeStrengthLabel(
-                        l,
-                        evaluatePassword(entry.password).score,
-                      )),
-                    ),
+                    if (entry.password.isNotEmpty || !entry.hasTotp)
+                      ListTile(
+                        title: Text(l.strength),
+                        subtitle: Text(localizeStrengthLabel(
+                          l,
+                          evaluatePassword(entry.password).score,
+                        )),
+                      ),
                     const SizedBox(height: 24),
                     FilledButton.tonalIcon(
                       onPressed: () => _confirmDelete(context, ref, entry.id),
@@ -192,9 +231,16 @@ class EntryDetailScreen extends ConsumerWidget {
 }
 
 class EntryFormScreen extends ConsumerStatefulWidget {
-  const EntryFormScreen({this.existing, super.key});
+  const EntryFormScreen({
+    this.existing,
+    this.expandTotpInitially = false,
+    this.initialTotp,
+    super.key,
+  });
 
   final VaultEntry? existing;
+  final bool expandTotpInitially;
+  final ParsedOtpAccount? initialTotp;
 
   @override
   ConsumerState<EntryFormScreen> createState() => _EntryFormScreenState();
@@ -202,10 +248,10 @@ class EntryFormScreen extends ConsumerStatefulWidget {
 
 class _EntryFormScreenState extends ConsumerState<EntryFormScreen> {
   late final _site = TextEditingController(
-    text: widget.existing?.siteName ?? '',
+    text: widget.existing?.siteName ?? widget.initialTotp?.siteName ?? '',
   );
   late final _username = TextEditingController(
-    text: widget.existing?.username ?? '',
+    text: widget.existing?.username ?? widget.initialTotp?.username ?? '',
   );
   late final _password = TextEditingController(
     text: widget.existing?.password ?? '',
@@ -218,11 +264,26 @@ class _EntryFormScreenState extends ConsumerState<EntryFormScreen> {
     text: widget.existing?.category ?? 'General',
   );
   late var _favorite = widget.existing?.isFavorite ?? false;
+  late TotpConfig? _totpConfig =
+      widget.existing?.totp ?? widget.initialTotp?.config;
+  var _totpHasError = false;
+
+  @override
+  void dispose() {
+    _site.dispose();
+    _username.dispose();
+    _password.dispose();
+    _website.dispose();
+    _notes.dispose();
+    _category.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final strength = evaluatePassword(_password.text);
+    final canSave = _site.text.trim().isNotEmpty && !_totpHasError;
     return Scaffold(
       appBar: AppBar(
         title: Text(widget.existing == null ? l.addPassword : l.editPassword),
@@ -232,6 +293,7 @@ class _EntryFormScreenState extends ConsumerState<EntryFormScreen> {
         children: [
           TextField(
             controller: _site,
+            onChanged: (_) => setState(() {}),
             decoration: InputDecoration(labelText: l.siteName),
           ),
           const SizedBox(height: 12),
@@ -255,9 +317,40 @@ class _EntryFormScreenState extends ConsumerState<EntryFormScreen> {
               ),
             ),
           ),
-          const SizedBox(height: 8),
-          LinearProgressIndicator(value: strength.score / 5),
-          Text(l.strengthLabel(localizeStrengthLabel(l, strength.score))),
+          if (_password.text.isNotEmpty || _totpConfig == null) ...[
+            const SizedBox(height: 8),
+            LinearProgressIndicator(value: strength.score / 5),
+            Text(l.strengthLabel(localizeStrengthLabel(l, strength.score))),
+          ],
+          const SizedBox(height: 14),
+          TotpFormSection(
+            initialConfig: _totpConfig,
+            initiallyExpanded:
+                widget.expandTotpInitially || widget.initialTotp != null,
+            onChanged: (config, hasError) => setState(() {
+              _totpConfig = config;
+              _totpHasError = hasError;
+            }),
+            onAutoFillFields: (siteName, username) {
+              if (_site.text.trim().isEmpty && siteName.isNotEmpty) {
+                _site.text = siteName;
+              }
+              if (_username.text.trim().isEmpty && username.isNotEmpty) {
+                _username.text = username;
+              }
+              setState(() {});
+            },
+            onMigrationBatchScanned: (batch) async {
+              final imported = await showTotpImportBatchDialog(
+                context,
+                ref,
+                batch,
+              );
+              if (imported && context.mounted) {
+                Navigator.of(context).pop();
+              }
+            },
+          ),
           const SizedBox(height: 12),
           TextField(
             controller: _website,
@@ -281,7 +374,7 @@ class _EntryFormScreenState extends ConsumerState<EntryFormScreen> {
           ),
           const SizedBox(height: 24),
           FilledButton(
-            onPressed: _site.text.trim().isEmpty
+            onPressed: !canSave
                 ? null
                 : () async {
                     final entry = ref
@@ -295,6 +388,10 @@ class _EntryFormScreenState extends ConsumerState<EntryFormScreen> {
                           notes: _notes.text,
                           category: _category.text,
                           isFavorite: _favorite,
+                          totp: _totpConfig,
+                          clearTotp:
+                              widget.existing?.totp != null &&
+                              _totpConfig == null,
                         );
                     await ref.read(vaultProvider).saveEntry(entry);
                     if (context.mounted) Navigator.pop(context);
@@ -302,6 +399,33 @@ class _EntryFormScreenState extends ConsumerState<EntryFormScreen> {
             child: Text(l.saveEncryptedEntry),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _TotpBadgePill extends StatelessWidget {
+  const _TotpBadgePill({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppTheme.colorsOf(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: colors.primary.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: colors.primary.withValues(alpha: 0.35)),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.w700,
+          color: colors.primary,
+        ),
       ),
     );
   }
@@ -370,7 +494,6 @@ void showTopToast(BuildContext context, String message) {
               constraints: const BoxConstraints(maxWidth: 420),
               child: Material(
                 elevation: 6,
-                borderRadius: BorderRadius.circular(12),
                 color: toastBg,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),

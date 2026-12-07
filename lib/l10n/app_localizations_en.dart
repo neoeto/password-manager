@@ -963,4 +963,235 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get updateErrorGeneric =>
       'Update check failed. Please retry or view the release on GitHub.';
+
+  @override
+  String get authenticator => 'Authenticator';
+
+  @override
+  String get authenticatorSubtitle =>
+      'Built-in two-factor verification codes encrypted in your vault';
+
+  @override
+  String get totpSectionTitle => 'Two-factor authentication (TOTP)';
+
+  @override
+  String get totpBadgeLabel => '2FA';
+
+  @override
+  String get totpCodeLabel => 'Verification code';
+
+  @override
+  String get totpCopied => 'Verification code copied';
+
+  @override
+  String totpNextCodeHint(String code) {
+    return 'Next: $code';
+  }
+
+  @override
+  String totpRemainingSeconds(int seconds) {
+    return '${seconds}s';
+  }
+
+  @override
+  String get totpSecretOrUriLabel => 'Secret key or otpauth:// link';
+
+  @override
+  String get totpSecretOrUriHint =>
+      'Enter Base32 key or paste otpauth://totp/...';
+
+  @override
+  String get totpScanQr => 'Scan QR';
+
+  @override
+  String get totpPaste => 'Paste';
+
+  @override
+  String get totpPasteUriOrMigration => 'Paste link';
+
+  @override
+  String get totpAddManually => 'Add manually';
+
+  @override
+  String get totpAdvancedSettings => 'Advanced parameters';
+
+  @override
+  String get totpAlgorithmLabel => 'Algorithm';
+
+  @override
+  String get totpDigitsLabel => 'Digits';
+
+  @override
+  String totpDigitsOption(int digits) {
+    return '$digits digits';
+  }
+
+  @override
+  String get totpPeriodLabel => 'Period';
+
+  @override
+  String totpPeriodOption(int seconds) {
+    return '${seconds}s';
+  }
+
+  @override
+  String get totpLivePreview => 'Live preview';
+
+  @override
+  String get totpRemove => 'Remove 2FA';
+
+  @override
+  String get totpRemoveConfirmTitle => 'Remove two-factor authentication?';
+
+  @override
+  String get totpRemoveConfirmBody =>
+      'Once removed and saved, this entry will no longer generate TOTP codes. Make sure 2FA is disabled or migrated on the website first to avoid locking yourself out.';
+
+  @override
+  String get totpShowQrExport => 'QR & Secret';
+
+  @override
+  String get totpExportTitle => 'Export 2FA configuration';
+
+  @override
+  String get totpExportWarning =>
+      'Anyone who scans this QR code or copies this secret can generate your verification codes. Keep it private.';
+
+  @override
+  String get totpSecretKeyLabel => 'Base32 secret key';
+
+  @override
+  String get totpCopySecret => 'Copy secret';
+
+  @override
+  String get totpSecretCopied => 'Secret key copied';
+
+  @override
+  String get totpCopyOtpAuthUri => 'Copy otpauth:// link';
+
+  @override
+  String get totpUriCopied => 'otpauth:// link copied';
+
+  @override
+  String get totpSearchHint => 'Search sites, issuers, or usernames';
+
+  @override
+  String get totpEmptyTitle => 'No two-factor codes yet';
+
+  @override
+  String get totpEmptySubtitle =>
+      'Scan a 2FA QR code, paste an otpauth:// link, or import from Google Authenticator.';
+
+  @override
+  String get totpNoMatching => 'No matching authenticator accounts';
+
+  @override
+  String get totpOpenEntryDetails => 'Open vault entry';
+
+  @override
+  String get totpScannerTitle => 'Scan 2FA QR Code';
+
+  @override
+  String get totpScannerHint =>
+      'Align the 2FA or Google Authenticator migration QR code inside the frame';
+
+  @override
+  String get totpScannerPermissionDenied =>
+      'Camera permission was denied. Enable camera access in system settings or paste the setup key manually.';
+
+  @override
+  String get totpScannerUnavailable =>
+      'Camera scanner is unavailable on this device. Paste the setup key or otpauth:// link instead.';
+
+  @override
+  String get totpMigrationTitle => 'Import Google Authenticator codes';
+
+  @override
+  String get totpSingleImportTitle => 'Import 2FA account';
+
+  @override
+  String totpMigrationBatchLabel(int current, int total) {
+    return 'Batch $current of $total';
+  }
+
+  @override
+  String totpMigrationSkippedNotice(int hotp, int unsupported) {
+    return 'Skipped $hotp HOTP and $unsupported unsupported accounts (only 6/8-digit TOTP with SHA-1/256/512 is supported).';
+  }
+
+  @override
+  String totpMigrationSelectedCount(int count, int total) {
+    return '$count of $total selected';
+  }
+
+  @override
+  String get totpMigrationSelectAll => 'Select all';
+
+  @override
+  String get totpMigrationStatusNew => 'Create new entry';
+
+  @override
+  String totpMigrationStatusLink(String siteName) {
+    return 'Link to $siteName';
+  }
+
+  @override
+  String get totpMigrationStatusExists => 'Already configured';
+
+  @override
+  String totpImportAction(int count) {
+    return 'Import ($count)';
+  }
+
+  @override
+  String totpImportSuccess(int added, int updated) {
+    return 'Imported $added new and updated $updated entries';
+  }
+
+  @override
+  String get totpQuickAddDialogTitle => 'Paste 2FA link or migration code';
+
+  @override
+  String get totpQuickAddInputLabel =>
+      'otpauth://, otpauth-migration://, or Base32 secret';
+
+  @override
+  String get totpParseAction => 'Parse';
+
+  @override
+  String get totpClipboardEmpty => 'Clipboard is empty';
+
+  @override
+  String get totpErrorInvalidSecret =>
+      'Invalid Base32 secret key (only A-Z and 2-7 are allowed)';
+
+  @override
+  String get totpErrorInvalidUri => 'Invalid otpauth:// or migration link';
+
+  @override
+  String get totpErrorHotpUnsupported =>
+      'Counter-based HOTP accounts are not supported yet; only time-based TOTP is supported';
+
+  @override
+  String get totpErrorAlgorithmUnsupported =>
+      'Unsupported TOTP hash algorithm (use SHA-1, SHA-256, or SHA-512)';
+
+  @override
+  String get totpErrorDigitsInvalid =>
+      'Only 6-digit or 8-digit verification codes are supported';
+
+  @override
+  String get totpErrorPeriodInvalid =>
+      'Refresh period must be between 5 and 300 seconds';
+
+  @override
+  String get totpErrorMigrationInvalid =>
+      'Could not decode Google Authenticator migration payload';
+
+  @override
+  String get totpErrorMigrationNoTotp =>
+      'No supported TOTP accounts were found in this migration QR code';
+
+  @override
+  String get close => 'Close';
 }

@@ -11,8 +11,9 @@ import 'package:sqlcipher_library_windows/sqlcipher_library_windows.dart';
 import 'package:sqlite3/open.dart' as sqlite3_open;
 
 import 'core/i18n/locale_provider.dart';
+import 'core/i18n/localize_helpers.dart';
 import 'core/layout/responsive.dart';
-import 'core/security/password_tools.dart';
+import 'core/security/totp_service.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_mode_provider.dart';
 import 'core/update/update_models.dart';
@@ -25,6 +26,9 @@ import 'features/entries/presentation/entry_screens.dart';
 import 'features/generator/presentation/generator_screen.dart';
 import 'features/settings/presentation/settings_screen.dart';
 import 'features/sync/presentation/lan_sync_screen.dart';
+import 'features/totp/presentation/authenticator_screen.dart';
+import 'features/totp/presentation/qr_scanner_screen.dart';
+import 'features/totp/presentation/totp_widgets.dart';
 import 'features/update/application/update_controller.dart';
 import 'features/update/presentation/update_dialog.dart';
 import 'l10n/app_localizations.dart';
@@ -124,7 +128,7 @@ class LoadingScreen extends StatelessWidget {
   }
 }
 
-enum VaultNavDestination { vault, generator, lanSync, settings }
+enum VaultNavDestination { vault, authenticator, generator, lanSync, settings }
 
 class VaultShell extends ConsumerStatefulWidget {
   const VaultShell({super.key});
@@ -140,6 +144,7 @@ class _VaultShellState extends ConsumerState<VaultShell> {
   String? _filterCategory;
   String? _selectedEntryId;
   var _detailMode = DesktopDetailMode.read;
+  var _expandTotpOnCreate = false;
   final _searchController = TextEditingController();
   final _searchFocusNode = FocusNode();
   String? _lastAutoPromptedTag;
@@ -173,12 +178,13 @@ class _VaultShellState extends ConsumerState<VaultShell> {
     });
   }
 
-  void _startCreate() {
+  void _startCreate({bool expandTotp = false}) {
     ref.read(vaultProvider).registerActivity();
     setState(() {
       _destination = VaultNavDestination.vault;
       _mobileIndex = 0;
       _detailMode = DesktopDetailMode.create;
+      _expandTotpOnCreate = expandTotp;
     });
   }
 
@@ -211,10 +217,87 @@ class _VaultShellState extends ConsumerState<VaultShell> {
       _destination = destination;
       _mobileIndex = switch (destination) {
         VaultNavDestination.vault => 0,
-        VaultNavDestination.generator => 1,
-        VaultNavDestination.lanSync || VaultNavDestination.settings => 2,
+        VaultNavDestination.authenticator => 1,
+        VaultNavDestination.generator => 2,
+        VaultNavDestination.lanSync || VaultNavDestination.settings => 3,
       };
     });
+  }
+
+  Future<void> _showMobileAuthenticatorAddSheet() async {
+    final l = AppLocalizations.of(context)!;
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (isQrCameraSupported())
+              ListTile(
+                leading: const Icon(Icons.qr_code_scanner_rounded),
+                title: Text(l.totpScanQr),
+                onTap: () => Navigator.of(ctx).pop('scan'),
+              ),
+            ListTile(
+              leading: const Icon(Icons.content_paste_go_rounded),
+              title: Text(l.totpPasteUriOrMigration),
+              onTap: () => Navigator.of(ctx).pop('paste'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.edit_outlined),
+              title: Text(l.totpAddManually),
+              onTap: () => Navigator.of(ctx).pop('manual'),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || action == null) return;
+
+    if (action == 'manual') {
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => const EntryFormScreen(expandTotpInitially: true),
+        ),
+      );
+      return;
+    }
+
+    String? raw;
+    if (action == 'scan') {
+      raw = await scanTotpQrCode(context);
+    } else if (action == 'paste') {
+      raw = await showTotpQuickPasteDialog(context);
+    }
+    if (raw == null || !mounted) return;
+
+    try {
+      final parsed = TotpService.parseAnyInput(raw);
+      if (!mounted) return;
+      if (parsed.batch != null) {
+        await showTotpImportBatchDialog(context, ref, parsed.batch!);
+      } else if (parsed.single != null) {
+        final single = parsed.single!;
+        if (single.siteName.isEmpty && single.username.isEmpty) {
+          await Navigator.of(context).push<void>(
+            MaterialPageRoute<void>(
+              builder: (_) => EntryFormScreen(
+                expandTotpInitially: true,
+                initialTotp: single,
+              ),
+            ),
+          );
+        } else {
+          await showTotpImportSingleDialog(context, ref, single);
+        }
+      }
+    } on TotpFormatException catch (err) {
+      if (mounted) {
+        showTopToast(context, localizeTotpParseError(l, err.code));
+      }
+    }
   }
 
   @override
@@ -242,34 +325,46 @@ class _VaultShellState extends ConsumerState<VaultShell> {
     if (!Responsive.isDesktop(context)) {
       final pages = [
         const EntryListScreen(),
+        const AuthenticatorScreen(),
         const PasswordGeneratorScreen(),
         const SettingsScreen(),
       ];
       return Scaffold(
         body: pages[_mobileIndex],
-        floatingActionButton: _mobileIndex == 0
-            ? FloatingActionButton.extended(
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const EntryFormScreen(),
-                  ),
-                ),
-                icon: const Icon(Icons.add),
-                label: Text(l.add),
-              )
-            : null,
+        floatingActionButton: switch (_mobileIndex) {
+          0 => FloatingActionButton.extended(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => const EntryFormScreen(),
+              ),
+            ),
+            icon: const Icon(Icons.add),
+            label: Text(l.add),
+          ),
+          1 => FloatingActionButton.extended(
+            onPressed: _showMobileAuthenticatorAddSheet,
+            icon: const Icon(Icons.add),
+            label: Text(l.add),
+          ),
+          _ => null,
+        },
         bottomNavigationBar: NavigationBar(
           selectedIndex: _mobileIndex,
           onDestinationSelected: (value) => setState(() {
             _mobileIndex = value;
             _destination = switch (value) {
               0 => VaultNavDestination.vault,
-              1 => VaultNavDestination.generator,
+              1 => VaultNavDestination.authenticator,
+              2 => VaultNavDestination.generator,
               _ => VaultNavDestination.settings,
             };
           }),
           destinations: [
             NavigationDestination(icon: const Icon(Icons.lock), label: l.vault),
+            NavigationDestination(
+              icon: const Icon(Icons.verified_user_outlined),
+              label: l.authenticator,
+            ),
             NavigationDestination(
               icon: const Icon(Icons.password),
               label: l.generator,
@@ -325,6 +420,7 @@ class _VaultShellState extends ConsumerState<VaultShell> {
                     filterCategory: _filterCategory,
                     selectedEntryId: _selectedEntryId,
                     detailMode: _detailMode,
+                    expandTotpOnCreate: _expandTotpOnCreate,
                     searchController: _searchController,
                     searchFocusNode: _searchFocusNode,
                     onSelectEntry: (id) {
@@ -351,6 +447,20 @@ class _VaultShellState extends ConsumerState<VaultShell> {
                     }),
                     onResetFilters: () =>
                         _selectVaultFilter(VaultFilterType.all),
+                  ),
+                  VaultNavDestination.authenticator => AuthenticatorScreen(
+                    embedded: true,
+                    onOpenEntry: (id) {
+                      ref.read(vaultProvider).registerActivity();
+                      setState(() {
+                        _destination = VaultNavDestination.vault;
+                        _filterType = VaultFilterType.all;
+                        _filterCategory = null;
+                        _selectedEntryId = id;
+                        _detailMode = DesktopDetailMode.read;
+                      });
+                    },
+                    onAddManualEntry: () => _startCreate(expandTotp: true),
                   ),
                   VaultNavDestination.generator =>
                     const PasswordGeneratorScreen(embedded: true),
@@ -403,9 +513,8 @@ class _DesktopSidebar extends StatelessWidget {
     final mod = isMac ? '⌘' : 'Ctrl+';
 
     final favCount = entries.where((e) => e.isFavorite).length;
-    final weakCount = entries
-        .where((e) => evaluatePassword(e.password).score <= 2)
-        .length;
+    final weakCount = entries.where((e) => e.isWeakPassword).length;
+    final totpCount = entries.where((e) => e.hasTotp).length;
     final categoryCounts = <String, int>{};
     for (final entry in entries) {
       final cat = normalizeEntryCategory(entry.category);
@@ -542,6 +651,15 @@ class _DesktopSidebar extends StatelessWidget {
                       destination == VaultNavDestination.vault &&
                       filterType == VaultFilterType.weak,
                   onTap: () => onSelectFilter(VaultFilterType.weak),
+                ),
+                _SidebarNavItem(
+                  icon: Icons.verified_user_outlined,
+                  iconColor: totpCount > 0 ? colors.primary : colors.muted,
+                  label: l.authenticator,
+                  count: totpCount,
+                  selected: destination == VaultNavDestination.authenticator,
+                  onTap: () =>
+                      onSelectDestination(VaultNavDestination.authenticator),
                 ),
                 if (sortedCategories.isNotEmpty) ...[
                   const SizedBox(height: 14),

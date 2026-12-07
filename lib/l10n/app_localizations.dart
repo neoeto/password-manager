@@ -1795,6 +1795,396 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Update check failed. Please retry or view the release on GitHub.'**
   String get updateErrorGeneric;
+
+  /// Navigation label and title for TOTP authenticator view
+  ///
+  /// In en, this message translates to:
+  /// **'Authenticator'**
+  String get authenticator;
+
+  /// Subtitle on desktop authenticator header
+  ///
+  /// In en, this message translates to:
+  /// **'Built-in two-factor verification codes encrypted in your vault'**
+  String get authenticatorSubtitle;
+
+  /// Section title for TOTP configuration in entry form
+  ///
+  /// In en, this message translates to:
+  /// **'Two-factor authentication (TOTP)'**
+  String get totpSectionTitle;
+
+  /// Compact badge shown on entries with TOTP configured
+  ///
+  /// In en, this message translates to:
+  /// **'2FA'**
+  String get totpBadgeLabel;
+
+  /// Label above live TOTP code in entry details
+  ///
+  /// In en, this message translates to:
+  /// **'Verification code'**
+  String get totpCodeLabel;
+
+  /// Toast shown when TOTP code is copied
+  ///
+  /// In en, this message translates to:
+  /// **'Verification code copied'**
+  String get totpCopied;
+
+  /// Hint showing upcoming TOTP code when current code is about to expire
+  ///
+  /// In en, this message translates to:
+  /// **'Next: {code}'**
+  String totpNextCodeHint(String code);
+
+  /// Remaining seconds label on TOTP countdown
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds}s'**
+  String totpRemainingSeconds(int seconds);
+
+  /// Input label for Base32 secret or otpauth URI
+  ///
+  /// In en, this message translates to:
+  /// **'Secret key or otpauth:// link'**
+  String get totpSecretOrUriLabel;
+
+  /// Input hint for Base32 secret or otpauth URI
+  ///
+  /// In en, this message translates to:
+  /// **'Enter Base32 key or paste otpauth://totp/...'**
+  String get totpSecretOrUriHint;
+
+  /// Button to open QR code camera scanner
+  ///
+  /// In en, this message translates to:
+  /// **'Scan QR'**
+  String get totpScanQr;
+
+  /// Button to paste TOTP secret or URI from clipboard
+  ///
+  /// In en, this message translates to:
+  /// **'Paste'**
+  String get totpPaste;
+
+  /// Button to paste otpauth or migration URI
+  ///
+  /// In en, this message translates to:
+  /// **'Paste link'**
+  String get totpPasteUriOrMigration;
+
+  /// Button to add a new TOTP account manually
+  ///
+  /// In en, this message translates to:
+  /// **'Add manually'**
+  String get totpAddManually;
+
+  /// Expandable section for TOTP algorithm, digits, and period
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced parameters'**
+  String get totpAdvancedSettings;
+
+  /// TOTP HMAC algorithm selector label
+  ///
+  /// In en, this message translates to:
+  /// **'Algorithm'**
+  String get totpAlgorithmLabel;
+
+  /// TOTP code length selector label
+  ///
+  /// In en, this message translates to:
+  /// **'Digits'**
+  String get totpDigitsLabel;
+
+  /// Digit count option label
+  ///
+  /// In en, this message translates to:
+  /// **'{digits} digits'**
+  String totpDigitsOption(int digits);
+
+  /// TOTP time step selector label
+  ///
+  /// In en, this message translates to:
+  /// **'Period'**
+  String get totpPeriodLabel;
+
+  /// Period option label in seconds
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds}s'**
+  String totpPeriodOption(int seconds);
+
+  /// Live preview label in TOTP form section
+  ///
+  /// In en, this message translates to:
+  /// **'Live preview'**
+  String get totpLivePreview;
+
+  /// Button to remove TOTP from an entry
+  ///
+  /// In en, this message translates to:
+  /// **'Remove 2FA'**
+  String get totpRemove;
+
+  /// Confirmation dialog title before clearing TOTP
+  ///
+  /// In en, this message translates to:
+  /// **'Remove two-factor authentication?'**
+  String get totpRemoveConfirmTitle;
+
+  /// Warning shown before removing saved TOTP configuration
+  ///
+  /// In en, this message translates to:
+  /// **'Once removed and saved, this entry will no longer generate TOTP codes. Make sure 2FA is disabled or migrated on the website first to avoid locking yourself out.'**
+  String get totpRemoveConfirmBody;
+
+  /// Action to view TOTP secret and export QR code
+  ///
+  /// In en, this message translates to:
+  /// **'QR & Secret'**
+  String get totpShowQrExport;
+
+  /// Title of QR export dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Export 2FA configuration'**
+  String get totpExportTitle;
+
+  /// Security warning inside TOTP export dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone who scans this QR code or copies this secret can generate your verification codes. Keep it private.'**
+  String get totpExportWarning;
+
+  /// Label for Base32 secret inside export dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Base32 secret key'**
+  String get totpSecretKeyLabel;
+
+  /// Button to copy raw Base32 secret
+  ///
+  /// In en, this message translates to:
+  /// **'Copy secret'**
+  String get totpCopySecret;
+
+  /// Toast shown after copying TOTP secret
+  ///
+  /// In en, this message translates to:
+  /// **'Secret key copied'**
+  String get totpSecretCopied;
+
+  /// Button to copy otpauth URI
+  ///
+  /// In en, this message translates to:
+  /// **'Copy otpauth:// link'**
+  String get totpCopyOtpAuthUri;
+
+  /// Toast shown after copying otpauth URI
+  ///
+  /// In en, this message translates to:
+  /// **'otpauth:// link copied'**
+  String get totpUriCopied;
+
+  /// Search input placeholder on authenticator screen
+  ///
+  /// In en, this message translates to:
+  /// **'Search sites, issuers, or usernames'**
+  String get totpSearchHint;
+
+  /// Empty state title on authenticator screen
+  ///
+  /// In en, this message translates to:
+  /// **'No two-factor codes yet'**
+  String get totpEmptyTitle;
+
+  /// Empty state description on authenticator screen
+  ///
+  /// In en, this message translates to:
+  /// **'Scan a 2FA QR code, paste an otpauth:// link, or import from Google Authenticator.'**
+  String get totpEmptySubtitle;
+
+  /// Empty search result text on authenticator screen
+  ///
+  /// In en, this message translates to:
+  /// **'No matching authenticator accounts'**
+  String get totpNoMatching;
+
+  /// Action to open the linked vault entry
+  ///
+  /// In en, this message translates to:
+  /// **'Open vault entry'**
+  String get totpOpenEntryDetails;
+
+  /// Title on QR scanner screen
+  ///
+  /// In en, this message translates to:
+  /// **'Scan 2FA QR Code'**
+  String get totpScannerTitle;
+
+  /// Instruction overlay on QR scanner screen
+  ///
+  /// In en, this message translates to:
+  /// **'Align the 2FA or Google Authenticator migration QR code inside the frame'**
+  String get totpScannerHint;
+
+  /// Error message when camera permission is denied
+  ///
+  /// In en, this message translates to:
+  /// **'Camera permission was denied. Enable camera access in system settings or paste the setup key manually.'**
+  String get totpScannerPermissionDenied;
+
+  /// Fallback message when camera is unavailable
+  ///
+  /// In en, this message translates to:
+  /// **'Camera scanner is unavailable on this device. Paste the setup key or otpauth:// link instead.'**
+  String get totpScannerUnavailable;
+
+  /// Dialog title for Google Authenticator migration import
+  ///
+  /// In en, this message translates to:
+  /// **'Import Google Authenticator codes'**
+  String get totpMigrationTitle;
+
+  /// Dialog title when importing a single otpauth account
+  ///
+  /// In en, this message translates to:
+  /// **'Import 2FA account'**
+  String get totpSingleImportTitle;
+
+  /// Batch progress pill for Google Authenticator migration QR codes
+  ///
+  /// In en, this message translates to:
+  /// **'Batch {current} of {total}'**
+  String totpMigrationBatchLabel(int current, int total);
+
+  /// Notice when some accounts in migration QR were skipped
+  ///
+  /// In en, this message translates to:
+  /// **'Skipped {hotp} HOTP and {unsupported} unsupported accounts (only 6/8-digit TOTP with SHA-1/256/512 is supported).'**
+  String totpMigrationSkippedNotice(int hotp, int unsupported);
+
+  /// Count of selected accounts to import
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of {total} selected'**
+  String totpMigrationSelectedCount(int count, int total);
+
+  /// Toggle all items in migration import dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get totpMigrationSelectAll;
+
+  /// Badge when migration item creates a new entry
+  ///
+  /// In en, this message translates to:
+  /// **'Create new entry'**
+  String get totpMigrationStatusNew;
+
+  /// Badge when migration item attaches to an existing matching entry
+  ///
+  /// In en, this message translates to:
+  /// **'Link to {siteName}'**
+  String totpMigrationStatusLink(String siteName);
+
+  /// Badge when matching secret already exists in vault
+  ///
+  /// In en, this message translates to:
+  /// **'Already configured'**
+  String get totpMigrationStatusExists;
+
+  /// Primary confirm button on TOTP import dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Import ({count})'**
+  String totpImportAction(int count);
+
+  /// Toast shown after importing TOTP accounts
+  ///
+  /// In en, this message translates to:
+  /// **'Imported {added} new and updated {updated} entries'**
+  String totpImportSuccess(int added, int updated);
+
+  /// Title of quick paste dialog on authenticator screen
+  ///
+  /// In en, this message translates to:
+  /// **'Paste 2FA link or migration code'**
+  String get totpQuickAddDialogTitle;
+
+  /// Field label inside quick paste dialog
+  ///
+  /// In en, this message translates to:
+  /// **'otpauth://, otpauth-migration://, or Base32 secret'**
+  String get totpQuickAddInputLabel;
+
+  /// Confirm button inside quick paste dialog
+  ///
+  /// In en, this message translates to:
+  /// **'Parse'**
+  String get totpParseAction;
+
+  /// Toast shown when clipboard has no text
+  ///
+  /// In en, this message translates to:
+  /// **'Clipboard is empty'**
+  String get totpClipboardEmpty;
+
+  /// Error when Base32 secret is malformed
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid Base32 secret key (only A-Z and 2-7 are allowed)'**
+  String get totpErrorInvalidSecret;
+
+  /// Error when URI cannot be parsed
+  ///
+  /// In en, this message translates to:
+  /// **'Invalid otpauth:// or migration link'**
+  String get totpErrorInvalidUri;
+
+  /// Error when scanning or pasting HOTP URI
+  ///
+  /// In en, this message translates to:
+  /// **'Counter-based HOTP accounts are not supported yet; only time-based TOTP is supported'**
+  String get totpErrorHotpUnsupported;
+
+  /// Error when TOTP algorithm is unsupported
+  ///
+  /// In en, this message translates to:
+  /// **'Unsupported TOTP hash algorithm (use SHA-1, SHA-256, or SHA-512)'**
+  String get totpErrorAlgorithmUnsupported;
+
+  /// Error when TOTP digits are not 6 or 8
+  ///
+  /// In en, this message translates to:
+  /// **'Only 6-digit or 8-digit verification codes are supported'**
+  String get totpErrorDigitsInvalid;
+
+  /// Error when TOTP period is out of range
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh period must be between 5 and 300 seconds'**
+  String get totpErrorPeriodInvalid;
+
+  /// Error when migration payload is malformed
+  ///
+  /// In en, this message translates to:
+  /// **'Could not decode Google Authenticator migration payload'**
+  String get totpErrorMigrationInvalid;
+
+  /// Error when migration batch contains zero valid TOTP entries
+  ///
+  /// In en, this message translates to:
+  /// **'No supported TOTP accounts were found in this migration QR code'**
+  String get totpErrorMigrationNoTotp;
+
+  /// Close dialog button label
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get close;
 }
 
 class _AppLocalizationsDelegate

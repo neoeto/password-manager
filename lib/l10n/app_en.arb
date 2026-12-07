@@ -977,5 +977,254 @@
   },
 
   "updateErrorGeneric": "Update check failed. Please retry or view the release on GitHub.",
-  "@updateErrorGeneric": { "description": "Fallback update error message" }
+  "@updateErrorGeneric": { "description": "Fallback update error message" },
+
+  "authenticator": "Authenticator",
+  "@authenticator": { "description": "Navigation label and title for TOTP authenticator view" },
+
+  "authenticatorSubtitle": "Built-in two-factor verification codes encrypted in your vault",
+  "@authenticatorSubtitle": { "description": "Subtitle on desktop authenticator header" },
+
+  "totpSectionTitle": "Two-factor authentication (TOTP)",
+  "@totpSectionTitle": { "description": "Section title for TOTP configuration in entry form" },
+
+  "totpBadgeLabel": "2FA",
+  "@totpBadgeLabel": { "description": "Compact badge shown on entries with TOTP configured" },
+
+  "totpCodeLabel": "Verification code",
+  "@totpCodeLabel": { "description": "Label above live TOTP code in entry details" },
+
+  "totpCopied": "Verification code copied",
+  "@totpCopied": { "description": "Toast shown when TOTP code is copied" },
+
+  "totpNextCodeHint": "Next: {code}",
+  "@totpNextCodeHint": {
+    "description": "Hint showing upcoming TOTP code when current code is about to expire",
+    "placeholders": {
+      "code": { "type": "String" }
+    }
+  },
+
+  "totpRemainingSeconds": "{seconds}s",
+  "@totpRemainingSeconds": {
+    "description": "Remaining seconds label on TOTP countdown",
+    "placeholders": {
+      "seconds": { "type": "int" }
+    }
+  },
+
+  "totpSecretOrUriLabel": "Secret key or otpauth:// link",
+  "@totpSecretOrUriLabel": { "description": "Input label for Base32 secret or otpauth URI" },
+
+  "totpSecretOrUriHint": "Enter Base32 key or paste otpauth://totp/...",
+  "@totpSecretOrUriHint": { "description": "Input hint for Base32 secret or otpauth URI" },
+
+  "totpScanQr": "Scan QR",
+  "@totpScanQr": { "description": "Button to open QR code camera scanner" },
+
+  "totpPaste": "Paste",
+  "@totpPaste": { "description": "Button to paste TOTP secret or URI from clipboard" },
+
+  "totpPasteUriOrMigration": "Paste link",
+  "@totpPasteUriOrMigration": { "description": "Button to paste otpauth or migration URI" },
+
+  "totpAddManually": "Add manually",
+  "@totpAddManually": { "description": "Button to add a new TOTP account manually" },
+
+  "totpAdvancedSettings": "Advanced parameters",
+  "@totpAdvancedSettings": { "description": "Expandable section for TOTP algorithm, digits, and period" },
+
+  "totpAlgorithmLabel": "Algorithm",
+  "@totpAlgorithmLabel": { "description": "TOTP HMAC algorithm selector label" },
+
+  "totpDigitsLabel": "Digits",
+  "@totpDigitsLabel": { "description": "TOTP code length selector label" },
+
+  "totpDigitsOption": "{digits} digits",
+  "@totpDigitsOption": {
+    "description": "Digit count option label",
+    "placeholders": {
+      "digits": { "type": "int" }
+    }
+  },
+
+  "totpPeriodLabel": "Period",
+  "@totpPeriodLabel": { "description": "TOTP time step selector label" },
+
+  "totpPeriodOption": "{seconds}s",
+  "@totpPeriodOption": {
+    "description": "Period option label in seconds",
+    "placeholders": {
+      "seconds": { "type": "int" }
+    }
+  },
+
+  "totpLivePreview": "Live preview",
+  "@totpLivePreview": { "description": "Live preview label in TOTP form section" },
+
+  "totpRemove": "Remove 2FA",
+  "@totpRemove": { "description": "Button to remove TOTP from an entry" },
+
+  "totpRemoveConfirmTitle": "Remove two-factor authentication?",
+  "@totpRemoveConfirmTitle": { "description": "Confirmation dialog title before clearing TOTP" },
+
+  "totpRemoveConfirmBody": "Once removed and saved, this entry will no longer generate TOTP codes. Make sure 2FA is disabled or migrated on the website first to avoid locking yourself out.",
+  "@totpRemoveConfirmBody": { "description": "Warning shown before removing saved TOTP configuration" },
+
+  "totpShowQrExport": "QR & Secret",
+  "@totpShowQrExport": { "description": "Action to view TOTP secret and export QR code" },
+
+  "totpExportTitle": "Export 2FA configuration",
+  "@totpExportTitle": { "description": "Title of QR export dialog" },
+
+  "totpExportWarning": "Anyone who scans this QR code or copies this secret can generate your verification codes. Keep it private.",
+  "@totpExportWarning": { "description": "Security warning inside TOTP export dialog" },
+
+  "totpSecretKeyLabel": "Base32 secret key",
+  "@totpSecretKeyLabel": { "description": "Label for Base32 secret inside export dialog" },
+
+  "totpCopySecret": "Copy secret",
+  "@totpCopySecret": { "description": "Button to copy raw Base32 secret" },
+
+  "totpSecretCopied": "Secret key copied",
+  "@totpSecretCopied": { "description": "Toast shown after copying TOTP secret" },
+
+  "totpCopyOtpAuthUri": "Copy otpauth:// link",
+  "@totpCopyOtpAuthUri": { "description": "Button to copy otpauth URI" },
+
+  "totpUriCopied": "otpauth:// link copied",
+  "@totpUriCopied": { "description": "Toast shown after copying otpauth URI" },
+
+  "totpSearchHint": "Search sites, issuers, or usernames",
+  "@totpSearchHint": { "description": "Search input placeholder on authenticator screen" },
+
+  "totpEmptyTitle": "No two-factor codes yet",
+  "@totpEmptyTitle": { "description": "Empty state title on authenticator screen" },
+
+  "totpEmptySubtitle": "Scan a 2FA QR code, paste an otpauth:// link, or import from Google Authenticator.",
+  "@totpEmptySubtitle": { "description": "Empty state description on authenticator screen" },
+
+  "totpNoMatching": "No matching authenticator accounts",
+  "@totpNoMatching": { "description": "Empty search result text on authenticator screen" },
+
+  "totpOpenEntryDetails": "Open vault entry",
+  "@totpOpenEntryDetails": { "description": "Action to open the linked vault entry" },
+
+  "totpScannerTitle": "Scan 2FA QR Code",
+  "@totpScannerTitle": { "description": "Title on QR scanner screen" },
+
+  "totpScannerHint": "Align the 2FA or Google Authenticator migration QR code inside the frame",
+  "@totpScannerHint": { "description": "Instruction overlay on QR scanner screen" },
+
+  "totpScannerPermissionDenied": "Camera permission was denied. Enable camera access in system settings or paste the setup key manually.",
+  "@totpScannerPermissionDenied": { "description": "Error message when camera permission is denied" },
+
+  "totpScannerUnavailable": "Camera scanner is unavailable on this device. Paste the setup key or otpauth:// link instead.",
+  "@totpScannerUnavailable": { "description": "Fallback message when camera is unavailable" },
+
+  "totpMigrationTitle": "Import Google Authenticator codes",
+  "@totpMigrationTitle": { "description": "Dialog title for Google Authenticator migration import" },
+
+  "totpSingleImportTitle": "Import 2FA account",
+  "@totpSingleImportTitle": { "description": "Dialog title when importing a single otpauth account" },
+
+  "totpMigrationBatchLabel": "Batch {current} of {total}",
+  "@totpMigrationBatchLabel": {
+    "description": "Batch progress pill for Google Authenticator migration QR codes",
+    "placeholders": {
+      "current": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+
+  "totpMigrationSkippedNotice": "Skipped {hotp} HOTP and {unsupported} unsupported accounts (only 6/8-digit TOTP with SHA-1/256/512 is supported).",
+  "@totpMigrationSkippedNotice": {
+    "description": "Notice when some accounts in migration QR were skipped",
+    "placeholders": {
+      "hotp": { "type": "int" },
+      "unsupported": { "type": "int" }
+    }
+  },
+
+  "totpMigrationSelectedCount": "{count} of {total} selected",
+  "@totpMigrationSelectedCount": {
+    "description": "Count of selected accounts to import",
+    "placeholders": {
+      "count": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+
+  "totpMigrationSelectAll": "Select all",
+  "@totpMigrationSelectAll": { "description": "Toggle all items in migration import dialog" },
+
+  "totpMigrationStatusNew": "Create new entry",
+  "@totpMigrationStatusNew": { "description": "Badge when migration item creates a new entry" },
+
+  "totpMigrationStatusLink": "Link to {siteName}",
+  "@totpMigrationStatusLink": {
+    "description": "Badge when migration item attaches to an existing matching entry",
+    "placeholders": {
+      "siteName": { "type": "String" }
+    }
+  },
+
+  "totpMigrationStatusExists": "Already configured",
+  "@totpMigrationStatusExists": { "description": "Badge when matching secret already exists in vault" },
+
+  "totpImportAction": "Import ({count})",
+  "@totpImportAction": {
+    "description": "Primary confirm button on TOTP import dialog",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+
+  "totpImportSuccess": "Imported {added} new and updated {updated} entries",
+  "@totpImportSuccess": {
+    "description": "Toast shown after importing TOTP accounts",
+    "placeholders": {
+      "added": { "type": "int" },
+      "updated": { "type": "int" }
+    }
+  },
+
+  "totpQuickAddDialogTitle": "Paste 2FA link or migration code",
+  "@totpQuickAddDialogTitle": { "description": "Title of quick paste dialog on authenticator screen" },
+
+  "totpQuickAddInputLabel": "otpauth://, otpauth-migration://, or Base32 secret",
+  "@totpQuickAddInputLabel": { "description": "Field label inside quick paste dialog" },
+
+  "totpParseAction": "Parse",
+  "@totpParseAction": { "description": "Confirm button inside quick paste dialog" },
+
+  "totpClipboardEmpty": "Clipboard is empty",
+  "@totpClipboardEmpty": { "description": "Toast shown when clipboard has no text" },
+
+  "totpErrorInvalidSecret": "Invalid Base32 secret key (only A-Z and 2-7 are allowed)",
+  "@totpErrorInvalidSecret": { "description": "Error when Base32 secret is malformed" },
+
+  "totpErrorInvalidUri": "Invalid otpauth:// or migration link",
+  "@totpErrorInvalidUri": { "description": "Error when URI cannot be parsed" },
+
+  "totpErrorHotpUnsupported": "Counter-based HOTP accounts are not supported yet; only time-based TOTP is supported",
+  "@totpErrorHotpUnsupported": { "description": "Error when scanning or pasting HOTP URI" },
+
+  "totpErrorAlgorithmUnsupported": "Unsupported TOTP hash algorithm (use SHA-1, SHA-256, or SHA-512)",
+  "@totpErrorAlgorithmUnsupported": { "description": "Error when TOTP algorithm is unsupported" },
+
+  "totpErrorDigitsInvalid": "Only 6-digit or 8-digit verification codes are supported",
+  "@totpErrorDigitsInvalid": { "description": "Error when TOTP digits are not 6 or 8" },
+
+  "totpErrorPeriodInvalid": "Refresh period must be between 5 and 300 seconds",
+  "@totpErrorPeriodInvalid": { "description": "Error when TOTP period is out of range" },
+
+  "totpErrorMigrationInvalid": "Could not decode Google Authenticator migration payload",
+  "@totpErrorMigrationInvalid": { "description": "Error when migration payload is malformed" },
+
+  "totpErrorMigrationNoTotp": "No supported TOTP accounts were found in this migration QR code",
+  "@totpErrorMigrationNoTotp": { "description": "Error when migration batch contains zero valid TOTP entries" },
+
+  "close": "Close",
+  "@close": { "description": "Close dialog button label" }
 }

@@ -53,6 +53,9 @@ dependencies:
   sqlite3: ^2.7.6
   sqlcipher_library_windows: ^1.0.2
   package_info_plus: ^9.0.1
+  crypto: ^3.0.6
+  qr_flutter: ^4.1.0
+  mobile_scanner: ^7.0.0
 
 dev_dependencies:
   flutter_test:

@@ -1,3 +1,6 @@
+import '../../../core/security/password_tools.dart';
+import '../../../core/security/totp_service.dart';
+
 class VaultEntry {
   const VaultEntry({
     required this.id,
@@ -11,6 +14,7 @@ class VaultEntry {
     required this.strengthScore,
     required this.createdAt,
     required this.updatedAt,
+    this.totp,
   });
 
   final String id;
@@ -24,6 +28,13 @@ class VaultEntry {
   final int strengthScore;
   final DateTime createdAt;
   final DateTime updatedAt;
+  final TotpConfig? totp;
+
+  bool get hasTotp => totp != null;
+
+  /// Pure TOTP entries without a password are not flagged as weak passwords.
+  bool get isWeakPassword =>
+      password.isNotEmpty ? evaluatePassword(password).score <= 2 : !hasTotp;
 
   VaultEntry copyWith({
     String? id,
@@ -37,6 +48,8 @@ class VaultEntry {
     int? strengthScore,
     DateTime? createdAt,
     DateTime? updatedAt,
+    TotpConfig? totp,
+    bool clearTotp = false,
   }) {
     return VaultEntry(
       id: id ?? this.id,
@@ -50,6 +63,7 @@ class VaultEntry {
       strengthScore: strengthScore ?? this.strengthScore,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
+      totp: clearTotp ? null : (totp ?? this.totp),
     );
   }
 }

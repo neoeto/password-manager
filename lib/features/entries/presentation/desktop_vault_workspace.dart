@@ -4,9 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/security/password_tools.dart';
+import '../../../core/security/totp_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../main.dart';
+import '../../totp/presentation/totp_widgets.dart';
 import '../domain/vault_entry.dart';
 import 'entry_screens.dart';
 
@@ -29,6 +31,7 @@ class DesktopVaultWorkspace extends ConsumerWidget {
     required this.filterCategory,
     required this.selectedEntryId,
     required this.detailMode,
+    this.expandTotpOnCreate = false,
     required this.searchController,
     required this.searchFocusNode,
     required this.onSelectEntry,
@@ -45,6 +48,7 @@ class DesktopVaultWorkspace extends ConsumerWidget {
   final String? filterCategory;
   final String? selectedEntryId;
   final DesktopDetailMode detailMode;
+  final bool expandTotpOnCreate;
   final TextEditingController searchController;
   final FocusNode searchFocusNode;
   final ValueChanged<String> onSelectEntry;
@@ -85,7 +89,8 @@ class DesktopVaultWorkspace extends ConsumerWidget {
             color: colors.background,
             child: switch (detailMode) {
               DesktopDetailMode.create => _DesktopEntryEditorPane(
-                key: const ValueKey('desktop-entry-create'),
+                key: ValueKey('desktop-entry-create-$expandTotpOnCreate'),
+                expandTotpInitially: expandTotpOnCreate,
                 onCancel: onCancelEdit,
                 onSaved: onSavedEntry,
               ),
@@ -113,8 +118,7 @@ class DesktopVaultWorkspace extends ConsumerWidget {
     return switch (filterType) {
       VaultFilterType.all => entries,
       VaultFilterType.favorites => entries.where((e) => e.isFavorite).toList(),
-      VaultFilterType.weak =>
-        entries.where((e) => evaluatePassword(e.password).score <= 2).toList(),
+      VaultFilterType.weak => entries.where((e) => e.isWeakPassword).toList(),
       VaultFilterType.category =>
         entries
             .where((e) => normalizeEntryCategory(e.category) == filterCategory)
@@ -346,7 +350,7 @@ class _DesktopEntryRowState extends State<_DesktopEntryRow> {
     final l = AppLocalizations.of(context)!;
     final colors = AppTheme.colorsOf(context);
     final entry = widget.entry;
-    final isWeak = evaluatePassword(entry.password).score <= 2;
+    final isWeak = entry.isWeakPassword;
 
     return MouseRegion(
       onEnter: (_) => setState(() => _hovered = true),
@@ -404,6 +408,30 @@ class _DesktopEntryRowState extends State<_DesktopEntryRow> {
                                   ),
                             ),
                           ),
+                          if (entry.hasTotp) ...[
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 5,
+                                vertical: 1,
+                              ),
+                              decoration: BoxDecoration(
+                                color: colors.primary.withValues(alpha: 0.14),
+                                borderRadius: BorderRadius.circular(5),
+                                border: Border.all(
+                                  color: colors.primary.withValues(alpha: 0.35),
+                                ),
+                              ),
+                              child: Text(
+                                l.totpBadgeLabel,
+                                style: TextStyle(
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: colors.primary,
+                                ),
+                              ),
+                            ),
+                          ],
                           if (isWeak) ...[
                             const SizedBox(width: 6),
                             Container(
@@ -498,7 +526,7 @@ class _DesktopEntryDetailPaneState
     final colors = AppTheme.colorsOf(context);
     final entry = widget.entry;
     final strength = evaluatePassword(entry.password);
-    final isWeak = strength.score <= 2;
+    final isWeak = entry.isWeakPassword;
 
     return SingleChildScrollView(
       padding: EdgeInsets.all(
@@ -744,11 +772,24 @@ class _DesktopEntryDetailPaneState
                               ],
                             ),
                           ),
-                          const SizedBox(height: 14),
-                          SegmentedStrengthBar(score: strength.score),
+                          if (entry.password.isNotEmpty || !entry.hasTotp) ...[
+                            const SizedBox(height: 14),
+                            SegmentedStrengthBar(score: strength.score),
+                          ],
                         ],
                       ),
                     ),
+                    if (entry.hasTotp) ...[
+                      Divider(height: 1, color: colors.border),
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: TotpLiveCodePanel(
+                          config: entry.totp!,
+                          siteName: entry.siteName,
+                          username: entry.username,
+                        ),
+                      ),
+                    ],
                     Divider(height: 1, color: colors.border),
                     Padding(
                       padding: const EdgeInsets.all(16),
@@ -925,12 +966,14 @@ class _DesktopEntryDetailPaneState
 class _DesktopEntryEditorPane extends ConsumerStatefulWidget {
   const _DesktopEntryEditorPane({
     this.existing,
+    this.expandTotpInitially = false,
     required this.onCancel,
     required this.onSaved,
     super.key,
   });
 
   final VaultEntry? existing;
+  final bool expandTotpInitially;
   final VoidCallback onCancel;
   final ValueChanged<String> onSaved;
 
@@ -959,6 +1002,8 @@ class _DesktopEntryEditorPaneState
   );
   late var _favorite = widget.existing?.isFavorite ?? false;
   late var _passwordVisible = widget.existing == null;
+  late TotpConfig? _totpConfig = widget.existing?.totp;
+  var _totpHasError = false;
 
   @override
   void dispose() {
@@ -978,7 +1023,8 @@ class _DesktopEntryEditorPaneState
     final colors = AppTheme.colorsOf(context);
     final vault = ref.watch(vaultProvider);
     final strength = evaluatePassword(_password.text);
-    final canSave = _site.text.trim().isNotEmpty && !vault.loading;
+    final canSave =
+        _site.text.trim().isNotEmpty && !_totpHasError && !vault.loading;
 
     return SingleChildScrollView(
       padding: EdgeInsets.all(
@@ -1134,8 +1180,40 @@ class _DesktopEntryEditorPaneState
                           const SizedBox(height: 10),
                           generateButton,
                         ],
-                        const SizedBox(height: 12),
-                        SegmentedStrengthBar(score: strength.score),
+                        if (_password.text.isNotEmpty || _totpConfig == null) ...[
+                          const SizedBox(height: 12),
+                          SegmentedStrengthBar(score: strength.score),
+                        ],
+                        const SizedBox(height: 14),
+                        TotpFormSection(
+                          initialConfig: _totpConfig,
+                          initiallyExpanded: widget.expandTotpInitially,
+                          onChanged: (config, hasError) => setState(() {
+                            _totpConfig = config;
+                            _totpHasError = hasError;
+                          }),
+                          onAutoFillFields: (siteName, username) {
+                            if (_site.text.trim().isEmpty &&
+                                siteName.isNotEmpty) {
+                              _site.text = siteName;
+                            }
+                            if (_username.text.trim().isEmpty &&
+                                username.isNotEmpty) {
+                              _username.text = username;
+                            }
+                            setState(() {});
+                          },
+                          onMigrationBatchScanned: (batch) async {
+                            final imported = await showTotpImportBatchDialog(
+                              context,
+                              ref,
+                              batch,
+                            );
+                            if (imported && context.mounted) {
+                              widget.onCancel();
+                            }
+                          },
+                        ),
                         const SizedBox(height: 12),
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
@@ -1198,6 +1276,10 @@ class _DesktopEntryEditorPaneState
                                   notes: _notes.text,
                                   category: _category.text,
                                   isFavorite: _favorite,
+                                  totp: _totpConfig,
+                                  clearTotp:
+                                      widget.existing?.totp != null &&
+                                      _totpConfig == null,
                                 );
                             await ref.read(vaultProvider).saveEntry(entry);
                             if (context.mounted) {

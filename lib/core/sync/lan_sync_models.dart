@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:cryptography/cryptography.dart';
 
 import '../../features/entries/domain/vault_entry.dart';
+import '../security/totp_service.dart';
 
 String currentLanPlatformName() {
   if (Platform.isAndroid) return 'android';
@@ -481,9 +482,19 @@ Map<String, Object?> vaultEntryToSyncJson(VaultEntry entry) => {
   'strengthScore': entry.strengthScore,
   'createdAtMs': entry.createdAt.toUtc().millisecondsSinceEpoch,
   'updatedAtMs': entry.updatedAt.toUtc().millisecondsSinceEpoch,
+  if (entry.totp != null) 'totp': entry.totp!.toJson(),
 };
 
 VaultEntry vaultEntryFromSyncJson(Map<String, Object?> json) {
+  TotpConfig? totp;
+  final rawTotp = json['totp'];
+  if (rawTotp is Map) {
+    try {
+      totp = TotpConfig.fromJson(rawTotp.cast<String, Object?>());
+    } catch (_) {
+      totp = null;
+    }
+  }
   return VaultEntry(
     id: json['id'] as String,
     siteName: json['siteName'] as String,
@@ -502,6 +513,7 @@ VaultEntry vaultEntryFromSyncJson(Map<String, Object?> json) {
       (json['updatedAtMs'] as num).toInt(),
       isUtc: true,
     ),
+    totp: totp,
   );
 }
 
@@ -512,7 +524,8 @@ bool entriesHaveSameContent(VaultEntry a, VaultEntry b) {
       a.website == b.website &&
       a.notes == b.notes &&
       a.category == b.category &&
-      a.isFavorite == b.isFavorite;
+      a.isFavorite == b.isFavorite &&
+      a.totp == b.totp;
 }
 
 String bytesToHex(List<int> bytes) {
@@ -532,6 +545,7 @@ Future<String> computeEntryContentHash(VaultEntry entry) async {
     'notes': entry.notes,
     'password': entry.password,
     'siteName': entry.siteName,
+    if (entry.totp != null) 'totp': entry.totp!.toCanonicalJson(),
     'username': entry.username,
     'website': entry.website,
   });

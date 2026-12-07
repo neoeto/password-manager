@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../core/security/password_tools.dart';
 import '../../../core/security/platform_secret_storage.dart';
+import '../../../core/security/totp_service.dart';
 import '../../../core/security/vault_error_code.dart';
 import '../../../core/sync/lan_sync_models.dart';
 import '../../../core/webdav/webdav_service.dart';
@@ -38,6 +39,10 @@ class VaultController extends ChangeNotifier {
   /// 用于桌面端侧边栏统计全部/收藏/弱密码/分类数量的完整条目快照
   List<VaultEntry> get sidebarEntries =>
       allEntries.isNotEmpty || entries.isEmpty ? allEntries : entries;
+
+  /// 已配置 TOTP 两步验证的条目列表
+  List<VaultEntry> get totpEntries =>
+      sidebarEntries.where((e) => e.hasTotp).toList();
   String generatedPassword = PasswordGenerator().generate(
     const PasswordGeneratorOptions(),
   );
@@ -181,6 +186,17 @@ class VaultController extends ChangeNotifier {
     });
   }
 
+  Future<void> saveEntriesBatch(List<VaultEntry> upserts) async {
+    if (upserts.isEmpty) return;
+    await _guard(() async {
+      final dek = _requireDek();
+      for (final entry in upserts) {
+        await _repository.saveEntry(entry, dek);
+      }
+      await _refreshEntriesAfterMutation();
+    });
+  }
+
   Future<void> toggleFavorite(VaultEntry entry) async {
     await saveEntry(
       entry.copyWith(
@@ -199,6 +215,8 @@ class VaultController extends ChangeNotifier {
     required String notes,
     required String category,
     required bool isFavorite,
+    TotpConfig? totp,
+    bool clearTotp = false,
   }) {
     if (existing == null) {
       return _repository.newEntry(
@@ -209,6 +227,7 @@ class VaultController extends ChangeNotifier {
         notes: notes,
         category: category,
         isFavorite: isFavorite,
+        totp: clearTotp ? null : totp,
       );
     }
     return existing.copyWith(
@@ -221,6 +240,8 @@ class VaultController extends ChangeNotifier {
       isFavorite: isFavorite,
       strengthScore: evaluatePassword(password).score,
       updatedAt: DateTime.now(),
+      totp: totp,
+      clearTotp: clearTotp,
     );
   }
 

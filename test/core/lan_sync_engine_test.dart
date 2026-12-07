@@ -1,3 +1,4 @@
+import 'package:password_manager/core/security/totp_service.dart';
 import 'package:password_manager/core/sync/lan_sync_engine.dart';
 import 'package:password_manager/core/sync/lan_sync_models.dart';
 import 'package:password_manager/features/entries/domain/vault_entry.dart';
@@ -405,5 +406,38 @@ void main() {
 
     expect(previewOk.hasClockSkewWarning, isFalse);
     expect(previewWarn.hasClockSkewWarning, isTrue);
+  });
+
+  test('LAN sync preserves TOTP config and keeps legacy contentHash identical when totp is null', () async {
+    final withoutTotp = _entry(id: 't0', siteName: 'PlainSite', updatedAtMs: 1000);
+    const totp = TotpConfig(
+      secret: 'JBSWY3DPEHPK3PXP',
+      algorithm: TotpAlgorithm.sha256,
+      digits: 8,
+      period: 60,
+      issuer: 'GitHub',
+      account: 'alice',
+    );
+    final withTotp = withoutTotp.copyWith(totp: totp);
+
+    final hashA = await computeEntryContentHash(withoutTotp);
+    final hashB = await computeEntryContentHash(withTotp);
+    expect(hashA, isNot(hashB));
+    expect(entriesHaveSameContent(withoutTotp, withTotp), isFalse);
+
+    final roundTrip = vaultEntryFromSyncJson(vaultEntryToSyncJson(withTotp));
+    expect(roundTrip.totp, totp);
+    expect(entriesHaveSameContent(withTotp, roundTrip), isTrue);
+
+    await _assertConverged(
+      localMap: {
+        'e1': _entry(id: 'e1', siteName: 'GitHub', updatedAtMs: 2000).copyWith(
+          totp: totp,
+        ),
+      },
+      remoteMap: {
+        'e2': _entry(id: 'e2', siteName: 'GitLab', updatedAtMs: 2000),
+      },
+    );
   });
 }

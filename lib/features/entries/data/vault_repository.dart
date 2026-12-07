@@ -10,6 +10,7 @@ import 'package:uuid/uuid.dart';
 import '../../../core/security/biometric_key_store.dart';
 import '../../../core/security/password_tools.dart';
 import '../../../core/security/platform_secret_storage.dart';
+import '../../../core/security/totp_service.dart';
 import '../../../core/security/vault_error_code.dart';
 import '../../../core/security/vault_reset_biometric_guard.dart';
 import '../../../core/storage/vault_database.dart';
@@ -585,6 +586,7 @@ class VaultRepository implements LanSyncStore {
       'password': entry.password,
       'website': entry.website,
       'notes': entry.notes,
+      if (entry.totp != null) 'totp': entry.totp!.toJson(),
     }, dek);
     final updatedAt = preserveUpdatedAt
         ? entry.updatedAt.toUtc().toIso8601String()
@@ -803,6 +805,7 @@ class VaultRepository implements LanSyncStore {
     required String notes,
     required String category,
     required bool isFavorite,
+    TotpConfig? totp,
   }) {
     final now = DateTime.now();
     return VaultEntry(
@@ -817,6 +820,7 @@ class VaultRepository implements LanSyncStore {
       strengthScore: evaluatePassword(password).score,
       createdAt: now,
       updatedAt: now,
+      totp: totp,
     );
   }
 
@@ -985,6 +989,7 @@ class VaultRepository implements LanSyncStore {
                 'strengthScore': e.strengthScore,
                 'createdAt': e.createdAt.toIso8601String(),
                 'updatedAt': e.updatedAt.toIso8601String(),
+                'totp': ?e.totp?.toJson(),
               })
           .toList(),
       'settings': {
@@ -1091,6 +1096,7 @@ class VaultRepository implements LanSyncStore {
         strengthScore: entryMap['strengthScore'] as int? ?? 0,
         createdAt: DateTime.parse(entryMap['createdAt'] as String),
         updatedAt: DateTime.parse(entryMap['updatedAt'] as String),
+        totp: _parseTotpFromPayload(entryMap['totp']),
       );
       await saveEntry(entry, currentDek);
     }
@@ -1198,6 +1204,7 @@ class VaultRepository implements LanSyncStore {
         strengthScore: entryMap['strengthScore'] as int? ?? 0,
         createdAt: DateTime.parse(entryMap['createdAt'] as String),
         updatedAt: DateTime.parse(entryMap['updatedAt'] as String),
+        totp: _parseTotpFromPayload(entryMap['totp']),
       );
       await saveEntry(entry, currentDek);
       existingKeys.add(key); // 防止同一备份内的重复条目
@@ -1275,7 +1282,17 @@ class VaultRepository implements LanSyncStore {
       strengthScore: row['strength_score'] as int,
       createdAt: DateTime.parse(row['created_at'] as String),
       updatedAt: DateTime.parse(row['updated_at'] as String),
+      totp: _parseTotpFromPayload(payload['totp']),
     );
+  }
+
+  TotpConfig? _parseTotpFromPayload(Object? raw) {
+    if (raw is! Map) return null;
+    try {
+      return TotpConfig.fromJson(raw.cast<String, Object?>());
+    } catch (_) {
+      return null;
+    }
   }
 
   String _normalize(String value) => value.trim().toLowerCase();

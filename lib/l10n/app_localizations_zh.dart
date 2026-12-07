@@ -921,4 +921,223 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get updateErrorGeneric => '更新检查失败，请重试或前往 GitHub 查看。';
+
+  @override
+  String get authenticator => '验证器';
+
+  @override
+  String get authenticatorSubtitle => '安全保存在本地加密库中的内置两步验证码';
+
+  @override
+  String get totpSectionTitle => '两步验证 (TOTP)';
+
+  @override
+  String get totpBadgeLabel => '2FA';
+
+  @override
+  String get totpCodeLabel => '动态验证码';
+
+  @override
+  String get totpCopied => '验证码已复制';
+
+  @override
+  String totpNextCodeHint(String code) {
+    return '下一组：$code';
+  }
+
+  @override
+  String totpRemainingSeconds(int seconds) {
+    return '$seconds秒';
+  }
+
+  @override
+  String get totpSecretOrUriLabel => '密钥或 otpauth:// 链接';
+
+  @override
+  String get totpSecretOrUriHint => '输入 Base32 密钥或粘贴 otpauth:// 链接';
+
+  @override
+  String get totpScanQr => '扫一扫';
+
+  @override
+  String get totpPaste => '粘贴';
+
+  @override
+  String get totpPasteUriOrMigration => '粘贴链接';
+
+  @override
+  String get totpAddManually => '手动添加';
+
+  @override
+  String get totpAdvancedSettings => '高级参数';
+
+  @override
+  String get totpAlgorithmLabel => '哈希算法';
+
+  @override
+  String get totpDigitsLabel => '位数';
+
+  @override
+  String totpDigitsOption(int digits) {
+    return '$digits 位';
+  }
+
+  @override
+  String get totpPeriodLabel => '刷新周期';
+
+  @override
+  String totpPeriodOption(int seconds) {
+    return '$seconds 秒';
+  }
+
+  @override
+  String get totpLivePreview => '实时预览';
+
+  @override
+  String get totpRemove => '移除两步验证';
+
+  @override
+  String get totpRemoveConfirmTitle => '移除两步验证？';
+
+  @override
+  String get totpRemoveConfirmBody =>
+      '移除并保存后，该条目将不再生成动态验证码。请先确认已在目标网站关闭或迁移两步验证，以免账号被锁定。';
+
+  @override
+  String get totpShowQrExport => '查看密钥与二维码';
+
+  @override
+  String get totpExportTitle => '导出两步验证配置';
+
+  @override
+  String get totpExportWarning => '任何扫描此二维码或获取密钥的人都能生成您的两步验证码，请妥善保管。';
+
+  @override
+  String get totpSecretKeyLabel => 'Base32 密钥';
+
+  @override
+  String get totpCopySecret => '复制密钥';
+
+  @override
+  String get totpSecretCopied => '密钥已复制';
+
+  @override
+  String get totpCopyOtpAuthUri => '复制 otpauth:// 链接';
+
+  @override
+  String get totpUriCopied => 'otpauth:// 链接已复制';
+
+  @override
+  String get totpSearchHint => '搜索站点、签发方或账号';
+
+  @override
+  String get totpEmptyTitle => '暂无两步验证账号';
+
+  @override
+  String get totpEmptySubtitle =>
+      '支持扫描服务提供的 2FA 二维码、粘贴 otpauth:// 链接，或直接导入 Google Authenticator 迁移码。';
+
+  @override
+  String get totpNoMatching => '没有匹配的两步验证账号';
+
+  @override
+  String get totpOpenEntryDetails => '在密码库中查看';
+
+  @override
+  String get totpScannerTitle => '扫描两步验证二维码';
+
+  @override
+  String get totpScannerHint => '将网站 2FA 二维码或 Google Authenticator 导出二维码放入框内';
+
+  @override
+  String get totpScannerPermissionDenied => '未获得相机权限，请在系统设置中开启权限或返回手动粘贴密钥。';
+
+  @override
+  String get totpScannerUnavailable => '当前设备无法使用摄像头扫码，请改用粘贴密钥或 otpauth:// 链接。';
+
+  @override
+  String get totpMigrationTitle => '导入 Google Authenticator 验证码';
+
+  @override
+  String get totpSingleImportTitle => '导入两步验证账号';
+
+  @override
+  String totpMigrationBatchLabel(int current, int total) {
+    return '第 $current / $total 批二维码';
+  }
+
+  @override
+  String totpMigrationSkippedNotice(int hotp, int unsupported) {
+    return '已跳过 $hotp 个 HOTP 计数型账号和 $unsupported 个不支持格式的账号（仅支持 6/8 位 TOTP）。';
+  }
+
+  @override
+  String totpMigrationSelectedCount(int count, int total) {
+    return '已选 $count / $total 项';
+  }
+
+  @override
+  String get totpMigrationSelectAll => '全选';
+
+  @override
+  String get totpMigrationStatusNew => '新建验证器条目';
+
+  @override
+  String totpMigrationStatusLink(String siteName) {
+    return '绑定到已有条目「$siteName」';
+  }
+
+  @override
+  String get totpMigrationStatusExists => '已存在相同密钥';
+
+  @override
+  String totpImportAction(int count) {
+    return '导入 ($count)';
+  }
+
+  @override
+  String totpImportSuccess(int added, int updated) {
+    return '成功导入：新建 $added 项，更新 $updated 项';
+  }
+
+  @override
+  String get totpQuickAddDialogTitle => '粘贴 2FA 链接或迁移码';
+
+  @override
+  String get totpQuickAddInputLabel =>
+      'otpauth://、otpauth-migration:// 或 Base32 密钥';
+
+  @override
+  String get totpParseAction => '解析';
+
+  @override
+  String get totpClipboardEmpty => '剪贴板为空';
+
+  @override
+  String get totpErrorInvalidSecret => '无效的 Base32 密钥（仅支持 A-Z 和数字 2-7）';
+
+  @override
+  String get totpErrorInvalidUri => '无效的 otpauth:// 或迁移链接格式';
+
+  @override
+  String get totpErrorHotpUnsupported => '暂不支持基于计数器的 HOTP，仅支持时间型 TOTP';
+
+  @override
+  String get totpErrorAlgorithmUnsupported =>
+      '不支持的哈希算法（仅支持 SHA-1、SHA-256、SHA-512）';
+
+  @override
+  String get totpErrorDigitsInvalid => '仅支持 6 位或 8 位动态验证码';
+
+  @override
+  String get totpErrorPeriodInvalid => '刷新周期需在 5 至 300 秒之间';
+
+  @override
+  String get totpErrorMigrationInvalid => '无法解析 Google Authenticator 迁移数据';
+
+  @override
+  String get totpErrorMigrationNoTotp => '该迁移二维码中未包含可导入的 TOTP 账号';
+
+  @override
+  String get close => '关闭';
 }
