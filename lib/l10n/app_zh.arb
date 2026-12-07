@@ -238,5 +238,8 @@
   "atLeastOneCharClass": "至少需要保留一种字符类型",
   "desktopInlineEditHint": "在右侧工作区直接完成编辑与加密保存，无需跳转全屏页面",
   "openInBrowser": "在浏览器中打开",
-  "quickCopyPassword": "快捷复制密码"
+  "quickCopyPassword": "快捷复制密码",
+  "themeMode": "色彩模式",
+  "themeLight": "亮色模式",
+  "themeDark": "暗色模式"
 }

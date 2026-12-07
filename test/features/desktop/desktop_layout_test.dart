@@ -160,6 +160,57 @@ void main() {
     expect(find.text('Security & unlock'), findsOneWidget);
     expect(find.text('Danger zone'), findsOneWidget);
   });
+
+  testWidgets('desktop screens render cleanly in light mode without overflow', (
+    tester,
+  ) async {
+    await _setViewport(tester, const Size(1280, 800));
+    final controller = _FakeVaultController(entries: _sampleEntries());
+
+    await tester.pumpWidget(
+      _wrapApp(controller, const VaultShell(), theme: AppTheme.light()),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('All passwords'), findsAtLeastNWidgets(1));
+    expect(find.text('alice@github.com'), findsAtLeastNWidgets(1));
+
+    await tester.pumpWidget(
+      _wrapApp(controller, const UnlockScreen(), theme: AppTheme.light()),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Unlock vault'), findsOneWidget);
+
+    await tester.pumpWidget(
+      _wrapApp(
+        controller,
+        const PasswordGeneratorScreen(embedded: true),
+        theme: AppTheme.light(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Quick presets'), findsOneWidget);
+
+    await tester.pumpWidget(
+      _wrapApp(
+        controller,
+        const SettingsScreen(embedded: true),
+        theme: AppTheme.light(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Theme mode'), findsOneWidget);
+
+    final syncController = _FakeLanSyncController(controller);
+    await tester.pumpWidget(
+      _wrapApp(
+        controller,
+        LanSyncScreen(controller: syncController, embedded: true),
+        theme: AppTheme.light(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('My Mac'), findsOneWidget);
+  });
 }
 
 Future<void> _setViewport(WidgetTester tester, Size size) async {
@@ -171,11 +222,15 @@ Future<void> _setViewport(WidgetTester tester, Size size) async {
   });
 }
 
-Widget _wrapApp(_FakeVaultController controller, Widget home) {
+Widget _wrapApp(
+  _FakeVaultController controller,
+  Widget home, {
+  ThemeData? theme,
+}) {
   return ProviderScope(
     overrides: [vaultProvider.overrideWith((ref) => controller)],
     child: MaterialApp(
-      theme: AppTheme.dark(),
+      theme: theme ?? AppTheme.dark(),
       locale: const Locale('en'),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,

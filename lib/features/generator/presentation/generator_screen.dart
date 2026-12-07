@@ -130,6 +130,7 @@ class PasswordGeneratorScreen extends ConsumerWidget {
     PasswordStrengthResult strength,
   ) {
     final theme = Theme.of(context);
+    final colors = AppTheme.colorsOf(context);
     const presets = [12, 16, 24, 32];
 
     return Scaffold(
@@ -154,9 +155,9 @@ class PasswordGeneratorScreen extends ConsumerWidget {
                 Container(
                   padding: const EdgeInsets.all(24),
                   decoration: BoxDecoration(
-                    color: AppTheme.surface,
+                    color: colors.surface,
                     borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: AppTheme.borderStrong),
+                    border: Border.all(color: colors.borderStrong),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -167,9 +168,9 @@ class PasswordGeneratorScreen extends ConsumerWidget {
                           vertical: 22,
                         ),
                         decoration: BoxDecoration(
-                          color: AppTheme.sidebar,
+                          color: colors.sidebar,
                           borderRadius: BorderRadius.circular(14),
-                          border: Border.all(color: AppTheme.border),
+                          border: Border.all(color: colors.border),
                         ),
                         child: ColoredPasswordText(
                           vault.generatedPassword,
@@ -188,8 +189,8 @@ class PasswordGeneratorScreen extends ConsumerWidget {
                           Expanded(
                             child: FilledButton.icon(
                               style: FilledButton.styleFrom(
-                                backgroundColor: AppTheme.primary,
-                                foregroundColor: AppTheme.onPrimary,
+                                backgroundColor: colors.primary,
+                                foregroundColor: colors.onPrimary,
                                 padding: const EdgeInsets.symmetric(
                                   vertical: 14,
                                 ),
@@ -209,10 +210,10 @@ class PasswordGeneratorScreen extends ConsumerWidget {
                           const SizedBox(width: 12),
                           OutlinedButton.icon(
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: AppTheme.onBackground,
-                              backgroundColor: AppTheme.surfaceHigh,
-                              side: const BorderSide(
-                                color: AppTheme.borderStrong,
+                              foregroundColor: colors.onBackground,
+                              backgroundColor: colors.surfaceHigh,
+                              side: BorderSide(
+                                color: colors.borderStrong,
                               ),
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 20,
@@ -221,10 +222,10 @@ class PasswordGeneratorScreen extends ConsumerWidget {
                             ),
                             onPressed: () =>
                                 ref.read(vaultProvider).regeneratePassword(),
-                            icon: const Icon(
+                            icon: Icon(
                               Icons.refresh,
                               size: 18,
-                              color: AppTheme.primary,
+                              color: colors.primary,
                             ),
                             label: Text(l.regenerate),
                           ),
@@ -241,9 +242,9 @@ class PasswordGeneratorScreen extends ConsumerWidget {
                       child: Container(
                         padding: const EdgeInsets.all(20),
                         decoration: BoxDecoration(
-                          color: AppTheme.surface,
+                          color: colors.surface,
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: AppTheme.borderStrong),
+                          border: Border.all(color: colors.borderStrong),
                         ),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
@@ -264,13 +265,13 @@ class PasswordGeneratorScreen extends ConsumerWidget {
                                     vertical: 4,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: AppTheme.surfaceHigh,
+                                    color: colors.surfaceHigh,
                                     borderRadius: BorderRadius.circular(8),
                                   ),
                                   child: Text(
                                     '${options.length}',
-                                    style: const TextStyle(
-                                      color: AppTheme.primary,
+                                    style: TextStyle(
+                                      color: colors.primary,
                                       fontWeight: FontWeight.w700,
                                       fontFamily: 'monospace',
                                     ),
@@ -297,7 +298,7 @@ class PasswordGeneratorScreen extends ConsumerWidget {
                             Text(
                               l.lengthPresets,
                               style: theme.textTheme.bodySmall?.copyWith(
-                                color: AppTheme.muted,
+                                color: colors.muted,
                               ),
                             ),
                             const SizedBox(height: 10),
@@ -335,9 +336,9 @@ class PasswordGeneratorScreen extends ConsumerWidget {
                       child: Container(
                         padding: const EdgeInsets.all(20),
                         decoration: BoxDecoration(
-                          color: AppTheme.surface,
+                          color: colors.surface,
                           borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: AppTheme.borderStrong),
+                          border: Border.all(color: colors.borderStrong),
                         ),
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
@@ -466,14 +467,15 @@ class _PresetChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppTheme.colorsOf(context);
     return Material(
       color: selected
-          ? AppTheme.primary.withValues(alpha: 0.16)
-          : AppTheme.surfaceHigh,
+          ? colors.primary.withValues(alpha: 0.16)
+          : colors.surfaceHigh,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(10),
         side: BorderSide(
-          color: selected ? AppTheme.primary : AppTheme.borderStrong,
+          color: selected ? colors.primary : colors.borderStrong,
         ),
       ),
       child: InkWell(
@@ -485,7 +487,7 @@ class _PresetChip extends StatelessWidget {
             child: Text(
               label,
               style: TextStyle(
-                color: selected ? AppTheme.primary : AppTheme.onBackground,
+                color: selected ? colors.primary : colors.onBackground,
                 fontWeight: FontWeight.w600,
                 fontFamily: 'monospace',
               ),
@@ -512,14 +514,15 @@ class _CharOptionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppTheme.colorsOf(context);
     return Material(
-      color: selected ? AppTheme.surfaceHigh : AppTheme.sidebar,
+      color: selected ? colors.surfaceHigh : colors.sidebar,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(
           color: selected
-              ? AppTheme.primary.withValues(alpha: 0.6)
-              : AppTheme.border,
+              ? colors.primary.withValues(alpha: 0.6)
+              : colors.border,
         ),
       ),
       child: InkWell(
@@ -540,15 +543,15 @@ class _CharOptionCard extends StatelessWidget {
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         fontWeight: FontWeight.w600,
                         color: selected
-                            ? AppTheme.onBackground
-                            : AppTheme.onSurfaceVariant,
+                            ? colors.onBackground
+                            : colors.onSurfaceVariant,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       sample,
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppTheme.muted,
+                        color: colors.muted,
                         fontFamily: 'monospace',
                       ),
                     ),
@@ -560,7 +563,7 @@ class _CharOptionCard extends StatelessWidget {
                     ? Icons.check_circle_rounded
                     : Icons.radio_button_unchecked,
                 size: 18,
-                color: selected ? AppTheme.primary : AppTheme.muted,
+                color: selected ? colors.primary : colors.muted,
               ),
             ],
           ),

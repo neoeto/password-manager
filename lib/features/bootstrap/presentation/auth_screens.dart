@@ -133,6 +133,7 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final vault = ref.watch(vaultProvider);
+    final colors = AppTheme.colorsOf(context);
     return AuthScaffold(
       title: l.unlockVault,
       subtitle: l.unlockVaultSubtitle,
@@ -175,17 +176,17 @@ class _UnlockScreenState extends ConsumerState<UnlockScreen> {
             height: 44,
             child: TextButton.icon(
               style: TextButton.styleFrom(
-                backgroundColor: AppTheme.surfaceHigh,
-                foregroundColor: AppTheme.onBackground,
+                backgroundColor: colors.surfaceHigh,
+                foregroundColor: colors.onBackground,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
-                  side: const BorderSide(color: AppTheme.borderStrong),
+                  side: BorderSide(color: colors.borderStrong),
                 ),
               ),
               onPressed: () => ref
                   .read(vaultProvider)
                   .unlockWithBiometrics(localizedReason: l.biometricUnlockReason),
-              icon: const Icon(Icons.fingerprint, color: AppTheme.primary),
+              icon: Icon(Icons.fingerprint, color: colors.primary),
               label: Text(l.useBiometricUnlock),
             ),
           ),
@@ -280,6 +281,7 @@ class AuthScaffold extends StatelessWidget {
   Widget _buildDesktop(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
+    final colors = AppTheme.colorsOf(context);
     return Scaffold(
       body: Center(
         child: SingleChildScrollView(
@@ -291,7 +293,7 @@ class AuthScaffold extends StatelessWidget {
               clipBehavior: Clip.antiAlias,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
-                side: const BorderSide(color: AppTheme.borderStrong),
+                side: BorderSide(color: colors.borderStrong),
               ),
               child: IntrinsicHeight(
                 child: Row(
@@ -301,10 +303,10 @@ class AuthScaffold extends StatelessWidget {
                       flex: 5,
                       child: Container(
                         padding: const EdgeInsets.all(32),
-                        decoration: const BoxDecoration(
-                          color: AppTheme.sidebar,
+                        decoration: BoxDecoration(
+                          color: colors.sidebar,
                           border: Border(
-                            right: BorderSide(color: AppTheme.border),
+                            right: BorderSide(color: colors.border),
                           ),
                         ),
                         child: Column(
@@ -320,19 +322,19 @@ class AuthScaffold extends StatelessWidget {
                                       width: 44,
                                       height: 44,
                                       decoration: BoxDecoration(
-                                        color: AppTheme.primary.withValues(
+                                        color: colors.primary.withValues(
                                           alpha: 0.14,
                                         ),
                                         borderRadius: BorderRadius.circular(14),
                                         border: Border.all(
-                                          color: AppTheme.primary.withValues(
+                                          color: colors.primary.withValues(
                                             alpha: 0.35,
                                           ),
                                         ),
                                       ),
                                       child: Icon(
                                         icon,
-                                        color: AppTheme.primary,
+                                        color: colors.primary,
                                         size: 24,
                                       ),
                                     ),
@@ -353,7 +355,7 @@ class AuthScaffold extends StatelessWidget {
                                             l.desktopBrandTagline,
                                             style: theme.textTheme.bodySmall
                                                 ?.copyWith(
-                                                  color: AppTheme.primary,
+                                                  color: colors.primary,
                                                 ),
                                           ),
                                         ],
@@ -365,7 +367,7 @@ class AuthScaffold extends StatelessWidget {
                                 Text(
                                   l.desktopBrandDesc,
                                   style: theme.textTheme.bodyMedium?.copyWith(
-                                    color: AppTheme.onSurfaceVariant,
+                                    color: colors.onSurfaceVariant,
                                     height: 1.5,
                                   ),
                                 ),
@@ -376,17 +378,17 @@ class AuthScaffold extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 _AuthFeatureBullet(
-                                  color: AppTheme.primary,
+                                  color: colors.primary,
                                   text: l.desktopFeatureSqlcipher,
                                 ),
                                 const SizedBox(height: 10),
                                 _AuthFeatureBullet(
-                                  color: AppTheme.tertiary,
+                                  color: colors.tertiary,
                                   text: l.desktopFeatureBiometrics,
                                 ),
                                 const SizedBox(height: 10),
                                 _AuthFeatureBullet(
-                                  color: AppTheme.primary,
+                                  color: colors.primary,
                                   text: l.desktopFeatureSync,
                                 ),
                               ],
@@ -413,7 +415,7 @@ class AuthScaffold extends StatelessWidget {
                             Text(
                               subtitle,
                               style: theme.textTheme.bodyMedium?.copyWith(
-                                color: AppTheme.onSurfaceVariant,
+                                color: colors.onSurfaceVariant,
                               ),
                             ),
                             const SizedBox(height: 24),
@@ -441,6 +443,7 @@ class _AuthFeatureBullet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppTheme.colorsOf(context);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -455,7 +458,7 @@ class _AuthFeatureBullet extends StatelessWidget {
           child: Text(
             text,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: AppTheme.onBackground,
+              color: colors.onBackground,
             ),
           ),
         ),

@@ -799,4 +799,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get quickCopyPassword => 'Copy password';
+
+  @override
+  String get themeMode => 'Theme mode';
+
+  @override
+  String get themeLight => 'Light';
+
+  @override
+  String get themeDark => 'Dark';
 }

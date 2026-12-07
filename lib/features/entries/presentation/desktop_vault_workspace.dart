@@ -58,6 +58,7 @@ class DesktopVaultWorkspace extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context)!;
+    final colors = AppTheme.colorsOf(context);
     final vault = ref.watch(vaultProvider);
 
     final filtered = _applyFilter(vault.entries);
@@ -81,7 +82,7 @@ class DesktopVaultWorkspace extends ConsumerWidget {
         ),
         Expanded(
           child: Container(
-            color: AppTheme.background,
+            color: colors.background,
             child: switch (detailMode) {
               DesktopDetailMode.create => _DesktopEntryEditorPane(
                 key: const ValueKey('desktop-entry-create'),
@@ -170,6 +171,7 @@ class _DesktopEntryListPane extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context)!;
+    final colors = AppTheme.colorsOf(context);
     final isMac = Theme.of(context).platform == TargetPlatform.macOS;
     final shortcutHint = isMac ? '⌘F' : 'Ctrl+F';
 
@@ -177,16 +179,16 @@ class _DesktopEntryListPane extends ConsumerWidget {
 
     return Container(
       width: listWidth,
-      decoration: const BoxDecoration(
-        color: AppTheme.listPane,
-        border: Border(right: BorderSide(color: AppTheme.border)),
+      decoration: BoxDecoration(
+        color: colors.listPane,
+        border: Border(right: BorderSide(color: colors.border)),
       ),
       child: Column(
         children: [
           Container(
             padding: const EdgeInsets.all(12),
-            decoration: const BoxDecoration(
-              border: Border(bottom: BorderSide(color: AppTheme.border)),
+            decoration: BoxDecoration(
+              border: Border(bottom: BorderSide(color: colors.border)),
             ),
             child: Column(
               children: [
@@ -201,10 +203,10 @@ class _DesktopEntryListPane extends ConsumerWidget {
                       horizontal: 12,
                       vertical: 11,
                     ),
-                    prefixIcon: const Icon(
+                    prefixIcon: Icon(
                       Icons.search,
                       size: 18,
-                      color: AppTheme.muted,
+                      color: colors.muted,
                     ),
                     hintText: l.searchBySiteName,
                     suffixIcon: Row(
@@ -225,15 +227,15 @@ class _DesktopEntryListPane extends ConsumerWidget {
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: AppTheme.surface,
+                            color: colors.surface,
                             borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: AppTheme.borderStrong),
+                            border: Border.all(color: colors.borderStrong),
                           ),
                           child: Text(
                             shortcutHint,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11,
-                              color: AppTheme.muted,
+                              color: colors.muted,
                               fontFamily: 'monospace',
                             ),
                           ),
@@ -253,13 +255,13 @@ class _DesktopEntryListPane extends ConsumerWidget {
                           filterLabel,
                           overflow: TextOverflow.ellipsis,
                           style: Theme.of(context).textTheme.labelLarge
-                              ?.copyWith(color: AppTheme.onSurfaceVariant),
+                              ?.copyWith(color: colors.onSurfaceVariant),
                         ),
                       ),
                       Text(
                         l.totalEntriesCount(entries.length),
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: AppTheme.muted,
+                          color: colors.muted,
                         ),
                       ),
                     ],
@@ -276,17 +278,17 @@ class _DesktopEntryListPane extends ConsumerWidget {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.search_off_rounded,
                             size: 36,
-                            color: AppTheme.muted,
+                            color: colors.muted,
                           ),
                           const SizedBox(height: 12),
                           Text(
                             l.noMatchingEntries,
                             textAlign: TextAlign.center,
                             style: Theme.of(context).textTheme.bodyMedium
-                                ?.copyWith(color: AppTheme.muted),
+                                ?.copyWith(color: colors.muted),
                           ),
                           const SizedBox(height: 12),
                           FilledButton.tonal(
@@ -342,6 +344,7 @@ class _DesktopEntryRowState extends State<_DesktopEntryRow> {
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
+    final colors = AppTheme.colorsOf(context);
     final entry = widget.entry;
     final isWeak = evaluatePassword(entry.password).score <= 2;
 
@@ -350,14 +353,14 @@ class _DesktopEntryRowState extends State<_DesktopEntryRow> {
       onExit: (_) => setState(() => _hovered = false),
       child: Material(
         color: widget.selected
-            ? AppTheme.surfaceHigh
+            ? colors.surfaceHigh
             : _hovered
-            ? AppTheme.surface
+            ? colors.surface
             : Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(12),
           side: BorderSide(
-            color: widget.selected ? AppTheme.borderStrong : Colors.transparent,
+            color: widget.selected ? colors.borderStrong : Colors.transparent,
           ),
         ),
         clipBehavior: Clip.antiAlias,
@@ -372,9 +375,9 @@ class _DesktopEntryRowState extends State<_DesktopEntryRow> {
                   duration: const Duration(milliseconds: 140),
                   width: 3,
                   height: widget.selected ? 36 : 0,
-                  decoration: const BoxDecoration(
-                    color: AppTheme.primary,
-                    borderRadius: BorderRadius.horizontal(
+                  decoration: BoxDecoration(
+                    color: colors.primary,
+                    borderRadius: const BorderRadius.horizontal(
                       right: Radius.circular(4),
                     ),
                   ),
@@ -397,7 +400,7 @@ class _DesktopEntryRowState extends State<_DesktopEntryRow> {
                               style: Theme.of(context).textTheme.bodyMedium
                                   ?.copyWith(
                                     fontWeight: FontWeight.w600,
-                                    color: AppTheme.onBackground,
+                                    color: colors.onBackground,
                                   ),
                             ),
                           ),
@@ -406,8 +409,8 @@ class _DesktopEntryRowState extends State<_DesktopEntryRow> {
                             Container(
                               width: 6,
                               height: 6,
-                              decoration: const BoxDecoration(
-                                color: AppTheme.error,
+                              decoration: BoxDecoration(
+                                color: colors.error,
                                 shape: BoxShape.circle,
                               ),
                             ),
@@ -421,28 +424,28 @@ class _DesktopEntryRowState extends State<_DesktopEntryRow> {
                         overflow: TextOverflow.ellipsis,
                         style: Theme.of(
                           context,
-                        ).textTheme.bodySmall?.copyWith(color: AppTheme.muted),
+                        ).textTheme.bodySmall?.copyWith(color: colors.muted),
                       ),
                     ],
                   ),
                 ),
                 if (entry.isFavorite)
-                  const Padding(
-                    padding: EdgeInsets.only(right: 4),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 4),
                     child: Icon(
                       Icons.star_rounded,
                       size: 16,
-                      color: AppTheme.star,
+                      color: colors.star,
                     ),
                   ),
                 if (_hovered || widget.selected)
                   IconButton(
                     tooltip: l.quickCopyPassword,
                     visualDensity: VisualDensity.compact,
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.copy_rounded,
                       size: 16,
-                      color: AppTheme.primary,
+                      color: colors.primary,
                     ),
                     onPressed: () {
                       Clipboard.setData(ClipboardData(text: entry.password));
@@ -492,6 +495,7 @@ class _DesktopEntryDetailPaneState
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
+    final colors = AppTheme.colorsOf(context);
     final entry = widget.entry;
     final strength = evaluatePassword(entry.password);
     final isWeak = strength.score <= 2;
@@ -525,7 +529,7 @@ class _DesktopEntryDetailPaneState
                             entry.siteName,
                             style: theme.textTheme.headlineSmall?.copyWith(
                               fontWeight: FontWeight.w700,
-                              color: AppTheme.onBackground,
+                              color: colors.onBackground,
                             ),
                           ),
                           const SizedBox(height: 8),
@@ -535,17 +539,17 @@ class _DesktopEntryDetailPaneState
                             children: [
                               _InfoPill(
                                 label: normalizeEntryCategory(entry.category),
-                                color: AppTheme.primary,
-                                background: AppTheme.surfaceHigh,
-                                borderColor: AppTheme.borderStrong,
+                                color: colors.primary,
+                                background: colors.surfaceHigh,
+                                borderColor: colors.borderStrong,
                               ),
                               if (isWeak)
                                 _InfoPill(
                                   label: l.weakPasswordHint,
-                                  color: AppTheme.error,
+                                  color: colors.error,
                                   background: theme.colorScheme.errorContainer
                                       .withValues(alpha: 0.45),
-                                  borderColor: AppTheme.error.withValues(
+                                  borderColor: colors.error.withValues(
                                     alpha: 0.35,
                                   ),
                                 ),
@@ -563,8 +567,8 @@ class _DesktopEntryDetailPaneState
                     IconButton.outlined(
                       tooltip: l.favorite,
                       style: IconButton.styleFrom(
-                        side: const BorderSide(color: AppTheme.borderStrong),
-                        backgroundColor: AppTheme.surface,
+                        side: BorderSide(color: colors.borderStrong),
+                        backgroundColor: colors.surface,
                       ),
                       onPressed: () =>
                           ref.read(vaultProvider).toggleFavorite(entry),
@@ -573,30 +577,30 @@ class _DesktopEntryDetailPaneState
                             ? Icons.star_rounded
                             : Icons.star_outline_rounded,
                         color: entry.isFavorite
-                            ? AppTheme.star
-                            : AppTheme.muted,
+                            ? colors.star
+                            : colors.muted,
                       ),
                     ),
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: AppTheme.onBackground,
-                        backgroundColor: AppTheme.surfaceHigh,
-                        side: const BorderSide(color: AppTheme.borderStrong),
+                        foregroundColor: colors.onBackground,
+                        backgroundColor: colors.surfaceHigh,
+                        side: BorderSide(color: colors.borderStrong),
                       ),
                       onPressed: widget.onEdit,
-                      icon: const Icon(
+                      icon: Icon(
                         Icons.edit_outlined,
                         size: 16,
-                        color: AppTheme.primary,
+                        color: colors.primary,
                       ),
                       label: Text(l.edit),
                     ),
                     OutlinedButton.icon(
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: AppTheme.error,
-                        backgroundColor: AppTheme.surface,
+                        foregroundColor: colors.error,
+                        backgroundColor: colors.surface,
                         side: BorderSide(
-                          color: AppTheme.error.withValues(alpha: 0.35),
+                          color: colors.error.withValues(alpha: 0.35),
                         ),
                       ),
                       onPressed: () => _confirmDelete(context, entry.id),
@@ -609,9 +613,9 @@ class _DesktopEntryDetailPaneState
               const SizedBox(height: 24),
               Container(
                 decoration: BoxDecoration(
-                  color: AppTheme.surface,
+                  color: colors.surface,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppTheme.borderStrong),
+                  border: Border.all(color: colors.borderStrong),
                 ),
                 child: Column(
                   children: [
@@ -624,7 +628,7 @@ class _DesktopEntryDetailPaneState
                             Text(
                               l.username,
                               style: theme.textTheme.bodySmall?.copyWith(
-                                color: AppTheme.muted,
+                                color: colors.muted,
                               ),
                             ),
                             const SizedBox(height: 4),
@@ -634,8 +638,8 @@ class _DesktopEntryDetailPaneState
                                   : entry.username,
                               style: theme.textTheme.bodyLarge?.copyWith(
                                 color: entry.username.isEmpty
-                                    ? AppTheme.muted
-                                    : AppTheme.onBackground,
+                                    ? colors.muted
+                                    : colors.onBackground,
                               ),
                             ),
                           ],
@@ -643,10 +647,10 @@ class _DesktopEntryDetailPaneState
                         actions: entry.username.isNotEmpty
                             ? OutlinedButton.icon(
                                 style: OutlinedButton.styleFrom(
-                                  foregroundColor: AppTheme.onBackground,
-                                  backgroundColor: AppTheme.surfaceHigh,
-                                  side: const BorderSide(
-                                    color: AppTheme.borderStrong,
+                                  foregroundColor: colors.onBackground,
+                                  backgroundColor: colors.surfaceHigh,
+                                  side: BorderSide(
+                                    color: colors.borderStrong,
                                   ),
                                 ),
                                 onPressed: () {
@@ -655,17 +659,17 @@ class _DesktopEntryDetailPaneState
                                   );
                                   showTopToast(context, l.usernameCopied);
                                 },
-                                icon: const Icon(
+                                icon: Icon(
                                   Icons.copy_rounded,
                                   size: 16,
-                                  color: AppTheme.primary,
+                                  color: colors.primary,
                                 ),
                                 label: Text(l.copy),
                               )
                             : null,
                       ),
                     ),
-                    const Divider(height: 1, color: AppTheme.border),
+                    Divider(height: 1, color: colors.border),
                     Padding(
                       padding: const EdgeInsets.all(16),
                       child: Column(
@@ -678,7 +682,7 @@ class _DesktopEntryDetailPaneState
                                 Text(
                                   l.password,
                                   style: theme.textTheme.bodySmall?.copyWith(
-                                    color: AppTheme.muted,
+                                    color: colors.muted,
                                   ),
                                 ),
                                 const SizedBox(height: 6),
@@ -687,12 +691,12 @@ class _DesktopEntryDetailPaneState
                                         entry.password,
                                         fontSize: 17,
                                       )
-                                    : const Text(
+                                    : Text(
                                         '••••••••••••••',
                                         style: TextStyle(
                                           fontSize: 17,
                                           letterSpacing: 2.2,
-                                          color: AppTheme.onSurfaceVariant,
+                                          color: colors.onSurfaceVariant,
                                         ),
                                       ),
                               ],
@@ -704,9 +708,9 @@ class _DesktopEntryDetailPaneState
                               children: [
                                 IconButton.outlined(
                                   style: IconButton.styleFrom(
-                                    backgroundColor: AppTheme.surfaceHigh,
-                                    side: const BorderSide(
-                                      color: AppTheme.borderStrong,
+                                    backgroundColor: colors.surfaceHigh,
+                                    side: BorderSide(
+                                      color: colors.borderStrong,
                                     ),
                                   ),
                                   onPressed: () => setState(
@@ -717,13 +721,13 @@ class _DesktopEntryDetailPaneState
                                         ? Icons.visibility_off
                                         : Icons.visibility,
                                     size: 18,
-                                    color: AppTheme.tertiary,
+                                    color: colors.tertiary,
                                   ),
                                 ),
                                 FilledButton.icon(
                                   style: FilledButton.styleFrom(
-                                    backgroundColor: AppTheme.primary,
-                                    foregroundColor: AppTheme.onPrimary,
+                                    backgroundColor: colors.primary,
+                                    foregroundColor: colors.onPrimary,
                                   ),
                                   onPressed: () {
                                     Clipboard.setData(
@@ -745,7 +749,7 @@ class _DesktopEntryDetailPaneState
                         ],
                       ),
                     ),
-                    const Divider(height: 1, color: AppTheme.border),
+                    Divider(height: 1, color: colors.border),
                     Padding(
                       padding: const EdgeInsets.all(16),
                       child: _AdaptiveFieldRow(
@@ -755,7 +759,7 @@ class _DesktopEntryDetailPaneState
                             Text(
                               l.website,
                               style: theme.textTheme.bodySmall?.copyWith(
-                                color: AppTheme.muted,
+                                color: colors.muted,
                               ),
                             ),
                             const SizedBox(height: 4),
@@ -765,8 +769,8 @@ class _DesktopEntryDetailPaneState
                                   : entry.website,
                               style: theme.textTheme.bodyLarge?.copyWith(
                                 color: entry.website.isEmpty
-                                    ? AppTheme.muted
-                                    : AppTheme.tertiary,
+                                    ? colors.muted
+                                    : colors.tertiary,
                               ),
                             ),
                           ],
@@ -779,10 +783,10 @@ class _DesktopEntryDetailPaneState
                                 children: [
                                   OutlinedButton(
                                     style: OutlinedButton.styleFrom(
-                                      foregroundColor: AppTheme.onBackground,
-                                      backgroundColor: AppTheme.surfaceHigh,
-                                      side: const BorderSide(
-                                        color: AppTheme.borderStrong,
+                                      foregroundColor: colors.onBackground,
+                                      backgroundColor: colors.surfaceHigh,
+                                      side: BorderSide(
+                                        color: colors.borderStrong,
                                       ),
                                     ),
                                     onPressed: () {
@@ -796,9 +800,9 @@ class _DesktopEntryDetailPaneState
                                   IconButton.outlined(
                                     tooltip: l.openInBrowser,
                                     style: IconButton.styleFrom(
-                                      backgroundColor: AppTheme.surfaceHigh,
-                                      side: const BorderSide(
-                                        color: AppTheme.borderStrong,
+                                      backgroundColor: colors.surfaceHigh,
+                                      side: BorderSide(
+                                        color: colors.borderStrong,
                                       ),
                                     ),
                                     onPressed: () {
@@ -809,10 +813,10 @@ class _DesktopEntryDetailPaneState
                                         launchUrl(uri);
                                       }
                                     },
-                                    icon: const Icon(
+                                    icon: Icon(
                                       Icons.open_in_new,
                                       size: 18,
-                                      color: AppTheme.tertiary,
+                                      color: colors.tertiary,
                                     ),
                                   ),
                                 ],
@@ -827,9 +831,9 @@ class _DesktopEntryDetailPaneState
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: AppTheme.surface,
+                  color: colors.surface,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppTheme.borderStrong),
+                  border: Border.all(color: colors.borderStrong),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -837,7 +841,7 @@ class _DesktopEntryDetailPaneState
                     Text(
                       l.notes,
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: AppTheme.muted,
+                        color: colors.muted,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -845,8 +849,8 @@ class _DesktopEntryDetailPaneState
                       entry.notes.isEmpty ? l.notSet : entry.notes,
                       style: theme.textTheme.bodyMedium?.copyWith(
                         color: entry.notes.isEmpty
-                            ? AppTheme.muted
-                            : AppTheme.onBackground,
+                            ? colors.muted
+                            : colors.onBackground,
                         height: 1.5,
                       ),
                     ),
@@ -864,13 +868,13 @@ class _DesktopEntryDetailPaneState
                     Text(
                       l.createdAtLabel(_formatDateTime(entry.createdAt)),
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: AppTheme.muted,
+                        color: colors.muted,
                       ),
                     ),
                     Text(
                       l.updatedAtLabel(_formatDateTime(entry.updatedAt)),
                       style: theme.textTheme.bodySmall?.copyWith(
-                        color: AppTheme.muted,
+                        color: colors.muted,
                       ),
                     ),
                   ],
@@ -971,6 +975,7 @@ class _DesktopEntryEditorPaneState
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
+    final colors = AppTheme.colorsOf(context);
     final vault = ref.watch(vaultProvider);
     final strength = evaluatePassword(_password.text);
     final canSave = _site.text.trim().isNotEmpty && !vault.loading;
@@ -1004,7 +1009,7 @@ class _DesktopEntryEditorPaneState
                         Text(
                           l.desktopInlineEditHint,
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: AppTheme.muted,
+                            color: colors.muted,
                           ),
                         ),
                       ],
@@ -1013,9 +1018,9 @@ class _DesktopEntryEditorPaneState
                   const SizedBox(width: 12),
                   OutlinedButton(
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppTheme.onSurfaceVariant,
-                      backgroundColor: AppTheme.surfaceHigh,
-                      side: const BorderSide(color: AppTheme.borderStrong),
+                      foregroundColor: colors.onSurfaceVariant,
+                      backgroundColor: colors.surfaceHigh,
+                      side: BorderSide(color: colors.borderStrong),
                     ),
                     onPressed: widget.onCancel,
                     child: Text(l.cancel),
@@ -1026,9 +1031,9 @@ class _DesktopEntryEditorPaneState
               Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: AppTheme.surface,
+                  color: colors.surface,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppTheme.borderStrong),
+                  border: Border.all(color: colors.borderStrong),
                 ),
                 child: LayoutBuilder(
                   builder: (context, constraints) {
@@ -1061,7 +1066,7 @@ class _DesktopEntryEditorPaneState
                             _passwordVisible
                                 ? Icons.visibility_off
                                 : Icons.visibility,
-                            color: AppTheme.tertiary,
+                            color: colors.tertiary,
                           ),
                           onPressed: () => setState(
                             () => _passwordVisible = !_passwordVisible,
@@ -1159,9 +1164,9 @@ class _DesktopEntryEditorPaneState
                 children: [
                   OutlinedButton(
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppTheme.onBackground,
-                      backgroundColor: AppTheme.surfaceHigh,
-                      side: const BorderSide(color: AppTheme.borderStrong),
+                      foregroundColor: colors.onBackground,
+                      backgroundColor: colors.surfaceHigh,
+                      side: BorderSide(color: colors.borderStrong),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 20,
                         vertical: 14,
@@ -1172,8 +1177,8 @@ class _DesktopEntryEditorPaneState
                   ),
                   FilledButton(
                     style: FilledButton.styleFrom(
-                      backgroundColor: AppTheme.primary,
-                      foregroundColor: AppTheme.onPrimary,
+                      backgroundColor: colors.primary,
+                      foregroundColor: colors.onPrimary,
                       padding: const EdgeInsets.symmetric(
                         horizontal: 22,
                         vertical: 14,
@@ -1220,6 +1225,7 @@ class _DesktopEmptyDetailPane extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
+    final colors = AppTheme.colorsOf(context);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -1230,14 +1236,14 @@ class _DesktopEmptyDetailPane extends StatelessWidget {
               width: 60,
               height: 60,
               decoration: BoxDecoration(
-                color: AppTheme.surface,
+                color: colors.surface,
                 borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: AppTheme.borderStrong),
+                border: Border.all(color: colors.borderStrong),
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.lock_outline_rounded,
                 size: 28,
-                color: AppTheme.primary,
+                color: colors.primary,
               ),
             ),
             const SizedBox(height: 16),
@@ -1251,13 +1257,13 @@ class _DesktopEmptyDetailPane extends StatelessWidget {
             Text(
               l.selectEntrySubhint,
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(color: AppTheme.muted),
+              style: theme.textTheme.bodySmall?.copyWith(color: colors.muted),
             ),
             const SizedBox(height: 16),
             FilledButton.icon(
               style: FilledButton.styleFrom(
-                backgroundColor: AppTheme.primary,
-                foregroundColor: AppTheme.onPrimary,
+                backgroundColor: colors.primary,
+                foregroundColor: colors.onPrimary,
               ),
               onPressed: onStartCreate,
               icon: const Icon(Icons.add, size: 18),

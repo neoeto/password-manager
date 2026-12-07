@@ -13,6 +13,7 @@ import 'core/i18n/locale_provider.dart';
 import 'core/layout/responsive.dart';
 import 'core/security/password_tools.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/theme_mode_provider.dart';
 import 'features/bootstrap/application/vault_controller.dart';
 import 'features/bootstrap/presentation/auth_screens.dart';
 import 'features/entries/data/vault_repository.dart';
@@ -68,22 +69,35 @@ class SecureVaultApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final vault = ref.watch(vaultProvider);
     final locale = ref.watch(localeProvider);
+    final themeMode = ref.watch(themeModeProvider);
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       onGenerateTitle: (context) => AppLocalizations.of(context)!.appTitle,
       locale: locale,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      theme: AppTheme.dark(),
+      theme: AppTheme.light(),
+      darkTheme: AppTheme.dark(),
+      themeMode: themeMode,
       // 全局手势监听：用户任何触摸或滚动操作都重置自动锁定计时器
       builder: (context, child) {
         final content = child ?? const SizedBox.shrink();
-        if (!vault.unlocked) return content;
-        return Listener(
-          behavior: HitTestBehavior.translucent,
-          onPointerDown: (_) => ref.read(vaultProvider).registerActivity(),
-          onPointerSignal: (_) => ref.read(vaultProvider).registerActivity(),
-          child: content,
+        final overlayStyle = Theme.of(context).brightness == Brightness.dark
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark;
+        final body = !vault.unlocked
+            ? content
+            : Listener(
+                behavior: HitTestBehavior.translucent,
+                onPointerDown: (_) =>
+                    ref.read(vaultProvider).registerActivity(),
+                onPointerSignal: (_) =>
+                    ref.read(vaultProvider).registerActivity(),
+                child: content,
+              );
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: overlayStyle,
+          child: body,
         );
       },
       // 根据保险库状态决定显示哪个页面：加载中 → 创建密码 → 解锁 → 主界面
@@ -345,6 +359,7 @@ class _DesktopSidebar extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
+    final colors = AppTheme.colorsOf(context);
     final isMac = theme.platform == TargetPlatform.macOS;
     final mod = isMac ? '⌘' : 'Ctrl+';
 
@@ -361,9 +376,9 @@ class _DesktopSidebar extends StatelessWidget {
 
     return Container(
       width: 224,
-      decoration: const BoxDecoration(
-        color: AppTheme.sidebar,
-        border: Border(right: BorderSide(color: AppTheme.border)),
+      decoration: BoxDecoration(
+        color: colors.sidebar,
+        border: Border(right: BorderSide(color: colors.border)),
       ),
       child: Column(
         children: [
@@ -378,16 +393,16 @@ class _DesktopSidebar extends StatelessWidget {
                       width: 32,
                       height: 32,
                       decoration: BoxDecoration(
-                        color: AppTheme.primary.withValues(alpha: 0.16),
+                        color: colors.primary.withValues(alpha: 0.16),
                         borderRadius: BorderRadius.circular(10),
                         border: Border.all(
-                          color: AppTheme.primary.withValues(alpha: 0.35),
+                          color: colors.primary.withValues(alpha: 0.35),
                         ),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.lock_outline_rounded,
                         size: 18,
-                        color: AppTheme.primary,
+                        color: colors.primary,
                       ),
                     ),
                     const SizedBox(width: 10),
@@ -405,14 +420,14 @@ class _DesktopSidebar extends StatelessWidget {
                         vertical: 2,
                       ),
                       decoration: BoxDecoration(
-                        color: AppTheme.surfaceHigh,
+                        color: colors.surfaceHigh,
                         borderRadius: BorderRadius.circular(6),
                       ),
-                      child: const Text(
+                      child: Text(
                         'PC',
                         style: TextStyle(
                           fontSize: 11,
-                          color: AppTheme.onSurfaceVariant,
+                          color: colors.onSurfaceVariant,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -422,8 +437,8 @@ class _DesktopSidebar extends StatelessWidget {
                 const SizedBox(height: 14),
                 FilledButton.icon(
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppTheme.primary,
-                    foregroundColor: AppTheme.onPrimary,
+                    backgroundColor: colors.primary,
+                    foregroundColor: colors.onPrimary,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 12,
@@ -443,7 +458,7 @@ class _DesktopSidebar extends StatelessWidget {
                         '${mod}N',
                         style: TextStyle(
                           fontSize: 11,
-                          color: AppTheme.onPrimary.withValues(alpha: 0.72),
+                          color: colors.onPrimary.withValues(alpha: 0.72),
                           fontFamily: 'monospace',
                         ),
                       ),
@@ -460,7 +475,7 @@ class _DesktopSidebar extends StatelessWidget {
                 _SidebarSectionTitle(l.vaultViews),
                 _SidebarNavItem(
                   icon: Icons.shield_outlined,
-                  iconColor: AppTheme.primary,
+                  iconColor: colors.primary,
                   label: l.allPasswords,
                   count: entries.length,
                   selected:
@@ -470,7 +485,7 @@ class _DesktopSidebar extends StatelessWidget {
                 ),
                 _SidebarNavItem(
                   icon: Icons.star_rounded,
-                  iconColor: AppTheme.star,
+                  iconColor: colors.star,
                   label: l.favorites,
                   count: favCount,
                   selected:
@@ -480,7 +495,7 @@ class _DesktopSidebar extends StatelessWidget {
                 ),
                 _SidebarNavItem(
                   icon: Icons.warning_amber_rounded,
-                  iconColor: weakCount > 0 ? AppTheme.error : AppTheme.muted,
+                  iconColor: weakCount > 0 ? colors.error : colors.muted,
                   label: l.weakPasswords,
                   count: weakCount,
                   highlightCount: weakCount > 0,
@@ -499,8 +514,8 @@ class _DesktopSidebar extends StatelessWidget {
                           destination == VaultNavDestination.vault &&
                               filterType == VaultFilterType.category &&
                               filterCategory == cat
-                          ? AppTheme.primary
-                          : AppTheme.muted,
+                          ? colors.primary
+                          : colors.muted,
                       label: cat,
                       count: categoryCounts[cat],
                       selected:
@@ -538,17 +553,17 @@ class _DesktopSidebar extends StatelessWidget {
           ),
           Container(
             padding: const EdgeInsets.all(12),
-            decoration: const BoxDecoration(
-              border: Border(top: BorderSide(color: AppTheme.border)),
+            decoration: BoxDecoration(
+              border: Border(top: BorderSide(color: colors.border)),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 OutlinedButton(
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppTheme.onBackground,
-                    backgroundColor: AppTheme.surface,
-                    side: const BorderSide(color: AppTheme.borderStrong),
+                    foregroundColor: colors.onBackground,
+                    backgroundColor: colors.surface,
+                    side: BorderSide(color: colors.borderStrong),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 12,
                       vertical: 11,
@@ -560,18 +575,18 @@ class _DesktopSidebar extends StatelessWidget {
                   onPressed: onLock,
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.lock_person,
                         size: 16,
-                        color: AppTheme.tertiary,
+                        color: colors.tertiary,
                       ),
                       const SizedBox(width: 8),
                       Expanded(child: Text(l.lockNow)),
                       Text(
                         '${mod}L',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11,
-                          color: AppTheme.muted,
+                          color: colors.muted,
                           fontFamily: 'monospace',
                         ),
                       ),
@@ -584,8 +599,8 @@ class _DesktopSidebar extends StatelessWidget {
                     Container(
                       width: 7,
                       height: 7,
-                      decoration: const BoxDecoration(
-                        color: AppTheme.primary,
+                      decoration: BoxDecoration(
+                        color: colors.primary,
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -596,7 +611,7 @@ class _DesktopSidebar extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: AppTheme.muted,
+                          color: colors.muted,
                         ),
                       ),
                     ),
@@ -618,12 +633,13 @@ class _SidebarSectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppTheme.colorsOf(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(10, 4, 10, 6),
       child: Text(
         text.toUpperCase(),
         style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          color: AppTheme.muted,
+          color: colors.muted,
           fontWeight: FontWeight.w700,
           letterSpacing: 0.6,
         ),
@@ -653,11 +669,12 @@ class _SidebarNavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppTheme.colorsOf(context);
     final resolvedIconColor =
-        iconColor ?? (selected ? AppTheme.primary : AppTheme.onSurfaceVariant);
+        iconColor ?? (selected ? colors.primary : colors.onSurfaceVariant);
 
     return Material(
-      color: selected ? AppTheme.surfaceHigh : Colors.transparent,
+      color: selected ? colors.surfaceHigh : Colors.transparent,
       borderRadius: BorderRadius.circular(10),
       child: InkWell(
         onTap: onTap,
@@ -677,8 +694,8 @@ class _SidebarNavItem extends StatelessWidget {
                     fontSize: 13,
                     fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                     color: selected
-                        ? AppTheme.onBackground
-                        : AppTheme.onSurfaceVariant,
+                        ? colors.onBackground
+                        : colors.onSurfaceVariant,
                   ),
                 ),
               ),
@@ -693,7 +710,7 @@ class _SidebarNavItem extends StatelessWidget {
                         ? Theme.of(
                             context,
                           ).colorScheme.errorContainer.withValues(alpha: 0.6)
-                        : AppTheme.surface,
+                        : colors.surface,
                     borderRadius: BorderRadius.circular(999),
                   ),
                   child: Text(
@@ -701,7 +718,7 @@ class _SidebarNavItem extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
-                      color: highlightCount ? AppTheme.error : AppTheme.muted,
+                      color: highlightCount ? colors.error : colors.muted,
                     ),
                   ),
                 ),

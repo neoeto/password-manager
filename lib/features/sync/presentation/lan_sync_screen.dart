@@ -128,7 +128,7 @@ class _LanSyncScreenState extends ConsumerState<LanSyncScreen> {
                 child: Text(
                   l.lanSyncNoTrustedDevices,
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: AppTheme.onSurfaceVariant,
+                        color: AppTheme.colorsOf(context).onSurfaceVariant,
                       ),
                 ),
               )
@@ -147,6 +147,7 @@ class _LanSyncScreenState extends ConsumerState<LanSyncScreen> {
     Set<String> trustedIds,
   ) {
     final theme = Theme.of(context);
+    final colors = AppTheme.colorsOf(context);
     return Scaffold(
       appBar: widget.embedded
           ? null
@@ -194,7 +195,7 @@ class _LanSyncScreenState extends ConsumerState<LanSyncScreen> {
                                 Text(
                                   l.lanSyncSubtitle,
                                   style: theme.textTheme.bodySmall?.copyWith(
-                                    color: AppTheme.onSurfaceVariant,
+                                    color: colors.onSurfaceVariant,
                                   ),
                                 ),
                               ],
@@ -203,19 +204,19 @@ class _LanSyncScreenState extends ConsumerState<LanSyncScreen> {
                           const SizedBox(width: 12),
                           OutlinedButton.icon(
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: AppTheme.onBackground,
-                              backgroundColor: AppTheme.surfaceHigh,
-                              side: const BorderSide(
-                                color: AppTheme.borderStrong,
+                              foregroundColor: colors.onBackground,
+                              backgroundColor: colors.surfaceHigh,
+                              side: BorderSide(
+                                color: colors.borderStrong,
                               ),
                             ),
                             onPressed: _controller.busy
                                 ? null
                                 : _showManualConnectDialog,
-                            icon: const Icon(
+                            icon: Icon(
                               Icons.add_link,
                               size: 18,
-                              color: AppTheme.primary,
+                              color: colors.primary,
                             ),
                             label: Text(l.lanSyncConnectByIp),
                           ),
@@ -243,7 +244,7 @@ class _LanSyncScreenState extends ConsumerState<LanSyncScreen> {
                                 child: Text(
                                   l.lanSyncNearbyDevices,
                                   style: theme.textTheme.titleSmall?.copyWith(
-                                    color: AppTheme.primary,
+                                    color: colors.primary,
                                   ),
                                 ),
                               ),
@@ -272,7 +273,7 @@ class _LanSyncScreenState extends ConsumerState<LanSyncScreen> {
                                 child: Text(
                                   l.lanSyncTrustedDevices,
                                   style: theme.textTheme.titleSmall?.copyWith(
-                                    color: AppTheme.primary,
+                                    color: colors.primary,
                                   ),
                                 ),
                               ),
@@ -284,7 +285,7 @@ class _LanSyncScreenState extends ConsumerState<LanSyncScreen> {
                                       l.lanSyncNoTrustedDevices,
                                       style: theme.textTheme.bodyMedium
                                           ?.copyWith(
-                                            color: AppTheme.onSurfaceVariant,
+                                            color: colors.onSurfaceVariant,
                                           ),
                                     ),
                                   ),
@@ -308,6 +309,7 @@ class _LanSyncScreenState extends ConsumerState<LanSyncScreen> {
   }
 
   Widget _buildLocalDeviceCard(AppLocalizations l) {
+    final colors = AppTheme.colorsOf(context);
     final identity = _controller.identity;
     final port = _controller.listenPort;
     final ips = _controller.localAddresses;
@@ -323,7 +325,7 @@ class _LanSyncScreenState extends ConsumerState<LanSyncScreen> {
           children: [
             Row(
               children: [
-                const Icon(Icons.devices, color: AppTheme.primary),
+                Icon(Icons.devices, color: colors.primary),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -381,7 +383,7 @@ class _LanSyncScreenState extends ConsumerState<LanSyncScreen> {
 
   Widget _buildProgressBanner(AppLocalizations l) {
     return Card(
-      color: AppTheme.surfaceHigh,
+      color: AppTheme.colorsOf(context).surfaceHigh,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Row(
@@ -427,13 +429,14 @@ class _LanSyncScreenState extends ConsumerState<LanSyncScreen> {
   }
 
   Widget _buildSuccessBanner(AppLocalizations l, SyncSummary summary) {
+    final colors = AppTheme.colorsOf(context);
     return Card(
-      color: AppTheme.surfaceHigh,
+      color: colors.surfaceHigh,
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Row(
           children: [
-            const Icon(Icons.check_circle_outline, color: AppTheme.primary),
+            Icon(Icons.check_circle_outline, color: colors.primary),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
@@ -461,7 +464,7 @@ class _LanSyncScreenState extends ConsumerState<LanSyncScreen> {
             child: Text(
               title,
               style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    color: AppTheme.primary,
+                    color: AppTheme.colorsOf(context).primary,
                   ),
             ),
           ),
@@ -472,6 +475,7 @@ class _LanSyncScreenState extends ConsumerState<LanSyncScreen> {
   }
 
   Widget _buildEmptyNearbyCard(AppLocalizations l) {
+    final colors = AppTheme.colorsOf(context);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -484,7 +488,7 @@ class _LanSyncScreenState extends ConsumerState<LanSyncScreen> {
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
             else
-              const Icon(Icons.wifi_off, color: AppTheme.onSurfaceVariant),
+              Icon(Icons.wifi_off, color: colors.onSurfaceVariant),
             const SizedBox(width: 14),
             Expanded(
               child: Text(
@@ -492,7 +496,7 @@ class _LanSyncScreenState extends ConsumerState<LanSyncScreen> {
                     ? '${l.lanSyncScanning}\n${l.lanSyncNoDevices}'
                     : l.lanSyncNotListening,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: AppTheme.onSurfaceVariant,
+                      color: colors.onSurfaceVariant,
                     ),
               ),
             ),
@@ -507,11 +511,12 @@ class _LanSyncScreenState extends ConsumerState<LanSyncScreen> {
     DiscoveredPeer peer, {
     required bool isTrusted,
   }) {
+    final colors = AppTheme.colorsOf(context);
     return Card(
       child: ListTile(
         leading: CircleAvatar(
-          backgroundColor: AppTheme.surfaceHigh,
-          child: Icon(_platformIcon(peer.platform), color: AppTheme.primary),
+          backgroundColor: colors.surfaceHigh,
+          child: Icon(_platformIcon(peer.platform), color: colors.primary),
         ),
         title: Row(
           children: [
@@ -521,13 +526,13 @@ class _LanSyncScreenState extends ConsumerState<LanSyncScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
-                  color: AppTheme.primaryContainer.withValues(alpha: 0.25),
+                  color: colors.primaryContainer.withValues(alpha: 0.25),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
                   l.lanSyncTrustedBadge,
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: AppTheme.primary,
+                        color: colors.primary,
                       ),
                 ),
               ),
@@ -544,6 +549,7 @@ class _LanSyncScreenState extends ConsumerState<LanSyncScreen> {
   }
 
   Widget _buildTrustedPeerCard(AppLocalizations l, TrustedSyncPeer peer) {
+    final colors = AppTheme.colorsOf(context);
     final lastSyncedText = peer.lastSyncAtMs > 0
         ? l.lanSyncLastSynced(_formatLocalTimestamp(peer.lastSyncAtMs))
         : l.lanSyncNeverSynced;
@@ -554,7 +560,7 @@ class _LanSyncScreenState extends ConsumerState<LanSyncScreen> {
     return Card(
       child: ListTile(
         leading: CircleAvatar(
-          backgroundColor: AppTheme.surfaceHigh,
+          backgroundColor: colors.surfaceHigh,
           child: Icon(_platformIcon(peer.platform)),
         ),
         title: Text(peer.deviceName),
@@ -917,6 +923,7 @@ class _SasCodeDisplay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppTheme.colorsOf(context);
     final formatted = sasCode.length == 6
         ? '${sasCode.substring(0, 3)} ${sasCode.substring(3)}'
         : sasCode;
@@ -926,10 +933,10 @@ class _SasCodeDisplay extends StatelessWidget {
         vertical: compact ? 10 : 16,
       ),
       decoration: BoxDecoration(
-        color: AppTheme.surfaceHigh,
+        color: colors.surfaceHigh,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: AppTheme.primary.withValues(alpha: 0.4),
+          color: colors.primary.withValues(alpha: 0.4),
         ),
       ),
       child: Column(
@@ -937,7 +944,7 @@ class _SasCodeDisplay extends StatelessWidget {
           Text(
             label,
             style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                  color: AppTheme.onSurfaceVariant,
+                  color: colors.onSurfaceVariant,
                 ),
           ),
           const SizedBox(height: 6),
@@ -947,7 +954,7 @@ class _SasCodeDisplay extends StatelessWidget {
                     ? Theme.of(context).textTheme.titleLarge
                     : Theme.of(context).textTheme.headlineMedium)
                 ?.copyWith(
-              color: AppTheme.primary,
+              color: colors.primary,
               fontWeight: FontWeight.bold,
               letterSpacing: 4,
               fontFeatures: const [FontFeature.tabularFigures()],
@@ -1065,7 +1072,7 @@ class _SyncPreviewDialogState extends State<_SyncPreviewDialog> {
                   Text(
                     l.lanSyncConflictsHeader(preview.conflicts.length),
                     style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          color: AppTheme.primary,
+                          color: AppTheme.colorsOf(context).primary,
                         ),
                   ),
                   const SizedBox(height: 8),
@@ -1107,6 +1114,7 @@ class _SyncPreviewDialogState extends State<_SyncPreviewDialog> {
     AppLocalizations l,
     SyncConflict conflict,
   ) {
+    final colors = AppTheme.colorsOf(context);
     final choice = _choices[conflict.conflictKey]!;
     final reasonText = conflict.reason == SyncConflictReason.concurrentEdit
         ? l.lanSyncConflictConcurrent
@@ -1115,7 +1123,7 @@ class _SyncPreviewDialogState extends State<_SyncPreviewDialog> {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: AppTheme.surfaceHigh,
+        color: colors.surfaceHigh,
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
@@ -1132,14 +1140,14 @@ class _SyncPreviewDialogState extends State<_SyncPreviewDialog> {
                   ? conflict.localEntry.username
                   : '${conflict.localEntry.username} / ${conflict.remoteEntry.username}',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: AppTheme.onSurfaceVariant,
+                    color: colors.onSurfaceVariant,
                   ),
             ),
           const SizedBox(height: 4),
           Text(
             reasonText,
             style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: AppTheme.primary,
+                  color: colors.primary,
                 ),
           ),
           const SizedBox(height: 4),
@@ -1147,7 +1155,7 @@ class _SyncPreviewDialogState extends State<_SyncPreviewDialog> {
             '${l.lanSyncConflictLocalUpdated(_formatLocalTimestamp(conflict.localEntry.updatedAt.toUtc().millisecondsSinceEpoch))}\n'
             '${l.lanSyncConflictRemoteUpdated(_formatLocalTimestamp(conflict.remoteEntry.updatedAt.toUtc().millisecondsSinceEpoch))}',
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: AppTheme.onSurfaceVariant,
+                  color: colors.onSurfaceVariant,
                 ),
           ),
           const SizedBox(height: 10),

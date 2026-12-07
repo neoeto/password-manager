@@ -764,4 +764,13 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get quickCopyPassword => '快捷复制密码';
+
+  @override
+  String get themeMode => '色彩模式';
+
+  @override
+  String get themeLight => '亮色模式';
+
+  @override
+  String get themeDark => '暗色模式';
 }

@@ -810,5 +810,14 @@
   "@openInBrowser": { "description": "Tooltip for opening entry website" },
 
   "quickCopyPassword": "Copy password",
-  "@quickCopyPassword": { "description": "Tooltip for hover quick copy password button" }
+  "@quickCopyPassword": { "description": "Tooltip for hover quick copy password button" },
+
+  "themeMode": "Theme mode",
+  "@themeMode": { "description": "Theme mode setting label" },
+
+  "themeLight": "Light",
+  "@themeLight": { "description": "Light color mode option" },
+
+  "themeDark": "Dark",
+  "@themeDark": { "description": "Dark color mode option" }
 }

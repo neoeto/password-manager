@@ -355,52 +355,58 @@ void showTopToast(BuildContext context, String message) {
   if (overlay == null) return;
   late final OverlayEntry entry;
   entry = OverlayEntry(
-    builder: (ctx) => Positioned(
-      top: MediaQuery.of(ctx).padding.top + 16,
-      left: 24,
-      right: 24,
-      child: IgnorePointer(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: Material(
-              elevation: 6,
-              borderRadius: BorderRadius.circular(12),
-              color: AppTheme.surfaceHigh,
-              shape: RoundedRectangleBorder(
+    builder: (ctx) {
+      final colors = AppTheme.colorsOf(ctx);
+      final toastBg = Theme.of(ctx).brightness == Brightness.dark
+          ? colors.surfaceHigh
+          : colors.surface;
+      return Positioned(
+        top: MediaQuery.of(ctx).padding.top + 16,
+        left: 24,
+        right: 24,
+        child: IgnorePointer(
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Material(
+                elevation: 6,
                 borderRadius: BorderRadius.circular(12),
-                side: BorderSide(
-                  color: AppTheme.primary.withValues(alpha: 0.45),
+                color: toastBg,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  side: BorderSide(
+                    color: colors.primary.withValues(alpha: 0.45),
+                  ),
                 ),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.check_circle_outline,
-                      size: 18,
-                      color: AppTheme.primary,
-                    ),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        message,
-                        style: const TextStyle(color: AppTheme.onBackground),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.check_circle_outline,
+                        size: 18,
+                        color: colors.primary,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          message,
+                          style: TextStyle(color: colors.onBackground),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
           ),
         ),
-      ),
-    ),
+      );
+    },
   );
   overlay.insert(entry);
   Future.delayed(const Duration(seconds: 2), () {
@@ -430,18 +436,19 @@ class SegmentedStrengthBar extends StatelessWidget {
     return 4;
   }
 
-  static Color segmentColor(int score) {
-    if (score <= 1) return AppTheme.error;
-    if (score == 2) return AppTheme.warning;
-    if (score <= 4) return AppTheme.tertiary;
-    return AppTheme.primary;
+  static Color segmentColor(int score, [AppColors colors = AppColors.dark]) {
+    if (score <= 1) return colors.error;
+    if (score == 2) return colors.warning;
+    if (score <= 4) return colors.tertiary;
+    return colors.primary;
   }
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context)!;
+    final colors = AppTheme.colorsOf(context);
     final activeBars = segmentCount(score);
-    final activeColor = segmentColor(score);
+    final activeColor = segmentColor(score, colors);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -454,7 +461,7 @@ class SegmentedStrengthBar extends StatelessWidget {
                   duration: const Duration(milliseconds: 180),
                   height: barHeight,
                   decoration: BoxDecoration(
-                    color: i <= activeBars ? activeColor : AppTheme.surfaceHigh,
+                    color: i <= activeBars ? activeColor : colors.surfaceHigh,
                     borderRadius: BorderRadius.circular(999),
                   ),
                 ),
@@ -492,6 +499,7 @@ class ColoredPasswordText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppTheme.colorsOf(context);
     final baseStyle = TextStyle(
       fontFamily: 'monospace',
       fontFamilyFallback: const ['Menlo', 'Consolas', 'Courier New'],
@@ -504,7 +512,7 @@ class ColoredPasswordText extends StatelessWidget {
       for (final ch in password.characters)
         TextSpan(
           text: ch,
-          style: TextStyle(color: _colorForChar(ch)),
+          style: TextStyle(color: _colorForChar(ch, colors)),
         ),
     ];
     return SelectableText.rich(
@@ -513,10 +521,10 @@ class ColoredPasswordText extends StatelessWidget {
     );
   }
 
-  Color _colorForChar(String ch) {
-    if (RegExp(r'^[0-9]$').hasMatch(ch)) return AppTheme.tertiary;
-    if (RegExp(r'^[A-Za-z]$').hasMatch(ch)) return AppTheme.onBackground;
-    return AppTheme.primary;
+  Color _colorForChar(String ch, AppColors colors) {
+    if (RegExp(r'^[0-9]$').hasMatch(ch)) return colors.tertiary;
+    if (RegExp(r'^[A-Za-z]$').hasMatch(ch)) return colors.onBackground;
+    return colors.primary;
   }
 }
 
@@ -535,15 +543,15 @@ class EntryMonogramAvatar extends StatelessWidget {
   final double borderRadius;
   final double fontSize;
 
-  static const _palette = [
-    AppTheme.primary,
-    AppTheme.tertiary,
-    Color(0xFFA78BFA),
-    AppTheme.warning,
-  ];
-
   @override
   Widget build(BuildContext context) {
+    final colors = AppTheme.colorsOf(context);
+    final palette = [
+      colors.primary,
+      colors.tertiary,
+      colors.avatarAccent,
+      colors.warning,
+    ];
     final trimmed = siteName.trim();
     final initial = trimmed.isEmpty
         ? '?'
@@ -552,7 +560,7 @@ class EntryMonogramAvatar extends StatelessWidget {
     for (final unit in trimmed.codeUnits) {
       sum += unit;
     }
-    final accent = _palette[sum % _palette.length];
+    final accent = palette[sum % palette.length];
     return Container(
       width: size,
       height: size,

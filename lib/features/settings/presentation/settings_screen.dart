@@ -11,6 +11,7 @@ import '../../../core/i18n/localize_helpers.dart';
 import '../../../core/layout/responsive.dart';
 import '../../../core/security/platform_secret_storage.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/theme_mode_provider.dart';
 import '../../../core/webdav/webdav_service.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../main.dart';
@@ -33,9 +34,10 @@ class SettingsScreen extends ConsumerWidget {
     final vault = ref.watch(vaultProvider);
     final currentLocale = ref.watch(localeProvider);
     final localeCode = currentLocale?.languageCode ?? 'system';
+    final themeMode = ref.watch(themeModeProvider);
 
     if (Responsive.isDesktop(context)) {
-      return _buildDesktop(context, ref, l, vault, localeCode);
+      return _buildDesktop(context, ref, l, vault, localeCode, themeMode);
     }
 
     return Scaffold(
@@ -57,6 +59,7 @@ class SettingsScreen extends ConsumerWidget {
             ),
           _buildAutoLockTile(ref, l, vault),
           _buildLanguageTile(ref, l, localeCode),
+          _buildThemeModeTile(ref, l, themeMode),
           ListTile(
             leading: const Icon(Icons.key),
             title: Text(l.changeMasterPassword),
@@ -166,9 +169,11 @@ class SettingsScreen extends ConsumerWidget {
   Widget _buildLanguageTile(
     WidgetRef ref,
     AppLocalizations l,
-    String localeCode,
-  ) {
+    String localeCode, {
+    EdgeInsetsGeometry? contentPadding,
+  }) {
     return ListTile(
+      contentPadding: contentPadding,
       title: Text(l.language),
       trailing: DropdownButton<String>(
         value: localeCode,
@@ -190,14 +195,50 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
+  Widget _buildThemeModeTile(
+    WidgetRef ref,
+    AppLocalizations l,
+    ThemeMode themeMode, {
+    EdgeInsetsGeometry? contentPadding,
+  }) {
+    return ListTile(
+      contentPadding: contentPadding,
+      title: Text(l.themeMode),
+      trailing: DropdownButton<ThemeMode>(
+        value: themeMode,
+        items: [
+          DropdownMenuItem(
+            value: ThemeMode.system,
+            child: Text(l.followSystem),
+          ),
+          DropdownMenuItem(
+            value: ThemeMode.light,
+            child: Text(l.themeLight),
+          ),
+          DropdownMenuItem(
+            value: ThemeMode.dark,
+            child: Text(l.themeDark),
+          ),
+        ],
+        onChanged: (value) {
+          if (value != null) {
+            ref.read(themeModeProvider.notifier).setThemeMode(value);
+          }
+        },
+      ),
+    );
+  }
+
   Widget _buildDesktop(
     BuildContext context,
     WidgetRef ref,
     AppLocalizations l,
     VaultController vault,
     String localeCode,
+    ThemeMode themeMode,
   ) {
     final theme = Theme.of(context);
+    final colors = AppTheme.colorsOf(context);
     final isMac = theme.platform == TargetPlatform.macOS;
     final mod = isMac ? '⌘' : 'Ctrl+';
 
@@ -287,9 +328,9 @@ class SettingsScreen extends ConsumerWidget {
                           ),
                           ListTile(
                             contentPadding: EdgeInsets.zero,
-                            leading: const Icon(
+                            leading: Icon(
                               Icons.key,
-                              color: AppTheme.primary,
+                              color: colors.primary,
                             ),
                             title: Text(l.changeMasterPassword),
                             trailing: const Icon(Icons.chevron_right),
@@ -309,9 +350,9 @@ class SettingsScreen extends ConsumerWidget {
                         children: [
                           ListTile(
                             contentPadding: EdgeInsets.zero,
-                            leading: const Icon(
+                            leading: Icon(
                               Icons.wifi_tethering,
-                              color: AppTheme.primary,
+                              color: colors.primary,
                             ),
                             title: Text(l.lanSync),
                             subtitle: Text(l.lanSyncSubtitle),
@@ -367,40 +408,20 @@ class SettingsScreen extends ConsumerWidget {
                   children: [
                     Expanded(
                       child: _SettingsCard(
-                        icon: Icons.translate_rounded,
+                        icon: Icons.tune_rounded,
                         title: l.generalAndShortcuts,
                         children: [
-                          ListTile(
+                          _buildLanguageTile(
+                            ref,
+                            l,
+                            localeCode,
                             contentPadding: EdgeInsets.zero,
-                            title: Text(l.language),
-                            trailing: DropdownButton<String>(
-                              value: localeCode,
-                              items: [
-                                DropdownMenuItem(
-                                  value: 'system',
-                                  child: Text(l.followSystem),
-                                ),
-                                DropdownMenuItem(
-                                  value: 'zh',
-                                  child: Text(l.chinese),
-                                ),
-                                DropdownMenuItem(
-                                  value: 'en',
-                                  child: Text(l.english),
-                                ),
-                              ],
-                              onChanged: (value) {
-                                if (value == null) return;
-                                final locale = switch (value) {
-                                  'zh' => const Locale('zh'),
-                                  'en' => const Locale('en'),
-                                  _ => null,
-                                };
-                                ref
-                                    .read(localeProvider.notifier)
-                                    .setLocale(locale);
-                              },
-                            ),
+                          ),
+                          _buildThemeModeTile(
+                            ref,
+                            l,
+                            themeMode,
+                            contentPadding: EdgeInsets.zero,
                           ),
                           const SizedBox(height: 10),
                           Row(
@@ -446,8 +467,8 @@ class SettingsScreen extends ConsumerWidget {
                       child: _SettingsCard(
                         icon: Icons.warning_amber_rounded,
                         title: l.dangerZone,
-                        accentColor: AppTheme.error,
-                        borderColor: AppTheme.error.withValues(alpha: 0.35),
+                        accentColor: colors.error,
+                        borderColor: colors.error.withValues(alpha: 0.35),
                         children: [
                           Text(
                             l.resetLocalVault,
@@ -459,7 +480,7 @@ class SettingsScreen extends ConsumerWidget {
                           Text(
                             l.resetLocalVaultSubtitle,
                             style: theme.textTheme.bodySmall?.copyWith(
-                              color: AppTheme.onSurfaceVariant,
+                              color: colors.onSurfaceVariant,
                               height: 1.5,
                             ),
                           ),
@@ -1029,7 +1050,7 @@ class _WebDavConfigDialogState extends State<_WebDavConfigDialog> {
                   _status!,
                   style: TextStyle(
                     color: _status == l.webdavConnectionSuccess
-                        ? Colors.green
+                        ? AppTheme.colorsOf(context).success
                         : Theme.of(context).colorScheme.error,
                   ),
                 ),
@@ -1207,24 +1228,27 @@ class _SettingsCard extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.children,
-    this.accentColor = AppTheme.primary,
-    this.borderColor = AppTheme.borderStrong,
+    this.accentColor,
+    this.borderColor,
   });
 
   final IconData icon;
   final String title;
   final List<Widget> children;
-  final Color accentColor;
-  final Color borderColor;
+  final Color? accentColor;
+  final Color? borderColor;
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppTheme.colorsOf(context);
+    final resolvedAccent = accentColor ?? colors.primary;
+    final resolvedBorder = borderColor ?? colors.borderStrong;
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: AppTheme.surface,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: borderColor),
+        border: Border.all(color: resolvedBorder),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -1232,12 +1256,12 @@ class _SettingsCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(icon, size: 18, color: accentColor),
+              Icon(icon, size: 18, color: resolvedAccent),
               const SizedBox(width: 8),
               Text(
                 title,
                 style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                  color: accentColor,
+                  color: resolvedAccent,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -1259,12 +1283,13 @@ class _ShortcutBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppTheme.colorsOf(context);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: AppTheme.sidebar,
+        color: colors.sidebar,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppTheme.border),
+        border: Border.all(color: colors.border),
       ),
       child: Row(
         children: [
@@ -1274,7 +1299,7 @@ class _ShortcutBadge extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: AppTheme.onSurfaceVariant,
+                color: colors.onSurfaceVariant,
               ),
             ),
           ),
@@ -1282,14 +1307,14 @@ class _ShortcutBadge extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
             decoration: BoxDecoration(
-              color: AppTheme.surfaceHigh,
+              color: colors.surfaceHigh,
               borderRadius: BorderRadius.circular(6),
             ),
             child: Text(
               keys,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 11,
-                color: AppTheme.primary,
+                color: colors.primary,
                 fontFamily: 'monospace',
                 fontWeight: FontWeight.w600,
               ),
