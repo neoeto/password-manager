@@ -1140,4 +1140,36 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get close => '关闭';
+
+  @override
+  String get clipboardAutoClear => '剪贴板自动清空';
+
+  @override
+  String get clipboardAutoClearSubtitle => '复制密码或验证码后自动清除剪贴板';
+
+  @override
+  String get fifteenSec => '15 秒';
+
+  @override
+  String get thirtySec => '30 秒';
+
+  @override
+  String get twoMin => '2 分钟';
+
+  @override
+  String get clipboardSensitiveMarker => '标记剪贴板为敏感内容';
+
+  @override
+  String get clipboardSensitiveMarkerSubtitle => '阻止系统剪贴板历史、预览浮窗与跨设备同步';
+
+  @override
+  String get clipboardClearOnLock => '锁定时立即清空剪贴板';
+
+  @override
+  String get clipboardClearOnLockSubtitle => '手动锁定或自动锁定时清除已复制的敏感内容';
+
+  @override
+  String clipboardCopiedWithAutoClear(String message, int seconds) {
+    return '$message · $seconds 秒后自动清空';
+  }
 }

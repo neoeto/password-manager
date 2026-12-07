@@ -1194,4 +1194,39 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get close => 'Close';
+
+  @override
+  String get clipboardAutoClear => 'Auto-clear clipboard';
+
+  @override
+  String get clipboardAutoClearSubtitle =>
+      'Automatically clear clipboard after copying secrets';
+
+  @override
+  String get fifteenSec => '15 seconds';
+
+  @override
+  String get thirtySec => '30 seconds';
+
+  @override
+  String get twoMin => '2 minutes';
+
+  @override
+  String get clipboardSensitiveMarker => 'Mark clipboard as sensitive';
+
+  @override
+  String get clipboardSensitiveMarkerSubtitle =>
+      'Prevent clipboard history, preview popups, and cross-device sync';
+
+  @override
+  String get clipboardClearOnLock => 'Clear clipboard on lock';
+
+  @override
+  String get clipboardClearOnLockSubtitle =>
+      'Clear copied secrets immediately when vault locks';
+
+  @override
+  String clipboardCopiedWithAutoClear(String message, int seconds) {
+    return '$message · clears in ${seconds}s';
+  }
 }

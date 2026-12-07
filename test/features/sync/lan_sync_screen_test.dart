@@ -26,6 +26,11 @@ void main() {
       ),
     );
 
+    await tester.scrollUntilVisible(
+      find.text('LAN sync'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('LAN sync'), findsOneWidget);
   });
 

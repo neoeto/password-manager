@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 import '../../../core/i18n/locale_provider.dart';
 import '../../../core/i18n/localize_helpers.dart';
 import '../../../core/layout/responsive.dart';
+import '../../../core/security/clipboard_security_preferences.dart';
 import '../../../core/security/platform_secret_storage.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/theme/theme_mode_provider.dart';
@@ -33,12 +34,21 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context)!;
     final vault = ref.watch(vaultProvider);
+    final clipboardPrefs = ref.watch(clipboardPreferencesProvider);
     final currentLocale = ref.watch(localeProvider);
     final localeCode = currentLocale?.languageCode ?? 'system';
     final themeMode = ref.watch(themeModeProvider);
 
     if (Responsive.isDesktop(context)) {
-      return _buildDesktop(context, ref, l, vault, localeCode, themeMode);
+      return _buildDesktop(
+        context,
+        ref,
+        l,
+        vault,
+        clipboardPrefs,
+        localeCode,
+        themeMode,
+      );
     }
 
     return Scaffold(
@@ -59,6 +69,9 @@ class SettingsScreen extends ConsumerWidget {
               subtitle: Text(l.biometricSubtitle),
             ),
           _buildAutoLockTile(ref, l, vault),
+          _buildClipboardAutoClearTile(ref, l, clipboardPrefs),
+          _buildClipboardSensitiveTile(ref, l, clipboardPrefs),
+          _buildClipboardClearOnLockTile(ref, l, clipboardPrefs),
           _buildLanguageTile(ref, l, localeCode),
           _buildThemeModeTile(ref, l, themeMode),
           ListTile(
@@ -179,6 +192,72 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
+  Widget _buildClipboardAutoClearTile(
+    WidgetRef ref,
+    AppLocalizations l,
+    ClipboardSecurityPreferences prefs, {
+    EdgeInsetsGeometry? contentPadding,
+  }) {
+    return ListTile(
+      contentPadding: contentPadding,
+      title: Text(l.clipboardAutoClear),
+      subtitle: Text(l.clipboardAutoClearSubtitle),
+      trailing: DropdownButton<int>(
+        value: ClipboardSecurityPreferences.normalizeAutoClearSeconds(
+          prefs.autoClearSeconds,
+        ),
+        items: [
+          DropdownMenuItem(value: 15, child: Text(l.fifteenSec)),
+          DropdownMenuItem(value: 30, child: Text(l.thirtySec)),
+          DropdownMenuItem(value: 60, child: Text(l.oneMin)),
+          DropdownMenuItem(value: 120, child: Text(l.twoMin)),
+          DropdownMenuItem(value: 0, child: Text(l.never)),
+        ],
+        onChanged: (value) {
+          if (value != null) {
+            ref
+                .read(clipboardPreferencesProvider.notifier)
+                .setAutoClearSeconds(value);
+          }
+        },
+      ),
+    );
+  }
+
+  Widget _buildClipboardSensitiveTile(
+    WidgetRef ref,
+    AppLocalizations l,
+    ClipboardSecurityPreferences prefs, {
+    EdgeInsetsGeometry? contentPadding,
+  }) {
+    return SwitchListTile(
+      contentPadding: contentPadding,
+      value: prefs.markAsSensitive,
+      onChanged: (enabled) => ref
+          .read(clipboardPreferencesProvider.notifier)
+          .setMarkAsSensitive(enabled),
+      title: Text(l.clipboardSensitiveMarker),
+      subtitle: Text(l.clipboardSensitiveMarkerSubtitle),
+    );
+  }
+
+  Widget _buildClipboardClearOnLockTile(
+    WidgetRef ref,
+    AppLocalizations l,
+    ClipboardSecurityPreferences prefs, {
+    EdgeInsetsGeometry? contentPadding,
+  }) {
+    return SwitchListTile(
+      contentPadding: contentPadding,
+      value: prefs.clearOnLock,
+      onChanged: (enabled) => ref
+          .read(clipboardPreferencesProvider.notifier)
+          .setClearOnLock(enabled),
+      title: Text(l.clipboardClearOnLock),
+      subtitle: Text(l.clipboardClearOnLockSubtitle),
+    );
+  }
+
   Widget _buildLanguageTile(
     WidgetRef ref,
     AppLocalizations l,
@@ -247,6 +326,7 @@ class SettingsScreen extends ConsumerWidget {
     WidgetRef ref,
     AppLocalizations l,
     VaultController vault,
+    ClipboardSecurityPreferences clipboardPrefs,
     String localeCode,
     ThemeMode themeMode,
   ) {
@@ -338,6 +418,24 @@ class SettingsScreen extends ConsumerWidget {
                                 },
                               ),
                             ),
+                          ),
+                          _buildClipboardAutoClearTile(
+                            ref,
+                            l,
+                            clipboardPrefs,
+                            contentPadding: EdgeInsets.zero,
+                          ),
+                          _buildClipboardSensitiveTile(
+                            ref,
+                            l,
+                            clipboardPrefs,
+                            contentPadding: EdgeInsets.zero,
+                          ),
+                          _buildClipboardClearOnLockTile(
+                            ref,
+                            l,
+                            clipboardPrefs,
+                            contentPadding: EdgeInsets.zero,
                           ),
                           ListTile(
                             contentPadding: EdgeInsets.zero,

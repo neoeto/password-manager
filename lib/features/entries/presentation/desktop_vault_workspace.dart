@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/security/password_tools.dart';
+import '../../../core/security/secure_clipboard_service.dart';
 import '../../../core/security/totp_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
@@ -327,7 +327,7 @@ class _DesktopEntryListPane extends ConsumerWidget {
   }
 }
 
-class _DesktopEntryRow extends StatefulWidget {
+class _DesktopEntryRow extends ConsumerStatefulWidget {
   const _DesktopEntryRow({
     required this.entry,
     required this.selected,
@@ -339,10 +339,10 @@ class _DesktopEntryRow extends StatefulWidget {
   final VoidCallback onTap;
 
   @override
-  State<_DesktopEntryRow> createState() => _DesktopEntryRowState();
+  ConsumerState<_DesktopEntryRow> createState() => _DesktopEntryRowState();
 }
 
-class _DesktopEntryRowState extends State<_DesktopEntryRow> {
+class _DesktopEntryRowState extends ConsumerState<_DesktopEntryRow> {
   var _hovered = false;
 
   @override
@@ -475,9 +475,19 @@ class _DesktopEntryRowState extends State<_DesktopEntryRow> {
                       size: 16,
                       color: colors.primary,
                     ),
-                    onPressed: () {
-                      Clipboard.setData(ClipboardData(text: entry.password));
-                      showTopToast(context, l.passwordCopied);
+                    onPressed: () async {
+                      final outcome = await ref
+                          .read(secureClipboardProvider)
+                          .copySensitive(entry.password);
+                      if (!context.mounted) return;
+                      showTopToast(
+                        context,
+                        formatSensitiveCopiedMessage(
+                          l,
+                          l.passwordCopied,
+                          outcome,
+                        ),
+                      );
                     },
                   )
                 else
@@ -681,10 +691,11 @@ class _DesktopEntryDetailPaneState
                                     color: colors.borderStrong,
                                   ),
                                 ),
-                                onPressed: () {
-                                  Clipboard.setData(
-                                    ClipboardData(text: entry.username),
-                                  );
+                                onPressed: () async {
+                                  await ref
+                                      .read(secureClipboardProvider)
+                                      .copyPlain(entry.username);
+                                  if (!context.mounted) return;
                                   showTopToast(context, l.usernameCopied);
                                 },
                                 icon: Icon(
@@ -757,11 +768,19 @@ class _DesktopEntryDetailPaneState
                                     backgroundColor: colors.primary,
                                     foregroundColor: colors.onPrimary,
                                   ),
-                                  onPressed: () {
-                                    Clipboard.setData(
-                                      ClipboardData(text: entry.password),
+                                  onPressed: () async {
+                                    final outcome = await ref
+                                        .read(secureClipboardProvider)
+                                        .copySensitive(entry.password);
+                                    if (!context.mounted) return;
+                                    showTopToast(
+                                      context,
+                                      formatSensitiveCopiedMessage(
+                                        l,
+                                        l.passwordCopied,
+                                        outcome,
+                                      ),
                                     );
-                                    showTopToast(context, l.passwordCopied);
                                   },
                                   icon: const Icon(
                                     Icons.copy_rounded,
@@ -830,10 +849,11 @@ class _DesktopEntryDetailPaneState
                                         color: colors.borderStrong,
                                       ),
                                     ),
-                                    onPressed: () {
-                                      Clipboard.setData(
-                                        ClipboardData(text: entry.website),
-                                      );
+                                    onPressed: () async {
+                                      await ref
+                                          .read(secureClipboardProvider)
+                                          .copyPlain(entry.website);
+                                      if (!context.mounted) return;
                                       showTopToast(context, l.websiteCopied);
                                     },
                                     child: Text(l.copy),

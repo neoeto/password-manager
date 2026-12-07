@@ -1226,5 +1226,41 @@
   "@totpErrorMigrationNoTotp": { "description": "Error when migration batch contains zero valid TOTP entries" },
 
   "close": "Close",
-  "@close": { "description": "Close dialog button label" }
+  "@close": { "description": "Close dialog button label" },
+
+  "clipboardAutoClear": "Auto-clear clipboard",
+  "@clipboardAutoClear": { "description": "Settings label for timed clipboard clearing" },
+
+  "clipboardAutoClearSubtitle": "Automatically clear clipboard after copying secrets",
+  "@clipboardAutoClearSubtitle": { "description": "Settings subtitle for timed clipboard clearing" },
+
+  "fifteenSec": "15 seconds",
+  "@fifteenSec": { "description": "Duration option: 15 seconds" },
+
+  "thirtySec": "30 seconds",
+  "@thirtySec": { "description": "Duration option: 30 seconds" },
+
+  "twoMin": "2 minutes",
+  "@twoMin": { "description": "Duration option: 2 minutes" },
+
+  "clipboardSensitiveMarker": "Mark clipboard as sensitive",
+  "@clipboardSensitiveMarker": { "description": "Settings toggle label for OS sensitive clipboard marker" },
+
+  "clipboardSensitiveMarkerSubtitle": "Prevent clipboard history, preview popups, and cross-device sync",
+  "@clipboardSensitiveMarkerSubtitle": { "description": "Settings toggle subtitle for sensitive clipboard metadata" },
+
+  "clipboardClearOnLock": "Clear clipboard on lock",
+  "@clipboardClearOnLock": { "description": "Settings toggle label to wipe clipboard when vault locks" },
+
+  "clipboardClearOnLockSubtitle": "Clear copied secrets immediately when vault locks",
+  "@clipboardClearOnLockSubtitle": { "description": "Settings toggle subtitle for clearing clipboard on lock" },
+
+  "clipboardCopiedWithAutoClear": "{message} · clears in {seconds}s",
+  "@clipboardCopiedWithAutoClear": {
+    "description": "Toast shown after copying a secret when auto-clear is enabled",
+    "placeholders": {
+      "message": { "type": "String" },
+      "seconds": { "type": "int" }
+    }
+  }
 }

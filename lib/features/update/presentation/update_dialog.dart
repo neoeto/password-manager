@@ -1,10 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/i18n/localize_helpers.dart';
+import '../../../core/security/secure_clipboard_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/update/update_models.dart';
 import '../../../l10n/app_localizations.dart';
@@ -375,7 +375,7 @@ class UpdateDialog extends ConsumerWidget {
   }
 }
 
-class _CompletedActionGuidance extends StatelessWidget {
+class _CompletedActionGuidance extends ConsumerWidget {
   const _CompletedActionGuidance({
     required this.result,
     required this.onRevealInFinder,
@@ -385,7 +385,7 @@ class _CompletedActionGuidance extends StatelessWidget {
   final VoidCallback onRevealInFinder;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l = AppLocalizations.of(context)!;
     final theme = Theme.of(context);
     final colors = AppTheme.colorsOf(context);
@@ -449,7 +449,9 @@ class _CompletedActionGuidance extends StatelessWidget {
                   children: [
                     OutlinedButton.icon(
                       onPressed: () async {
-                        await Clipboard.setData(ClipboardData(text: command));
+                        await ref
+                            .read(secureClipboardProvider)
+                            .copyPlain(command);
                         if (context.mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(content: Text(l.updateCommandCopied)),

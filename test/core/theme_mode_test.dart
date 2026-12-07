@@ -232,6 +232,8 @@ void main() {
         expect(AppTheme.colorsOf(ctx), AppColors.dark);
 
         // Explicit Light override wins over dark system brightness
+        await tester.ensureVisible(find.byType(DropdownButton<ThemeMode>));
+        await tester.pumpAndSettle();
         await tester.tap(find.byType(DropdownButton<ThemeMode>));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Light').last);

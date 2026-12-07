@@ -2185,6 +2185,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Close'**
   String get close;
+
+  /// Settings label for timed clipboard clearing
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-clear clipboard'**
+  String get clipboardAutoClear;
+
+  /// Settings subtitle for timed clipboard clearing
+  ///
+  /// In en, this message translates to:
+  /// **'Automatically clear clipboard after copying secrets'**
+  String get clipboardAutoClearSubtitle;
+
+  /// Duration option: 15 seconds
+  ///
+  /// In en, this message translates to:
+  /// **'15 seconds'**
+  String get fifteenSec;
+
+  /// Duration option: 30 seconds
+  ///
+  /// In en, this message translates to:
+  /// **'30 seconds'**
+  String get thirtySec;
+
+  /// Duration option: 2 minutes
+  ///
+  /// In en, this message translates to:
+  /// **'2 minutes'**
+  String get twoMin;
+
+  /// Settings toggle label for OS sensitive clipboard marker
+  ///
+  /// In en, this message translates to:
+  /// **'Mark clipboard as sensitive'**
+  String get clipboardSensitiveMarker;
+
+  /// Settings toggle subtitle for sensitive clipboard metadata
+  ///
+  /// In en, this message translates to:
+  /// **'Prevent clipboard history, preview popups, and cross-device sync'**
+  String get clipboardSensitiveMarkerSubtitle;
+
+  /// Settings toggle label to wipe clipboard when vault locks
+  ///
+  /// In en, this message translates to:
+  /// **'Clear clipboard on lock'**
+  String get clipboardClearOnLock;
+
+  /// Settings toggle subtitle for clearing clipboard on lock
+  ///
+  /// In en, this message translates to:
+  /// **'Clear copied secrets immediately when vault locks'**
+  String get clipboardClearOnLockSubtitle;
+
+  /// Toast shown after copying a secret when auto-clear is enabled
+  ///
+  /// In en, this message translates to:
+  /// **'{message} · clears in {seconds}s'**
+  String clipboardCopiedWithAutoClear(String message, int seconds);
 }
 
 class _AppLocalizationsDelegate

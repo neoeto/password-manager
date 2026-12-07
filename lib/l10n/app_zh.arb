@@ -352,5 +352,15 @@
   "totpErrorPeriodInvalid": "刷新周期需在 5 至 300 秒之间",
   "totpErrorMigrationInvalid": "无法解析 Google Authenticator 迁移数据",
   "totpErrorMigrationNoTotp": "该迁移二维码中未包含可导入的 TOTP 账号",
-  "close": "关闭"
+  "close": "关闭",
+  "clipboardAutoClear": "剪贴板自动清空",
+  "clipboardAutoClearSubtitle": "复制密码或验证码后自动清除剪贴板",
+  "fifteenSec": "15 秒",
+  "thirtySec": "30 秒",
+  "twoMin": "2 分钟",
+  "clipboardSensitiveMarker": "标记剪贴板为敏感内容",
+  "clipboardSensitiveMarkerSubtitle": "阻止系统剪贴板历史、预览浮窗与跨设备同步",
+  "clipboardClearOnLock": "锁定时立即清空剪贴板",
+  "clipboardClearOnLockSubtitle": "手动锁定或自动锁定时清除已复制的敏感内容",
+  "clipboardCopiedWithAutoClear": "{message} · {seconds} 秒后自动清空"
 }

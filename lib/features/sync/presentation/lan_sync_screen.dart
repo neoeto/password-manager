@@ -1,10 +1,10 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/layout/responsive.dart';
+import '../../../core/security/secure_clipboard_service.dart';
 import '../../../core/sync/lan_sync_models.dart';
 import '../../../core/sync/lan_sync_service.dart';
 import '../../../core/sync/lan_sync_transport.dart';
@@ -366,8 +366,11 @@ class _LanSyncScreenState extends ConsumerState<LanSyncScreen> {
                     ActionChip(
                       avatar: const Icon(Icons.copy, size: 16),
                       label: Text('$ip:$port'),
-                      onPressed: () {
-                        Clipboard.setData(ClipboardData(text: '$ip:$port'));
+                      onPressed: () async {
+                        await ref
+                            .read(secureClipboardProvider)
+                            .copyPlain('$ip:$port');
+                        if (!mounted) return;
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(content: Text(l.lanSyncAddressCopied)),
                         );

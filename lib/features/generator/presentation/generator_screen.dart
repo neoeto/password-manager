@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/i18n/localize_helpers.dart';
 import '../../../core/layout/responsive.dart';
 import '../../../core/security/password_tools.dart';
+import '../../../core/security/secure_clipboard_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../../main.dart';
@@ -109,9 +109,15 @@ class PasswordGeneratorScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 8),
           FilledButton.tonalIcon(
-            onPressed: () {
-              Clipboard.setData(ClipboardData(text: vault.generatedPassword));
-              showTopToast(context, l.passwordCopied);
+            onPressed: () async {
+              final outcome = await ref
+                  .read(secureClipboardProvider)
+                  .copySensitive(vault.generatedPassword);
+              if (!context.mounted) return;
+              showTopToast(
+                context,
+                formatSensitiveCopiedMessage(l, l.passwordCopied, outcome),
+              );
             },
             icon: const Icon(Icons.copy),
             label: Text(l.copyPassword),
@@ -195,13 +201,19 @@ class PasswordGeneratorScreen extends ConsumerWidget {
                                   vertical: 14,
                                 ),
                               ),
-                              onPressed: () {
-                                Clipboard.setData(
-                                  ClipboardData(
-                                    text: vault.generatedPassword,
+                              onPressed: () async {
+                                final outcome = await ref
+                                    .read(secureClipboardProvider)
+                                    .copySensitive(vault.generatedPassword);
+                                if (!context.mounted) return;
+                                showTopToast(
+                                  context,
+                                  formatSensitiveCopiedMessage(
+                                    l,
+                                    l.passwordCopied,
+                                    outcome,
                                   ),
                                 );
-                                showTopToast(context, l.passwordCopied);
                               },
                               icon: const Icon(Icons.copy_rounded, size: 18),
                               label: Text(l.copyPassword),

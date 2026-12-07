@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../core/i18n/localize_helpers.dart';
 import '../../../core/security/password_tools.dart';
+import '../../../core/security/secure_clipboard_service.dart';
 import '../../../core/security/totp_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
@@ -84,11 +84,19 @@ class EntryListScreen extends ConsumerWidget {
                                     EntryDetailScreen(entryId: entry.id),
                               ),
                             ),
-                            onLongPress: () {
-                              Clipboard.setData(
-                                ClipboardData(text: entry.password),
+                            onLongPress: () async {
+                              final outcome = await ref
+                                  .read(secureClipboardProvider)
+                                  .copySensitive(entry.password);
+                              if (!context.mounted) return;
+                              showTopToast(
+                                context,
+                                formatSensitiveCopiedMessage(
+                                  l,
+                                  l.passwordCopied,
+                                  outcome,
+                                ),
                               );
-                              showTopToast(context, l.passwordCopied);
                             },
                           ),
                         );
@@ -134,12 +142,18 @@ class EntryDetailScreen extends ConsumerWidget {
               : ListView(
                   padding: const EdgeInsets.all(16),
                   children: [
-                    _CopyTile(label: l.username, value: entry.username),
+                    _CopyTile(
+                      label: l.username,
+                      value: entry.username,
+                      copiedMessage: l.usernameCopied,
+                    ),
                     if (entry.password.isNotEmpty || !entry.hasTotp)
                       _CopyTile(
                         label: l.password,
                         value: entry.password,
                         obscure: true,
+                        sensitive: true,
+                        copiedMessage: l.passwordCopied,
                       ),
                     if (entry.hasTotp)
                       Padding(
@@ -431,23 +445,44 @@ class _TotpBadgePill extends StatelessWidget {
   }
 }
 
-class _CopyTile extends StatefulWidget {
+class _CopyTile extends ConsumerStatefulWidget {
   const _CopyTile({
     required this.label,
     required this.value,
+    required this.copiedMessage,
     this.obscure = false,
+    this.sensitive = false,
   });
 
   final String label;
   final String value;
+  final String copiedMessage;
   final bool obscure;
+  final bool sensitive;
 
   @override
-  State<_CopyTile> createState() => _CopyTileState();
+  ConsumerState<_CopyTile> createState() => _CopyTileState();
 }
 
-class _CopyTileState extends State<_CopyTile> {
+class _CopyTileState extends ConsumerState<_CopyTile> {
   var _visible = false;
+
+  Future<void> _handleCopy() async {
+    final l = AppLocalizations.of(context)!;
+    final clipboard = ref.read(secureClipboardProvider);
+    if (widget.sensitive) {
+      final outcome = await clipboard.copySensitive(widget.value);
+      if (!mounted) return;
+      showTopToast(
+        context,
+        formatSensitiveCopiedMessage(l, widget.copiedMessage, outcome),
+      );
+    } else {
+      await clipboard.copyPlain(widget.value);
+      if (!mounted) return;
+      showTopToast(context, widget.copiedMessage);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -462,11 +497,7 @@ class _CopyTileState extends State<_CopyTile> {
               onPressed: () => setState(() => _visible = !_visible),
               icon: Icon(_visible ? Icons.visibility_off : Icons.visibility),
             ),
-          IconButton(
-            onPressed: () =>
-                Clipboard.setData(ClipboardData(text: widget.value)),
-            icon: const Icon(Icons.copy),
-          ),
+          IconButton(onPressed: _handleCopy, icon: const Icon(Icons.copy)),
         ],
       ),
     );

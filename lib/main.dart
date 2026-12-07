@@ -13,6 +13,8 @@ import 'package:sqlite3/open.dart' as sqlite3_open;
 import 'core/i18n/locale_provider.dart';
 import 'core/i18n/localize_helpers.dart';
 import 'core/layout/responsive.dart';
+import 'core/security/clipboard_security_preferences.dart';
+import 'core/security/secure_clipboard_service.dart';
 import 'core/security/totp_service.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/theme_mode_provider.dart';
@@ -70,11 +72,55 @@ void main() async {
   runApp(const ProviderScope(child: SecureVaultApp()));
 }
 
-class SecureVaultApp extends ConsumerWidget {
+class SecureVaultApp extends ConsumerStatefulWidget {
   const SecureVaultApp({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SecureVaultApp> createState() => _SecureVaultAppState();
+}
+
+class _SecureVaultAppState extends ConsumerState<SecureVaultApp>
+    with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    switch (state) {
+      case AppLifecycleState.resumed:
+        unawaited(ref.read(secureClipboardProvider).onAppResumed());
+      case AppLifecycleState.detached:
+        unawaited(ref.read(secureClipboardProvider).clearNow());
+      case AppLifecycleState.inactive:
+      case AppLifecycleState.hidden:
+      case AppLifecycleState.paused:
+        break;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    ref.listen<bool>(vaultProvider.select((v) => v.unlocked), (prev, next) {
+      if (prev == true && !next) {
+        unawaited(ref.read(secureClipboardProvider).onVaultLocked());
+      }
+    });
+    ref.listen<ClipboardSecurityPreferences>(clipboardPreferencesProvider, (
+      _,
+      next,
+    ) {
+      ref.read(secureClipboardProvider).onPreferencesChanged(next);
+    });
+
     final vault = ref.watch(vaultProvider);
     final locale = ref.watch(localeProvider);
     final themeMode = ref.watch(themeModeProvider);

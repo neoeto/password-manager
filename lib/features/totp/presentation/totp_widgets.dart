@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../core/i18n/localize_helpers.dart';
+import '../../../core/security/secure_clipboard_service.dart';
 import '../../../core/security/totp_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../l10n/app_localizations.dart';
@@ -195,11 +196,17 @@ class _TotpLiveCodePanelState extends ConsumerState<TotpLiveCodePanel> {
     super.dispose();
   }
 
-  void _copyCode(TotpCodeSnapshot snapshot) {
+  Future<void> _copyCode(TotpCodeSnapshot snapshot) async {
     final l = AppLocalizations.of(context)!;
-    Clipboard.setData(ClipboardData(text: snapshot.code));
     ref.read(vaultProvider).registerActivity();
-    showTopToast(context, l.totpCopied);
+    final outcome = await ref
+        .read(secureClipboardProvider)
+        .copySensitive(snapshot.code);
+    if (!mounted) return;
+    showTopToast(
+      context,
+      formatSensitiveCopiedMessage(l, l.totpCopied, outcome),
+    );
   }
 
   @override
@@ -326,7 +333,7 @@ Future<void> showTotpQrExportDialog(
   );
 }
 
-class _TotpQrExportDialog extends StatefulWidget {
+class _TotpQrExportDialog extends ConsumerStatefulWidget {
   const _TotpQrExportDialog({
     required this.config,
     this.siteName,
@@ -338,10 +345,11 @@ class _TotpQrExportDialog extends StatefulWidget {
   final String? username;
 
   @override
-  State<_TotpQrExportDialog> createState() => _TotpQrExportDialogState();
+  ConsumerState<_TotpQrExportDialog> createState() =>
+      _TotpQrExportDialogState();
 }
 
-class _TotpQrExportDialogState extends State<_TotpQrExportDialog> {
+class _TotpQrExportDialogState extends ConsumerState<_TotpQrExportDialog> {
   var _secretVisible = false;
 
   @override
@@ -476,19 +484,37 @@ class _TotpQrExportDialogState extends State<_TotpQrExportDialog> {
                 runSpacing: 8,
                 children: [
                   OutlinedButton.icon(
-                    onPressed: () {
-                      Clipboard.setData(
-                        ClipboardData(text: widget.config.secret),
+                    onPressed: () async {
+                      final outcome = await ref
+                          .read(secureClipboardProvider)
+                          .copySensitive(widget.config.secret);
+                      if (!context.mounted) return;
+                      showTopToast(
+                        context,
+                        formatSensitiveCopiedMessage(
+                          l,
+                          l.totpSecretCopied,
+                          outcome,
+                        ),
                       );
-                      showTopToast(context, l.totpSecretCopied);
                     },
                     icon: const Icon(Icons.key_rounded, size: 16),
                     label: Text(l.totpCopySecret),
                   ),
                   OutlinedButton.icon(
-                    onPressed: () {
-                      Clipboard.setData(ClipboardData(text: uri));
-                      showTopToast(context, l.totpUriCopied);
+                    onPressed: () async {
+                      final outcome = await ref
+                          .read(secureClipboardProvider)
+                          .copySensitive(uri);
+                      if (!context.mounted) return;
+                      showTopToast(
+                        context,
+                        formatSensitiveCopiedMessage(
+                          l,
+                          l.totpUriCopied,
+                          outcome,
+                        ),
+                      );
                     },
                     icon: const Icon(Icons.link_rounded, size: 16),
                     label: Text(l.totpCopyOtpAuthUri),
