@@ -42,10 +42,24 @@ String localizeUpdateError(
   UpdateErrorCode code, [
   String? detail,
 ]) {
+  final trimmed = detail?.trim();
+  final hasDetail = trimmed != null && trimmed.isNotEmpty;
+  final showNetworkDetail =
+      hasDetail &&
+      trimmed.length <= 140 &&
+      !trimmed.contains('\n') &&
+      !trimmed.startsWith('SocketException') &&
+      !trimmed.startsWith('HandshakeException') &&
+      !trimmed.startsWith('HttpException') &&
+      !trimmed.startsWith('ClientException');
   return switch (code) {
-    UpdateErrorCode.networkError => l.updateErrorNetwork,
+    UpdateErrorCode.networkError => showNetworkDetail
+        ? '${l.updateErrorNetwork}\n$trimmed'
+        : l.updateErrorNetwork,
     UpdateErrorCode.rateLimited => l.updateErrorRateLimited,
-    UpdateErrorCode.checksumMismatch => l.updateErrorChecksumMismatch,
+    UpdateErrorCode.checksumMismatch => hasDetail
+        ? '${l.updateErrorChecksumMismatch}\n$trimmed'
+        : l.updateErrorChecksumMismatch,
     UpdateErrorCode.checksumMissing => l.updateErrorChecksumMissing,
     UpdateErrorCode.untrustedDownloadHost => l.updateErrorUntrustedHost,
     UpdateErrorCode.installFailed => l.updateErrorInstallFailed(detail ?? ''),

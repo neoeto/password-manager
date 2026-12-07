@@ -333,7 +333,10 @@ void main() {
         release: _sampleMacRelease(tag: 'v1.6.0'),
       );
       final fakeDownloader = _FakeUpdateDownloader()
-        ..errorToThrow = const UpdateException(UpdateErrorCode.checksumMismatch);
+        ..errorToThrow = const UpdateException(
+          UpdateErrorCode.checksumMismatch,
+          'size: 2048 / 2048 B, sha256: 1234567890ab… != aaaaaaaaaaaa…',
+        );
       final fakeInstaller = _FakePlatformInstaller(
         platform: UpdateTargetPlatform.macos,
         supportsInAppDownload: true,
@@ -380,6 +383,10 @@ void main() {
 
       expect(
         find.textContaining('SHA-256 checksum mismatch'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('size: 2048 / 2048 B, sha256: 1234567890ab…'),
         findsOneWidget,
       );
       expect(find.text('Retry'), findsOneWidget);

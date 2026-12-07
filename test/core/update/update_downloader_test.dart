@@ -23,10 +23,12 @@ void main() {
       final sha = await _sha256Hex(payload);
 
       var requestCount = 0;
+      String? seenAcceptEncoding;
       final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
       addTearDown(() => server.close(force: true));
       server.listen((req) {
         requestCount += 1;
+        seenAcceptEncoding = req.headers.value(HttpHeaders.acceptEncodingHeader);
         req.response
           ..statusCode = 200
           ..headers.contentLength = payload.length
@@ -57,6 +59,7 @@ void main() {
       );
 
       expect(requestCount, 1);
+      expect(seenAcceptEncoding, 'identity');
       expect(verifyingCalled, isTrue);
       expect(lastReceived, payload.length);
       expect(File(downloadedPath).existsSync(), isTrue);
@@ -101,11 +104,136 @@ void main() {
           onVerifying: () {},
         ),
         throwsA(
-          isA<UpdateException>().having(
-            (e) => e.code,
-            'code',
-            UpdateErrorCode.checksumMismatch,
+          isA<UpdateException>()
+              .having((e) => e.code, 'code', UpdateErrorCode.checksumMismatch)
+              .having((e) => e.detail, 'detail', allOf(contains('size:'), contains('sha256:'))),
+        ),
+      );
+
+      final updatesDir = Directory(p.join(tempDir.path, UpdateDownloader.updatesDirName));
+      expect(updatesDir.listSync(), isEmpty);
+    });
+
+    test('rejects server Content-Length mismatch against manifest asset.size', () async {
+      final tempDir = await Directory.systemTemp.createTemp('neopass_dl_size_');
+      addTearDown(() => tempDir.delete(recursive: true));
+
+      final payload = utf8.encode('short-body');
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      server.listen((req) {
+        req.response
+          ..statusCode = 200
+          ..headers.contentLength = payload.length
+          ..add(payload)
+          ..close();
+      });
+
+      final downloader = UpdateDownloader(
+        tempDirectoryProvider: () async => tempDir,
+        trustValidator: (uri) => uri.host == '127.0.0.1',
+      );
+
+      await expectLater(
+        () => downloader.downloadAndVerify(
+          asset: UpdateAsset(
+            name: 'neopass-v1.2.0-android.apk',
+            downloadUrl: Uri.parse('http://127.0.0.1:${server.port}/app.apk'),
+            size: 1024,
+            sha256: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
           ),
+          onProgress: (_, _) {},
+          onVerifying: () {},
+        ),
+        throwsA(
+          isA<UpdateException>()
+              .having((e) => e.code, 'code', UpdateErrorCode.networkError)
+              .having((e) => e.detail, 'detail', contains('size mismatch')),
+        ),
+      );
+
+      final updatesDir = Directory(p.join(tempDir.path, UpdateDownloader.updatesDirName));
+      expect(updatesDir.listSync(), isEmpty);
+    });
+
+    test('reports incomplete chunked download as networkError instead of checksumMismatch', () async {
+      final tempDir = await Directory.systemTemp.createTemp('neopass_dl_trunc_');
+      addTearDown(() => tempDir.delete(recursive: true));
+
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      server.listen((req) {
+        req.response
+          ..statusCode = 200
+          ..headers.chunkedTransferEncoding = true
+          ..write('truncated-apk-data')
+          ..close();
+      });
+
+      final downloader = UpdateDownloader(
+        tempDirectoryProvider: () async => tempDir,
+        trustValidator: (uri) => uri.host == '127.0.0.1',
+      );
+
+      await expectLater(
+        () => downloader.downloadAndVerify(
+          asset: UpdateAsset(
+            name: 'neopass-v1.2.0-android.apk',
+            downloadUrl: Uri.parse('http://127.0.0.1:${server.port}/chunked.apk'),
+            size: 4096,
+            sha256: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+          ),
+          onProgress: (_, _) {},
+          onVerifying: () {},
+        ),
+        throwsA(
+          isA<UpdateException>()
+              .having((e) => e.code, 'code', UpdateErrorCode.networkError)
+              .having((e) => e.detail, 'detail', contains('incomplete download')),
+        ),
+      );
+
+      final updatesDir = Directory(p.join(tempDir.path, UpdateDownloader.updatesDirName));
+      expect(updatesDir.listSync(), isEmpty);
+    });
+
+    test('rejects compressed responses with unexpected Content-Encoding', () async {
+      final tempDir = await Directory.systemTemp.createTemp('neopass_dl_gzip_');
+      addTearDown(() => tempDir.delete(recursive: true));
+
+      final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => server.close(force: true));
+      server.listen((req) {
+        req.response
+          ..statusCode = 200
+          ..headers.set(HttpHeaders.contentEncodingHeader, 'gzip')
+          ..add(gzip.encode(utf8.encode('compressed-apk')))
+          ..close();
+      });
+
+      final downloader = UpdateDownloader(
+        tempDirectoryProvider: () async => tempDir,
+        trustValidator: (uri) => uri.host == '127.0.0.1',
+      );
+
+      await expectLater(
+        () => downloader.downloadAndVerify(
+          asset: UpdateAsset(
+            name: 'neopass-v1.2.0-android.apk',
+            downloadUrl: Uri.parse('http://127.0.0.1:${server.port}/gzip.apk'),
+            sha256: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+          ),
+          onProgress: (_, _) {},
+          onVerifying: () {},
+        ),
+        throwsA(
+          isA<UpdateException>()
+              .having((e) => e.code, 'code', UpdateErrorCode.networkError)
+              .having(
+                (e) => e.detail,
+                'detail',
+                contains('Unexpected Content-Encoding: gzip'),
+              ),
         ),
       );
 

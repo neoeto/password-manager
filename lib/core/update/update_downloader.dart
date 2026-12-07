@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:isolate';
 
-import 'package:cryptography/cryptography.dart';
+import 'package:crypto/crypto.dart' as crypto;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
@@ -10,6 +11,11 @@ import 'package:path_provider/path_provider.dart';
 import 'app_version.dart';
 import 'github_release_client.dart';
 import 'update_models.dart';
+
+Future<String> _computeFileSha256InIsolate(String filePath) async {
+  final digest = await crypto.sha256.bind(File(filePath).openRead()).first;
+  return digest.toString().toLowerCase();
+}
 
 /// Cooperative cancellation token for active installer downloads.
 class UpdateCancelToken {
@@ -63,7 +69,9 @@ class UpdateDownloader {
   final bool Function(Uri uri) _trustValidator;
 
   static HttpClient _defaultHttpClientFactory() {
-    return HttpClient()..connectionTimeout = _connectTimeout;
+    return HttpClient()
+      ..connectionTimeout = _connectTimeout
+      ..autoUncompress = false;
   }
 
   Future<Directory> resolveUpdatesDirectory() async {
@@ -88,15 +96,9 @@ class UpdateDownloader {
     return base;
   }
 
-  /// Computes the lowercase SHA-256 hex digest of [file] using constant-memory streaming.
-  Future<String> computeFileSha256(File file) async {
-    final sink = Sha256().toSync().newHashSink();
-    await for (final chunk in file.openRead()) {
-      sink.add(chunk);
-    }
-    sink.close();
-    final digest = sink.hashSync();
-    return _bytesToHex(digest.bytes);
+  /// Computes the lowercase SHA-256 hex digest of [file] in a background isolate.
+  Future<String> computeFileSha256(File file) {
+    return Isolate.run(() => _computeFileSha256InIsolate(file.path));
   }
 
   /// Downloads [asset] and verifies its SHA-256 checksum before committing to its final path.
@@ -125,14 +127,18 @@ class UpdateDownloader {
 
     final finalFile = File(p.join(updatesDir.path, fileName));
     if (await finalFile.exists()) {
-      onVerifying();
-      final existingHash = await computeFileSha256(finalFile);
-      if (existingHash == expectedSha256) {
-        final existingSize = await finalFile.length();
-        onProgress(existingSize, existingSize);
-        return finalFile.path;
+      final existingSize = await finalFile.length();
+      if (asset.size != null && existingSize != asset.size) {
+        await _safeDeleteFile(finalFile);
+      } else {
+        onVerifying();
+        final existingHash = await computeFileSha256(finalFile);
+        if (existingHash == expectedSha256) {
+          onProgress(existingSize, existingSize);
+          return finalFile.path;
+        }
+        await _safeDeleteFile(finalFile);
       }
-      await _safeDeleteFile(finalFile);
     }
 
     // Remove previous partial or older cached files before starting a fresh download.
@@ -152,7 +158,7 @@ class UpdateDownloader {
       cancelToken.addListener(cancelListener);
     }
 
-    IOSink? sink;
+    RandomAccessFile? raf;
     try {
       final response = await _openTrustedResponse(client, asset.downloadUrl);
       if (response.statusCode < 200 || response.statusCode >= 300) {
@@ -167,10 +173,34 @@ class UpdateDownloader {
         );
       }
 
-      final contentLength = response.contentLength > 0
+      final contentEncoding = response.headers
+          .value(HttpHeaders.contentEncodingHeader)
+          ?.trim()
+          .toLowerCase();
+      if (contentEncoding != null &&
+          contentEncoding.isNotEmpty &&
+          contentEncoding != 'identity') {
+        await response.drain<void>();
+        final detail = 'Unexpected Content-Encoding: $contentEncoding';
+        debugPrint('[UpdateDownloader] ${asset.name} $detail');
+        throw UpdateException(UpdateErrorCode.networkError, detail);
+      }
+
+      final responseContentLength = response.contentLength > 0
           ? response.contentLength
-          : asset.size;
-      sink = partFile.openWrite();
+          : null;
+      if (responseContentLength != null &&
+          asset.size != null &&
+          responseContentLength != asset.size) {
+        await response.drain<void>();
+        final detail =
+            'size mismatch: server $responseContentLength B != expected ${asset.size} B';
+        debugPrint('[UpdateDownloader] ${asset.name} $detail');
+        throw UpdateException(UpdateErrorCode.networkError, detail);
+      }
+
+      final expectedTotal = asset.size ?? responseContentLength;
+      raf = await partFile.open(mode: FileMode.write);
 
       var received = 0;
       var lastReportedBytes = 0;
@@ -180,17 +210,17 @@ class UpdateDownloader {
         if (cancelToken?.isCancelled == true) {
           throw const UpdateException(UpdateErrorCode.downloadCancelled);
         }
-        sink.add(chunk);
+        await raf.writeFrom(chunk);
         received += chunk.length;
 
         final now = DateTime.now();
         final enoughBytes = received - lastReportedBytes >= 64 * 1024;
         final enoughTime = now.difference(lastReportedAt).inMilliseconds >= 80;
-        final finished = contentLength != null && received >= contentLength;
+        final finished = expectedTotal != null && received >= expectedTotal;
         if (enoughBytes || enoughTime || finished) {
           lastReportedBytes = received;
           lastReportedAt = now;
-          onProgress(received, contentLength);
+          onProgress(received, expectedTotal);
         }
       }
 
@@ -198,19 +228,48 @@ class UpdateDownloader {
         throw const UpdateException(UpdateErrorCode.downloadCancelled);
       }
 
-      onProgress(received, contentLength ?? received);
-      await sink.flush();
-      await sink.close();
-      sink = null;
+      onProgress(received, expectedTotal);
+      await raf.flush();
+      await raf.close();
+      raf = null;
+
+      final diskSize = await partFile.length();
+      if (diskSize != received) {
+        await _safeDeleteFile(partFile);
+        final detail = 'disk write incomplete: $diskSize / $received B';
+        debugPrint('[UpdateDownloader] ${asset.name} $detail');
+        throw UpdateException(UpdateErrorCode.networkError, detail);
+      }
+      if (responseContentLength != null && received != responseContentLength) {
+        await _safeDeleteFile(partFile);
+        final detail =
+            'incomplete download: $received / $responseContentLength B';
+        debugPrint('[UpdateDownloader] ${asset.name} $detail');
+        throw UpdateException(UpdateErrorCode.networkError, detail);
+      }
+      if (asset.size != null && diskSize != asset.size) {
+        await _safeDeleteFile(partFile);
+        final detail = 'incomplete download: $diskSize / ${asset.size} B';
+        debugPrint('[UpdateDownloader] ${asset.name} $detail');
+        throw UpdateException(UpdateErrorCode.networkError, detail);
+      }
 
       onVerifying();
       final actualSha256 = await computeFileSha256(partFile);
       if (actualSha256 != expectedSha256) {
         await _safeDeleteFile(partFile);
-        throw UpdateException(
-          UpdateErrorCode.checksumMismatch,
-          'Expected $expectedSha256, got $actualSha256',
+        debugPrint(
+          '[UpdateDownloader] ${asset.name} checksum mismatch: '
+          'received=$received diskSize=$diskSize '
+          'contentLength=$responseContentLength expectedSize=${asset.size} '
+          'expected=$expectedSha256 actual=$actualSha256',
         );
+        final sizeSummary = asset.size != null
+            ? '$diskSize / ${asset.size} B'
+            : '$diskSize B';
+        final detail =
+            'size: $sizeSummary, sha256: ${actualSha256.substring(0, 12)}… != ${expectedSha256.substring(0, 12)}…';
+        throw UpdateException(UpdateErrorCode.checksumMismatch, detail);
       }
 
       if (await finalFile.exists()) {
@@ -219,11 +278,11 @@ class UpdateDownloader {
       await partFile.rename(finalFile.path);
       return finalFile.path;
     } on UpdateException {
-      await _closeSinkQuietly(sink);
+      await _closeRafQuietly(raf);
       await _safeDeleteFile(partFile);
       rethrow;
     } catch (e) {
-      await _closeSinkQuietly(sink);
+      await _closeRafQuietly(raf);
       await _safeDeleteFile(partFile);
       if (cancelToken?.isCancelled == true) {
         throw const UpdateException(UpdateErrorCode.downloadCancelled);
@@ -300,6 +359,7 @@ class UpdateDownloader {
       final request = await client.getUrl(currentUri).timeout(_connectTimeout);
       request.followRedirects = false;
       request.headers.set(HttpHeaders.userAgentHeader, 'NeoPass-Updater');
+      request.headers.set(HttpHeaders.acceptEncodingHeader, 'identity');
       final response = await request.close().timeout(_connectTimeout);
 
       final isRedirect =
@@ -343,10 +403,10 @@ class UpdateDownloader {
     }
   }
 
-  Future<void> _closeSinkQuietly(IOSink? sink) async {
-    if (sink == null) return;
+  Future<void> _closeRafQuietly(RandomAccessFile? raf) async {
+    if (raf == null) return;
     try {
-      await sink.close();
+      await raf.close();
     } catch (_) {}
   }
 
@@ -356,13 +416,5 @@ class UpdateDownloader {
         await file.delete();
       }
     } catch (_) {}
-  }
-
-  static String _bytesToHex(List<int> bytes) {
-    final buffer = StringBuffer();
-    for (final b in bytes) {
-      buffer.write(b.toRadixString(16).padLeft(2, '0'));
-    }
-    return buffer.toString();
   }
 }
