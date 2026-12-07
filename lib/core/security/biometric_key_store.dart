@@ -24,6 +24,14 @@ abstract class VaultSecretStorage {
   Future<void> delete({required String key, required VaultSecretScope scope});
 }
 
+/// 可选能力接口：标识安全存储的生物识别保护读写已在底层原生直接完成
+/// 实时生物识别认证（如 Android KeyStore `BiometricPrompt` + `CryptoObject`），
+/// 调用方无需再前置发起一次独立的 `local_auth` 弹窗。
+abstract interface class BiometricNativeAuthStorage
+    implements VaultSecretStorage {
+  bool get authenticatesBiometricOperationsNatively;
+}
+
 /// 基于 FlutterSecureStorage 的安全存储实现
 /// 标准级别使用系统默认加密，生物识别级别需要指纹/面容认证才能读取
 class FlutterVaultSecretStorage implements VaultSecretStorage {
@@ -156,6 +164,13 @@ class BiometricVaultKeyStore {
   static const protectedDekKey = 'biometric_protected_dek';
 
   final VaultSecretStorage _storage;
+
+  /// 当前安全存储是否在生物识别保护操作中由平台原生直接执行认证。
+  bool get authenticatesNatively {
+    final storage = _storage;
+    return storage is BiometricNativeAuthStorage &&
+        storage.authenticatesBiometricOperationsNatively;
+  }
 
   Future<void> storeMaterial(
     VaultUnlockMaterial material, {

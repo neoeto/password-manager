@@ -2,13 +2,24 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:password_manager/core/security/android_biometric_keystore_storage.dart';
 import 'package:password_manager/core/security/biometric_key_store.dart';
-import 'package:test/test.dart';
+import 'package:password_manager/core/security/platform_secret_storage.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  const androidChannel = MethodChannel(
+    AndroidBiometricVaultSecretStorage.channelName,
+  );
+
   tearDown(() {
     debugDefaultTargetPlatformOverride = null;
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(androidChannel, null);
   });
 
   test('biometric options require platform-protected isolated access', () {
@@ -153,6 +164,107 @@ void main() {
       contains('<exclude domain="sharedpref" path="."/>'),
     );
   });
+
+  test(
+    'createPlatformSecretStorage uses native biometric auth storage on Android and FlutterVaultSecretStorage on iOS',
+    () {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final androidStorage = createPlatformSecretStorage();
+      expect(androidStorage, isA<AndroidBiometricVaultSecretStorage>());
+      expect(androidStorage, isA<BiometricNativeAuthStorage>());
+      expect(
+        (androidStorage as BiometricNativeAuthStorage)
+            .authenticatesBiometricOperationsNatively,
+        isTrue,
+      );
+      expect(BiometricVaultKeyStore(androidStorage).authenticatesNatively, isTrue);
+
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      final iosStorage = createPlatformSecretStorage();
+      expect(iosStorage, isA<FlutterVaultSecretStorage>());
+      expect(iosStorage, isNot(isA<BiometricNativeAuthStorage>()));
+      expect(BiometricVaultKeyStore(iosStorage).authenticatesNatively, isFalse);
+    },
+  );
+
+  test(
+    'AndroidBiometricVaultSecretStorage routes biometricProtected to MethodChannel and standard to standardStorage',
+    () async {
+      final standardStorage = _FakeVaultSecretStorage();
+      final recordedCalls = <MethodCall>[];
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(androidChannel, (call) async {
+            recordedCalls.add(call);
+            if (call.method == 'read') {
+              return 'native-secret-value';
+            }
+            return null;
+          });
+
+      final storage = AndroidBiometricVaultSecretStorage(
+        standardStorage: standardStorage,
+      );
+
+      await storage.write(
+        key: BiometricVaultKeyStore.protectedDekKey,
+        value: 'encoded-material',
+        scope: VaultSecretScope.biometricProtected,
+        promptTitle: 'Unlock NeoPass',
+      );
+      final readProtected = await storage.read(
+        key: BiometricVaultKeyStore.protectedDekKey,
+        scope: VaultSecretScope.biometricProtected,
+        promptTitle: 'Unlock NeoPass',
+      );
+      await storage.delete(
+        key: BiometricVaultKeyStore.protectedDekKey,
+        scope: VaultSecretScope.biometricProtected,
+      );
+
+      expect(readProtected, 'native-secret-value');
+      expect(standardStorage.protectedValues, isEmpty);
+      expect(standardStorage.standardValues, isEmpty);
+      expect(recordedCalls.map((c) => c.method).toList(), [
+        'write',
+        'read',
+        'delete',
+      ]);
+      expect(recordedCalls[0].arguments, {
+        'key': BiometricVaultKeyStore.protectedDekKey,
+        'value': 'encoded-material',
+        'promptTitle': 'Unlock NeoPass',
+      });
+      expect(recordedCalls[1].arguments, {
+        'key': BiometricVaultKeyStore.protectedDekKey,
+        'promptTitle': 'Unlock NeoPass',
+      });
+      expect(recordedCalls[2].arguments, {
+        'key': BiometricVaultKeyStore.protectedDekKey,
+      });
+
+      recordedCalls.clear();
+      await storage.write(
+        key: 'vault_db_encryption_key',
+        value: 'db-key',
+        scope: VaultSecretScope.standard,
+      );
+      expect(
+        await storage.read(
+          key: 'vault_db_encryption_key',
+          scope: VaultSecretScope.standard,
+        ),
+        'db-key',
+      );
+      await storage.delete(
+        key: 'vault_db_encryption_key',
+        scope: VaultSecretScope.standard,
+      );
+
+      expect(recordedCalls, isEmpty);
+      expect(standardStorage.standardValues, isEmpty);
+      expect(standardStorage.standardDeleteCalls, 1);
+    },
+  );
 }
 
 class _FakeVaultSecretStorage implements VaultSecretStorage {

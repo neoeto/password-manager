@@ -1,11 +1,16 @@
-import 'dart:typed_data';
-
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:password_manager/core/security/biometric_key_store.dart';
+import 'package:password_manager/core/security/vault_error_code.dart';
 import 'package:password_manager/features/entries/data/vault_repository.dart';
-import 'package:test/test.dart';
 
 void main() {
+  tearDown(() {
+    debugDefaultTargetPlatformOverride = null;
+  });
+
   test('biometric unlock requires explicit authentication before reading DEK', () async {
     final storage = _FakeVaultSecretStorage();
     final localAuth = _FakeLocalAuthentication(authenticateResult: true);
@@ -46,6 +51,161 @@ void main() {
     expect(storage.protectedReadCalls, 0);
     expect(restored, isNull);
   });
+
+  test(
+    'native-authenticating storage performs enable and unlock in a single prompt without calling local_auth',
+    () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final storage = _FakeNativeBiometricVaultSecretStorage();
+      final localAuth = _FakeLocalAuthentication(authenticateResult: true);
+      final keyStore = BiometricVaultKeyStore(storage);
+      final repository = _FakeVaultRepository(
+        biometricKeyStore: keyStore,
+        localAuth: localAuth,
+        biometricEnabled: false,
+      );
+      final dek = Uint8List.fromList(List<int>.generate(32, (index) => index));
+
+      final enabled = await repository.enableBiometrics(
+        dek,
+        localizedReason: 'Enable biometrics',
+      );
+      expect(enabled, isTrue);
+      expect(repository.biometricEnabled, isTrue);
+      expect(localAuth.authenticateCalls, 0);
+      expect(storage.protectedWriteCalls, 1);
+      expect(storage.protectedDeleteCalls, 0);
+
+      final restored = await repository.unlockWithBiometrics(
+        localizedReason: 'Unlock NeoPass',
+      );
+      expect(restored, dek);
+      expect(localAuth.authenticateCalls, 0);
+      expect(storage.protectedReadCalls, 1);
+    },
+  );
+
+  test(
+    'native biometric unlock maps BIOMETRIC_CANCELED without disabling biometrics',
+    () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final storage = _FakeNativeBiometricVaultSecretStorage()
+        ..readError = PlatformException(
+          code: 'BIOMETRIC_CANCELED',
+          message: 'User canceled',
+        );
+      final localAuth = _FakeLocalAuthentication(authenticateResult: true);
+      final repository = _FakeVaultRepository(
+        biometricKeyStore: BiometricVaultKeyStore(storage),
+        localAuth: localAuth,
+        biometricEnabled: true,
+      );
+
+      await expectLater(
+        repository.unlockWithBiometrics(localizedReason: 'Unlock NeoPass'),
+        throwsA(
+          isA<VaultAuthException>().having(
+            (e) => e.code,
+            'code',
+            VaultErrorCode.biometricCanceledUnlock,
+          ),
+        ),
+      );
+
+      expect(localAuth.authenticateCalls, 0);
+      expect(repository.biometricEnabled, isTrue);
+    },
+  );
+
+  test(
+    'native biometric unlock maps BIOMETRIC_UNAVAILABLE to biometricUnavailableUnlock',
+    () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final storage = _FakeNativeBiometricVaultSecretStorage()
+        ..readError = PlatformException(
+          code: 'BIOMETRIC_UNAVAILABLE',
+          message: 'No biometrics enrolled',
+        );
+      final localAuth = _FakeLocalAuthentication(authenticateResult: true);
+      final repository = _FakeVaultRepository(
+        biometricKeyStore: BiometricVaultKeyStore(storage),
+        localAuth: localAuth,
+        biometricEnabled: true,
+      );
+
+      await expectLater(
+        repository.unlockWithBiometrics(localizedReason: 'Unlock NeoPass'),
+        throwsA(
+          isA<VaultAuthException>().having(
+            (e) => e.code,
+            'code',
+            VaultErrorCode.biometricUnavailableUnlock,
+          ),
+        ),
+      );
+
+      expect(localAuth.authenticateCalls, 0);
+      expect(repository.biometricEnabled, isTrue);
+    },
+  );
+
+  test(
+    'native biometric unlock clears biometrics when key is invalidated',
+    () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final storage = _FakeNativeBiometricVaultSecretStorage()
+        ..protectedValues[BiometricVaultKeyStore.protectedDekKey] = 'stale'
+        ..readError = PlatformException(
+          code: 'BIOMETRIC_KEY_INVALIDATED',
+          message: 'Biometric enrollment changed',
+        );
+      final localAuth = _FakeLocalAuthentication(authenticateResult: true);
+      final repository = _FakeVaultRepository(
+        biometricKeyStore: BiometricVaultKeyStore(storage),
+        localAuth: localAuth,
+        biometricEnabled: true,
+      );
+
+      await expectLater(
+        repository.unlockWithBiometrics(localizedReason: 'Unlock NeoPass'),
+        throwsA(
+          isA<VaultAuthException>().having(
+            (e) => e.code,
+            'code',
+            VaultErrorCode.biometricFailedUnlock,
+          ),
+        ),
+      );
+
+      expect(localAuth.authenticateCalls, 0);
+      expect(storage.protectedDeleteCalls, 1);
+      expect(storage.protectedValues, isEmpty);
+      expect(repository.biometricEnabled, isFalse);
+    },
+  );
+
+  test(
+    'native biometric unlock disables biometrics when stored material is missing',
+    () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      final storage = _FakeNativeBiometricVaultSecretStorage();
+      final localAuth = _FakeLocalAuthentication(authenticateResult: true);
+      final repository = _FakeVaultRepository(
+        biometricKeyStore: BiometricVaultKeyStore(storage),
+        localAuth: localAuth,
+        biometricEnabled: true,
+      );
+
+      final restored = await repository.unlockWithBiometrics(
+        localizedReason: 'Unlock NeoPass',
+      );
+
+      expect(restored, isNull);
+      expect(localAuth.authenticateCalls, 0);
+      expect(storage.protectedReadCalls, 1);
+      expect(repository.biometricEnabled, isFalse);
+    },
+  );
 }
 
 class _FakeVaultRepository extends VaultRepository {
@@ -55,7 +215,7 @@ class _FakeVaultRepository extends VaultRepository {
     required this.biometricEnabled,
   }) : super(biometricKeyStore: biometricKeyStore, localAuth: localAuth);
 
-  final bool biometricEnabled;
+  bool biometricEnabled;
 
   @override
   Future<String?> setting(String key) async {
@@ -63,6 +223,13 @@ class _FakeVaultRepository extends VaultRepository {
       'biometric_enabled' => biometricEnabled ? 'true' : 'false',
       _ => null,
     };
+  }
+
+  @override
+  Future<void> setSetting(String key, String value) async {
+    if (key == 'biometric_enabled') {
+      biometricEnabled = value == 'true';
+    }
   }
 }
 
@@ -95,12 +262,19 @@ class _FakeVaultSecretStorage implements VaultSecretStorage {
   final Map<String, String> standardValues = <String, String>{};
   final Map<String, String> protectedValues = <String, String>{};
   int protectedReadCalls = 0;
+  int protectedWriteCalls = 0;
+  int protectedDeleteCalls = 0;
+  PlatformException? readError;
+  PlatformException? writeError;
 
   @override
   Future<void> delete({
     required String key,
     required VaultSecretScope scope,
   }) async {
+    if (scope == VaultSecretScope.biometricProtected) {
+      protectedDeleteCalls += 1;
+    }
     _valuesFor(scope).remove(key);
   }
 
@@ -112,6 +286,9 @@ class _FakeVaultSecretStorage implements VaultSecretStorage {
   }) async {
     if (scope == VaultSecretScope.biometricProtected) {
       protectedReadCalls += 1;
+      if (readError != null) {
+        throw readError!;
+      }
     }
     return _valuesFor(scope)[key];
   }
@@ -123,6 +300,12 @@ class _FakeVaultSecretStorage implements VaultSecretStorage {
     required VaultSecretScope scope,
     String? promptTitle,
   }) async {
+    if (scope == VaultSecretScope.biometricProtected) {
+      protectedWriteCalls += 1;
+      if (writeError != null) {
+        throw writeError!;
+      }
+    }
     _valuesFor(scope)[key] = value;
   }
 
@@ -132,4 +315,10 @@ class _FakeVaultSecretStorage implements VaultSecretStorage {
       VaultSecretScope.biometricProtected => protectedValues,
     };
   }
+}
+
+class _FakeNativeBiometricVaultSecretStorage extends _FakeVaultSecretStorage
+    implements BiometricNativeAuthStorage {
+  @override
+  bool get authenticatesBiometricOperationsNatively => true;
 }

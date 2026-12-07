@@ -373,19 +373,24 @@ class VaultRepository implements LanSyncStore {
     if (!isBiometricSecurelySupported()) {
       throw const VaultAuthException(VaultErrorCode.biometricNotAvailable);
     }
-    final canAuth =
-        await _localAuth.canCheckBiometrics ||
-        await _localAuth.isDeviceSupported();
-    if (!canAuth) return false;
-    final ok = await _authenticateWithBiometrics(
-      localizedReason: localizedReason,
-      unavailableCode: VaultErrorCode.biometricUnavailable,
-      canceledCode: VaultErrorCode.biometricCanceled,
-      defaultCode: VaultErrorCode.biometricFailed,
-    );
-    if (!ok) return false;
+    final nativeAuth = _biometricKeyStore.authenticatesNatively;
+    if (!nativeAuth) {
+      final canAuth =
+          await _localAuth.canCheckBiometrics ||
+          await _localAuth.isDeviceSupported();
+      if (!canAuth) return false;
+      final ok = await _authenticateWithBiometrics(
+        localizedReason: localizedReason,
+        unavailableCode: VaultErrorCode.biometricUnavailable,
+        canceledCode: VaultErrorCode.biometricCanceled,
+        defaultCode: VaultErrorCode.biometricFailed,
+      );
+      if (!ok) return false;
+    }
     try {
-      await _biometricKeyStore.clear();
+      if (!nativeAuth) {
+        await _biometricKeyStore.clear();
+      }
       await _biometricKeyStore.storeMaterial(
         VaultUnlockMaterial(
           dek: dek,
@@ -407,7 +412,7 @@ class VaultRepository implements LanSyncStore {
     return true;
   }
 
-  /// 生物识别解锁：先验证生物识别 → 再从安全存储读取解锁密钥材料并打开 SQLCipher
+  /// 生物识别解锁：通过生物识别认证后从安全存储读取解锁密钥材料并打开 SQLCipher
   Future<Uint8List?> unlockWithBiometrics({
     required String localizedReason,
   }) async {
@@ -416,13 +421,15 @@ class VaultRepository implements LanSyncStore {
       return null;
     }
     if (await setting('biometric_enabled') != 'true') return null;
-    final ok = await _authenticateWithBiometrics(
-      localizedReason: localizedReason,
-      unavailableCode: VaultErrorCode.biometricUnavailableUnlock,
-      canceledCode: VaultErrorCode.biometricCanceledUnlock,
-      defaultCode: VaultErrorCode.biometricFailedUnlock,
-    );
-    if (!ok) return null;
+    if (!_biometricKeyStore.authenticatesNatively) {
+      final ok = await _authenticateWithBiometrics(
+        localizedReason: localizedReason,
+        unavailableCode: VaultErrorCode.biometricUnavailableUnlock,
+        canceledCode: VaultErrorCode.biometricCanceledUnlock,
+        defaultCode: VaultErrorCode.biometricFailedUnlock,
+      );
+      if (!ok) return null;
+    }
     try {
       final material = await _biometricKeyStore.readMaterial(
         promptTitle: localizedReason,
@@ -447,6 +454,10 @@ class VaultRepository implements LanSyncStore {
         return material.dek;
       }
     } on PlatformException catch (err) {
+      if (err.code == 'BIOMETRIC_KEY_INVALIDATED') {
+        await disableBiometrics();
+        throw const VaultAuthException(VaultErrorCode.biometricFailedUnlock);
+      }
       throw VaultAuthException(
         _mapProtectedStorageErrorCode(
           err,
