@@ -935,7 +935,7 @@
   "updateMacosGuidanceTitle": "DMG verified and opened",
   "@updateMacosGuidanceTitle": { "description": "Title shown after macOS DMG opens" },
 
-  "updateMacosGuidanceBody": "Drag password_manager.app into Applications. If macOS reports it is damaged or unverified, run this command in Terminal:",
+  "updateMacosGuidanceBody": "Drag NeoPass.app into Applications. If macOS reports it is damaged or unverified, run this command in Terminal:",
   "@updateMacosGuidanceBody": { "description": "macOS DMG installation and quarantine removal guide" },
 
   "updateAndroidPermissionTitle": "Install permission required",

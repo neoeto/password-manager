@@ -349,7 +349,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist build/macos/dmg_staging
-          cp -R build/macos/Build/Products/Release/password_manager.app build/macos/dmg_staging/
+          cp -R build/macos/Build/Products/Release/NeoPass.app build/macos/dmg_staging/
           ln -s /Applications build/macos/dmg_staging/Applications
           DMG_PATH="dist/neopass-${VERSION}-macos-unsigned.dmg"
           for attempt in 1 2 3; do
@@ -468,11 +468,11 @@ jobs:
               printf -- '- **iOS** (`neopass-%s-ios-unsigned.ipa`)：未签名 IPA，需使用 AltStore、Sideloadly、TrollStore 或其他自签名工具安装。\n' "$VERSION"
             fi
             if [[ "$BUILD_MACOS" == "true" ]]; then
-              printf -- '- **macOS** (`neopass-%s-macos-unsigned.dmg`)：未经过 Apple 公证的自签名版本。将 `password_manager.app` 拖入「应用程序」后，如系统提示「已损坏」或「无法验证开发者」，请在终端执行：\n' "$VERSION"
-              printf '  ```bash\n  xattr -cr /Applications/password_manager.app\n  ```\n'
+              printf -- '- **macOS** (`neopass-%s-macos-unsigned.dmg`)：未经过 Apple 公证的自签名版本。将 `NeoPass.app` 拖入「应用程序」后，如系统提示「已损坏」或「无法验证开发者」，请在终端执行：\n' "$VERSION"
+              printf '  ```bash\n  xattr -cr /Applications/NeoPass.app\n  ```\n'
             fi
             if [[ "$BUILD_WINDOWS" == "true" ]]; then
-              printf -- '- **Windows** (`neopass-%s-windows-x64.zip`)：便携免安装版，解压后运行 `password_manager.exe`。如首次运行触发 SmartScreen 提示，点击「更多信息 → 仍要运行」。\n' "$VERSION"
+              printf -- '- **Windows** (`neopass-%s-windows-x64.zip`)：便携免安装版，解压后运行 `NeoPass.exe`。如首次运行触发 SmartScreen 提示，点击「更多信息 → 仍要运行」。\n' "$VERSION"
             fi
             printf -- '- **完整性校验**：`SHA256SUMS.txt` 包含以上所有产物的 SHA-256 校验值。\n'
           } > release_body.md

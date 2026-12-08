@@ -877,7 +877,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get updateMacosGuidanceBody =>
-      '请将 password_manager.app 拖入「应用程序」完成覆盖更新。如系统提示「已损坏」或「无法验证开发者」，请在终端执行：';
+      '请将 NeoPass.app 拖入「应用程序」完成覆盖更新。如系统提示「已损坏」或「无法验证开发者」，请在终端执行：';
 
   @override
   String get updateAndroidPermissionTitle => '需要安装权限';

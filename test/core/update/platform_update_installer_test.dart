@@ -94,7 +94,7 @@ void main() {
       final zipFile = File(p.join(updatesDir.path, 'neopass-v1.2.0-windows-x64.zip'))
         ..writeAsStringSync('zip-bytes');
       final appDir = Directory(p.join(root.path, 'app'))..createSync(recursive: true);
-      final fakeExe = File(p.join(appDir.path, 'password_manager.exe'))
+      final fakeExe = File(p.join(appDir.path, 'NeoPass.exe'))
         ..writeAsStringSync('old-exe');
 
       final events = <String>[];
@@ -108,7 +108,7 @@ void main() {
         processRunner: (executable, arguments, {environment}) async {
           events.add('extract');
           final staging = environment!['NEOPASS_STAGING_DIR']!;
-          File(p.join(staging, 'password_manager.exe')).writeAsStringSync('new-exe');
+          File(p.join(staging, 'NeoPass.exe')).writeAsStringSync('new-exe');
           return ProcessResult(0, 0, '', '');
         },
         processStarter: (executable, arguments, {mode = ProcessStartMode.detached}) async {
@@ -156,7 +156,7 @@ void main() {
         ..writeAsStringSync('zip-bytes');
 
       // Point executablePathOverride to a non-existent directory so probe fails with FileSystemException.
-      final nonExistentExe = p.join(root.path, 'no_such_dir', 'password_manager.exe');
+      final nonExistentExe = p.join(root.path, 'no_such_dir', 'NeoPass.exe');
       String? revealedExe;
       List<String>? revealedArgs;
 
@@ -164,7 +164,7 @@ void main() {
         executablePathOverride: nonExistentExe,
         processRunner: (executable, arguments, {environment}) async {
           final staging = environment!['NEOPASS_STAGING_DIR']!;
-          File(p.join(staging, 'password_manager.exe')).writeAsStringSync('new-exe');
+          File(p.join(staging, 'NeoPass.exe')).writeAsStringSync('new-exe');
           return ProcessResult(0, 0, '', '');
         },
         processStarter: (executable, arguments, {mode = ProcessStartMode.detached}) async {
@@ -217,7 +217,7 @@ void main() {
 
       expect(openedPath, '/tmp/neopass_updates/neopass-v1.2.0-macos-unsigned.dmg');
       expect(result.outcome, UpdateInstallOutcome.openedManualPackage);
-      expect(result.guidanceCommand, MacosUpdateInstaller.quarantineFixCommand);
+      expect(result.guidanceCommand, 'xattr -cr /Applications/NeoPass.app');
     });
 
     test('IosUpdateInstaller launches external download URL', () async {

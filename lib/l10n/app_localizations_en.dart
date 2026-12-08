@@ -914,7 +914,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get updateMacosGuidanceBody =>
-      'Drag password_manager.app into Applications. If macOS reports it is damaged or unverified, run this command in Terminal:';
+      'Drag NeoPass.app into Applications. If macOS reports it is damaged or unverified, run this command in Terminal:';
 
   @override
   String get updateAndroidPermissionTitle => 'Install permission required';

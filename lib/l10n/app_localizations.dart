@@ -1721,7 +1721,7 @@ abstract class AppLocalizations {
   /// macOS DMG installation and quarantine removal guide
   ///
   /// In en, this message translates to:
-  /// **'Drag password_manager.app into Applications. If macOS reports it is damaged or unverified, run this command in Terminal:'**
+  /// **'Drag NeoPass.app into Applications. If macOS reports it is damaged or unverified, run this command in Terminal:'**
   String get updateMacosGuidanceBody;
 
   /// Title when Android needs unknown sources permission

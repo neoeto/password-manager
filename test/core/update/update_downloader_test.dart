@@ -308,7 +308,7 @@ void main() {
         ..writeAsStringSync('newer');
       final stagingDir = Directory(p.join(updatesDir.path, 'staging_123'))
         ..createSync();
-      File(p.join(stagingDir.path, 'password_manager.exe')).writeAsStringSync('exe');
+      File(p.join(stagingDir.path, 'NeoPass.exe')).writeAsStringSync('exe');
 
       await downloader.cleanupStalePackages(
         currentVersion: AppVersion.parse('v1.1.0'),

@@ -274,7 +274,7 @@
   "updateCopyCommand": "复制命令",
   "updateCommandCopied": "命令已复制到剪贴板",
   "updateMacosGuidanceTitle": "DMG 已校验并打开",
-  "updateMacosGuidanceBody": "请将 password_manager.app 拖入「应用程序」完成覆盖更新。如系统提示「已损坏」或「无法验证开发者」，请在终端执行：",
+  "updateMacosGuidanceBody": "请将 NeoPass.app 拖入「应用程序」完成覆盖更新。如系统提示「已损坏」或「无法验证开发者」，请在终端执行：",
   "updateAndroidPermissionTitle": "需要安装权限",
   "updateAndroidPermissionBody": "请在系统设置中允许 NeoPass 安装未知应用，返回后点击「立即安装」即可覆盖升级。",
   "updateAndroidLaunched": "已拉起系统安装器，请按屏幕提示完成升级。",

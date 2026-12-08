@@ -237,6 +237,110 @@ void main() {
         p.join(legacyDir.path, VaultDatabase.databaseFileName),
       );
     });
+
+    test(
+      'migrates Windows AppData vault from password_manager to NeoPass and cleans up old files',
+      () async {
+        final oldAppDatabasesDir = Directory(
+          p.join(tempRoot.path, 'com.example', 'password_manager', 'databases'),
+        )..createSync(recursive: true);
+        final newAppSupportDir = Directory(
+          p.join(tempRoot.path, 'com.example', 'NeoPass'),
+        );
+
+        final oldDbFile = File(
+          p.join(oldAppDatabasesDir.path, VaultDatabase.databaseFileName),
+        );
+        final oldWalFile = File('${oldDbFile.path}-wal');
+        final oldShmFile = File('${oldDbFile.path}-shm');
+        final oldHeaderFile = File(
+          p.join(oldAppDatabasesDir.path, VaultDatabase.headerFileName),
+        );
+
+        await oldDbFile.writeAsBytes([10, 20, 30, 40]);
+        await oldWalFile.writeAsBytes([50, 60]);
+        await oldShmFile.writeAsBytes([70, 80]);
+        await oldHeaderFile.writeAsString('{"schema_version":2}');
+
+        final db = VaultDatabase(
+          isWindowsOverride: true,
+          windowsSupportDirectoryProvider: () async => newAppSupportDir,
+          legacyDatabasesPathProvider: () async => legacyDir.path,
+        );
+
+        final resolved = await db.resolveDatabasePath();
+        final resolvedHeader = await db.resolveHeaderPath();
+
+        expect(
+          resolved,
+          p.join(
+            newAppSupportDir.path,
+            'databases',
+            VaultDatabase.databaseFileName,
+          ),
+        );
+        expect(await File(resolved).readAsBytes(), [10, 20, 30, 40]);
+        expect(await File('$resolved-wal').readAsBytes(), [50, 60]);
+        expect(await File('$resolved-shm').readAsBytes(), [70, 80]);
+        expect(
+          await File(resolvedHeader).readAsString(),
+          '{"schema_version":2}',
+        );
+
+        expect(oldDbFile.existsSync(), isFalse);
+        expect(oldWalFile.existsSync(), isFalse);
+        expect(oldShmFile.existsSync(), isFalse);
+        expect(oldHeaderFile.existsSync(), isFalse);
+      },
+    );
+
+    test(
+      'does not overwrite existing NeoPass Windows AppData vault when old password_manager vault exists',
+      () async {
+        final oldAppDatabasesDir = Directory(
+          p.join(tempRoot.path, 'com.example', 'password_manager', 'databases'),
+        )..createSync(recursive: true);
+        final newAppSupportDir = Directory(
+          p.join(tempRoot.path, 'com.example', 'NeoPass'),
+        );
+        final newAppDatabasesDir = Directory(
+          p.join(newAppSupportDir.path, 'databases'),
+        )..createSync(recursive: true);
+
+        final oldDbFile = File(
+          p.join(oldAppDatabasesDir.path, VaultDatabase.databaseFileName),
+        );
+        final oldHeaderFile = File(
+          p.join(oldAppDatabasesDir.path, VaultDatabase.headerFileName),
+        );
+        final newDbFile = File(
+          p.join(newAppDatabasesDir.path, VaultDatabase.databaseFileName),
+        );
+        final newHeaderFile = File(
+          p.join(newAppDatabasesDir.path, VaultDatabase.headerFileName),
+        );
+
+        await oldDbFile.writeAsBytes([1, 2, 3]);
+        await oldHeaderFile.writeAsString('{"old":true}');
+        await newDbFile.writeAsBytes([9, 8, 7, 6]);
+        await newHeaderFile.writeAsString('{"new":true}');
+
+        final db = VaultDatabase(
+          isWindowsOverride: true,
+          windowsSupportDirectoryProvider: () async => newAppSupportDir,
+          legacyDatabasesPathProvider: () async => legacyDir.path,
+        );
+
+        final resolved = await db.resolveDatabasePath();
+        final resolvedHeader = await db.resolveHeaderPath();
+
+        expect(resolved, newDbFile.path);
+        expect(await newDbFile.readAsBytes(), [9, 8, 7, 6]);
+        expect(await File(resolvedHeader).readAsString(), '{"new":true}');
+        expect(oldDbFile.existsSync(), isTrue);
+        expect(oldHeaderFile.existsSync(), isTrue);
+      },
+    );
   });
 }
 

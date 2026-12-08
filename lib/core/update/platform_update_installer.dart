@@ -122,7 +122,7 @@ class WindowsUpdateInstaller implements PlatformUpdateInstaller {
        _processStarter = processStarter ?? _defaultProcessStarter,
        _exitHandler = exitHandler ?? exit;
 
-  static const _exeName = 'password_manager.exe';
+  static const _exeName = 'NeoPass.exe';
   static const _macosQuarantineUnused = null;
 
   final String? _executablePathOverride;
@@ -374,7 +374,7 @@ class MacosUpdateInstaller implements PlatformUpdateInstaller {
 
   static const channelName = 'com.neopass/macos_app_updater';
   static const quarantineFixCommand =
-      'xattr -cr /Applications/password_manager.app';
+      'xattr -cr /Applications/NeoPass.app';
 
   final MethodChannel _channel;
   final Future<bool> Function(Uri url) _urlLauncher;

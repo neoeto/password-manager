@@ -85,7 +85,10 @@ class VaultDatabase {
     await targetDir.create(recursive: true);
     final targetPath = p.join(targetDir.path, databaseFileName);
 
-    await _migrateLegacyWindowsDatabaseIfNeeded(targetPath);
+    await _migrateLegacyWindowsDatabaseIfNeeded(
+      targetPath,
+      supportDirPath: supportDir.path,
+    );
     return targetPath;
   }
 
@@ -126,24 +129,42 @@ class VaultDatabase {
     }
   }
 
-  Future<void> _migrateLegacyWindowsDatabaseIfNeeded(String targetPath) async {
+  Future<void> _migrateLegacyWindowsDatabaseIfNeeded(
+    String targetPath, {
+    required String supportDirPath,
+  }) async {
     final targetFile = File(targetPath);
     if (targetFile.existsSync()) return;
 
-    String legacyDir;
+    final candidateDirs = <String>[
+      if (p.basename(supportDirPath).toLowerCase() != 'password_manager')
+        p.join(p.dirname(supportDirPath), 'password_manager', 'databases'),
+    ];
     try {
-      legacyDir = await (_legacyDatabasesPathProvider ?? getDatabasesPath)();
-    } catch (_) {
-      return;
-    }
+      candidateDirs.add(await (_legacyDatabasesPathProvider ?? getDatabasesPath)());
+    } catch (_) {}
 
-    final legacyPath = p.join(legacyDir, databaseFileName);
-    if (p.canonicalize(legacyPath) == p.canonicalize(targetPath)) return;
+    final canonicalTarget = p.canonicalize(targetPath);
+    String? legacyDir;
+    String? legacyPath;
+    for (final candidateDir in candidateDirs) {
+      final candidatePath = p.join(candidateDir, databaseFileName);
+      if (p.canonicalize(candidatePath) == canonicalTarget) continue;
+      if (File(candidatePath).existsSync()) {
+        legacyDir = candidateDir;
+        legacyPath = candidatePath;
+        break;
+      }
+    }
+    if (legacyDir == null || legacyPath == null) return;
 
     final legacyFile = File(legacyPath);
-    if (!legacyFile.existsSync()) return;
-
     final migratingFile = File('$targetPath.migrating');
+    final targetHeaderPath = p.join(p.dirname(targetPath), headerFileName);
+    final migratingHeaderFile = File('$targetHeaderPath.migrating');
+    final legacyHeaderFile = File(p.join(legacyDir, headerFileName));
+    var migratedHeader = false;
+
     try {
       await legacyFile.copy(migratingFile.path);
       if (migratingFile.lengthSync() != legacyFile.lengthSync()) {
@@ -157,19 +178,32 @@ class VaultDatabase {
           await legacyCompanion.copy('$targetPath$suffix');
         }
       }
-    } catch (_) {
-      try {
-        if (migratingFile.existsSync()) {
-          await migratingFile.delete();
+
+      if (legacyHeaderFile.existsSync() &&
+          !File(targetHeaderPath).existsSync()) {
+        await legacyHeaderFile.copy(migratingHeaderFile.path);
+        if (migratingHeaderFile.lengthSync() != legacyHeaderFile.lengthSync()) {
+          throw const FileSystemException('Migrated vault header size mismatch');
         }
-      } catch (_) {}
+        await migratingHeaderFile.rename(targetHeaderPath);
+        migratedHeader = true;
+      }
+    } catch (_) {
+      for (final tempFile in [migratingFile, migratingHeaderFile]) {
+        try {
+          if (tempFile.existsSync()) {
+            await tempFile.delete();
+          }
+        } catch (_) {}
+      }
       rethrow;
     }
 
-    // 迁移校验完成后清理旧工作目录下的敏感数据库文件
+    // 迁移校验完成后清理旧目录下的敏感数据库及引导头文件
     for (final pathToRemove in [
       legacyPath,
       for (final suffix in _sqliteCompanionSuffixes) '$legacyPath$suffix',
+      if (migratedHeader) legacyHeaderFile.path,
     ]) {
       try {
         final f = File(pathToRemove);
