@@ -13,7 +13,8 @@
         android:label="NeoPass"
         android:name="${applicationName}"
         android:fullBackupContent="@xml/backup_rules"
-        android:icon="@mipmap/ic_launcher">
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher">
         <provider
             android:name=".UpdateFileProvider"
             android:authorities="${applicationId}.neopass.update_provider"
